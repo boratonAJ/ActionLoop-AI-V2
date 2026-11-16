@@ -1,0 +1,41 @@
+{
+  "format": "actionloop-acceptance-v2",
+  "created_at": "2026-11-15T04:27:27.895495+00:00",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "python": "3.13.5",
+  "base_url": "http://127.0.0.1:8187",
+  "gates": [
+    {
+      "gate": "api",
+      "status": "passed",
+      "evidence": {
+        "health": {
+          "status": "ok",
+          "application": "ActionLoop AI",
+          "database": "sqlite",
+          "external_model_enabled": false,
+          "synthetic_only": true,
+          "environment": "local",
+          "version": "2.0.0-rc1"
+        },
+        "authorized_teams": 60,
+        "observations": 960,
+        "checks": [
+          "health and database connection",
+          "real credential authentication",
+          "authorized bootstrap and persisted dashboard",
+          "anonymous denial"
+        ]
+      },
+      "seconds": 0.757
+    }
+  ],
+  "production_certified": false,
+  "scope": "Fresh extracted distribution using existing Linux-installed dependencies; no copied credentials or database. Not a clean dependency download or Windows/macOS certification.",
+  "checks_added": [
+    "new secrets generated",
+    "new empty database migrated and populated",
+    "real HTTP authentication and persisted dashboard",
+    "compiled landing page served"
+  ]
+}

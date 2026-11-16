@@ -1,0 +1,4 @@
+{
+ "compilerOptions":{"target":"ES2022","module":"ES2022","moduleResolution":"Bundler","lib":["ES2022","DOM"],"jsx":"react","strict":true,"skipLibCheck":true,"noEmitOnError":true,"rootDir":"src","outDir":"dist/assets","sourceMap":true},
+ "include":["src/**/*"]
+}

@@ -1,0 +1,109 @@
+title,body,version,parent_id,state,roles,team_ids,content_hash,synthetic_egress_ok,expires_at,owner_id,reviewer_id,id,org_id,created_at
+Workload review and scheduling pilot,"Review demand, staffing, handoffs and scheduling with the team. Pilot a small change for a defined period. Track adoption and scheduled-day absenteeism. Use an eligible comparison team where feasible. Employee participation is voluntary. Do not infer that engagement caused absence. Obtain independent approval and record fully loaded costs before execution.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],fbc9a25404c398eb2ff52364745af7080aaf64e9fba59232e2f847cd9107b649,True,,simulation_fixture,simulation_fixture,doc_org_demo_0,org_demo,2026-10-01T00:00:00+00:00
+Recognition practice,"Co-design consistent, specific recognition with the team. Check whether recognition is fair across job roles and work arrangements. Pilot manager check-ins and peer appreciation; monitor recognition dimension scores and response coverage. No guaranteed improvement or financial benefit is assumed.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],0911fc3c1dce40173bc9c00c00a5958138feeef4373dcc0e0d1b76149ae3ea5b,True,,simulation_fixture,simulation_fixture,doc_org_demo_1,org_demo,2026-10-01T00:00:00+00:00
+Manager check-ins,"Set a regular two-way check-in cadence. Ask about work barriers and support, not personal medical information. Record completion as an aggregate implementation indicator. Agree on owners and dates. Evaluate a team-level outcome with a pre-specified baseline and comparison strategy.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],87293fb9cf2245975b02c89c6cab000a2b1f6593644252c9344fae05ff878354,True,,simulation_fixture,simulation_fixture,doc_org_demo_2,org_demo,2026-10-01T00:00:00+00:00
+Career development conversations,"Offer structured growth conversations, visible learning opportunities and transparent role expectations. Assess access and feasibility. Measure participation and development scores, while monitoring possible workload burden. Do not make automated promotion or termination decisions.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],87025365fdd1bc045f9b2174cb7a31ee9bd85773a013e213724bbc4a92d66dd7,True,,simulation_fixture,simulation_fixture,doc_org_demo_3,org_demo,2026-10-01T00:00:00+00:00
+Communication and role clarity,"Clarify team goals, decision rights and communication routines. Run an agreed role-clarity workshop and measure completion and perception changes. Organizational restructuring is a potential competing explanation and must be documented.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],05424e088d93ca36393d4a1f4568a9cdd7ed5ce510f66fd94405d1b335d2863d,True,,simulation_fixture,simulation_fixture,doc_org_demo_4,org_demo,2026-10-01T00:00:00+00:00
+Team collaboration and resources,"Review cross-team handoffs and resource constraints. Identify one practical process change, an accountable owner and a baseline operational outcome. Do not conflate differences in job functions with differences in employee effort.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],7a5aa166df540c0f8df65a8bfeed2f7d6ad9f7fb535d88542a9006266e504423,True,,simulation_fixture,simulation_fixture,doc_org_demo_5,org_demo,2026-10-01T00:00:00+00:00
+Metric definitions and comparability,"Engagement is a response-weighted team index. Turnover divides voluntary exits by average headcount. Absence divides absence days by scheduled days. Suppressed team-quarter cells never enter organization rollups. Survey versions and outcome definitions must be compatible before comparing periods.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],e8dc39fbfa9e9e0de9cf89c3141e6e832afab49674cdfdae240c84297d894c48,True,,simulation_fixture,simulation_fixture,doc_org_demo_6,org_demo,2026-10-01T00:00:00+00:00
+Impact evaluation standards,"Separate observed change from incremental effect. Difference-in-differences requires a defensible comparison group, plausible parallel trends, stable composition and no material spillovers. One treated team does not justify a reliable cluster-based confidence interval. Pre/post estimates alone are not causal evidence.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],08425a12ac2b20d07f69b15c9bc3a57a3bd134cabb91a8c10917a8a76dd47a23,True,,simulation_fixture,simulation_fixture,doc_org_demo_7,org_demo,2026-10-01T00:00:00+00:00
+Privacy and aggregate reporting,"Only use authorized team-level data. Suppress cells below ten responses and never expose their contributions in higher-level totals. Do not expose raw employee comments to the assistant. Avoid arbitrary overlapping cohort filters. Use role-limited independent human annotation with adjudication.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],83c7fa1292ff6e44e9f19cd9a587301aff554805e10ceab19d8272be534c811d,True,,simulation_fixture,simulation_fixture,doc_org_demo_8,org_demo,2026-10-01T00:00:00+00:00
+Financial scenario standards,"ROI equals attributable monetized benefit minus fully loaded intervention cost, divided by cost. Costs include software, integration, training, management time, evaluation and delivery. Do not convert engagement points directly to currency. State units, attribution assumptions and uncertainty.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],f5126493f10314516eb616a374dad34264b72f9ef3d704a42ea8a713a591b053,True,,simulation_fixture,simulation_fixture,doc_org_demo_9,org_demo,2026-10-01T00:00:00+00:00
+Reviewed organizational learning,"Capture implementation fidelity, outcome estimates, competing explanations and reviewer feedback. A separate reviewer must approve a lesson before reuse as knowledge. Do not automatically retrain models using unverified outcomes. Keep version and rollback histories.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],6f3df132cb02ac98587a7db61990bb319cfb910ee53060240a1a94596ce5c625,True,,simulation_fixture,simulation_fixture,doc_org_demo_10,org_demo,2026-10-01T00:00:00+00:00
+Synthetic demonstration scope,"Every organization, team, operational observation, theme and seeded intervention here is fictional. Approved fixture status is a simulated governance state, not organizational approval. This application does not establish real-world intervention effectiveness or model validity.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],57a11e292193b0fe28e58f725b35de55e3c5c1e73b57b4a37c723b22fcaef5dd,True,,simulation_fixture,simulation_fixture,doc_org_demo_11,org_demo,2026-10-01T00:00:00+00:00
+Workload review and scheduling pilot,"Review demand, staffing, handoffs and scheduling with the team. Pilot a small change for a defined period. Track adoption and scheduled-day absenteeism. Use an eligible comparison team where feasible. Employee participation is voluntary. Do not infer that engagement caused absence. Obtain independent approval and record fully loaded costs before execution.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],fbc9a25404c398eb2ff52364745af7080aaf64e9fba59232e2f847cd9107b649,True,,simulation_fixture,simulation_fixture,doc_org_care_0,org_care,2026-10-01T00:00:00+00:00
+Recognition practice,"Co-design consistent, specific recognition with the team. Check whether recognition is fair across job roles and work arrangements. Pilot manager check-ins and peer appreciation; monitor recognition dimension scores and response coverage. No guaranteed improvement or financial benefit is assumed.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],0911fc3c1dce40173bc9c00c00a5958138feeef4373dcc0e0d1b76149ae3ea5b,True,,simulation_fixture,simulation_fixture,doc_org_care_1,org_care,2026-10-01T00:00:00+00:00
+Manager check-ins,"Set a regular two-way check-in cadence. Ask about work barriers and support, not personal medical information. Record completion as an aggregate implementation indicator. Agree on owners and dates. Evaluate a team-level outcome with a pre-specified baseline and comparison strategy.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],87293fb9cf2245975b02c89c6cab000a2b1f6593644252c9344fae05ff878354,True,,simulation_fixture,simulation_fixture,doc_org_care_2,org_care,2026-10-01T00:00:00+00:00
+Career development conversations,"Offer structured growth conversations, visible learning opportunities and transparent role expectations. Assess access and feasibility. Measure participation and development scores, while monitoring possible workload burden. Do not make automated promotion or termination decisions.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],87025365fdd1bc045f9b2174cb7a31ee9bd85773a013e213724bbc4a92d66dd7,True,,simulation_fixture,simulation_fixture,doc_org_care_3,org_care,2026-10-01T00:00:00+00:00
+Communication and role clarity,"Clarify team goals, decision rights and communication routines. Run an agreed role-clarity workshop and measure completion and perception changes. Organizational restructuring is a potential competing explanation and must be documented.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],05424e088d93ca36393d4a1f4568a9cdd7ed5ce510f66fd94405d1b335d2863d,True,,simulation_fixture,simulation_fixture,doc_org_care_4,org_care,2026-10-01T00:00:00+00:00
+Team collaboration and resources,"Review cross-team handoffs and resource constraints. Identify one practical process change, an accountable owner and a baseline operational outcome. Do not conflate differences in job functions with differences in employee effort.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],7a5aa166df540c0f8df65a8bfeed2f7d6ad9f7fb535d88542a9006266e504423,True,,simulation_fixture,simulation_fixture,doc_org_care_5,org_care,2026-10-01T00:00:00+00:00
+Metric definitions and comparability,"Engagement is a response-weighted team index. Turnover divides voluntary exits by average headcount. Absence divides absence days by scheduled days. Suppressed team-quarter cells never enter organization rollups. Survey versions and outcome definitions must be compatible before comparing periods.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],e8dc39fbfa9e9e0de9cf89c3141e6e832afab49674cdfdae240c84297d894c48,True,,simulation_fixture,simulation_fixture,doc_org_care_6,org_care,2026-10-01T00:00:00+00:00
+Impact evaluation standards,"Separate observed change from incremental effect. Difference-in-differences requires a defensible comparison group, plausible parallel trends, stable composition and no material spillovers. One treated team does not justify a reliable cluster-based confidence interval. Pre/post estimates alone are not causal evidence.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],08425a12ac2b20d07f69b15c9bc3a57a3bd134cabb91a8c10917a8a76dd47a23,True,,simulation_fixture,simulation_fixture,doc_org_care_7,org_care,2026-10-01T00:00:00+00:00
+Privacy and aggregate reporting,"Only use authorized team-level data. Suppress cells below ten responses and never expose their contributions in higher-level totals. Do not expose raw employee comments to the assistant. Avoid arbitrary overlapping cohort filters. Use role-limited independent human annotation with adjudication.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],83c7fa1292ff6e44e9f19cd9a587301aff554805e10ceab19d8272be534c811d,True,,simulation_fixture,simulation_fixture,doc_org_care_8,org_care,2026-10-01T00:00:00+00:00
+Financial scenario standards,"ROI equals attributable monetized benefit minus fully loaded intervention cost, divided by cost. Costs include software, integration, training, management time, evaluation and delivery. Do not convert engagement points directly to currency. State units, attribution assumptions and uncertainty.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],f5126493f10314516eb616a374dad34264b72f9ef3d704a42ea8a713a591b053,True,,simulation_fixture,simulation_fixture,doc_org_care_9,org_care,2026-10-01T00:00:00+00:00
+Reviewed organizational learning,"Capture implementation fidelity, outcome estimates, competing explanations and reviewer feedback. A separate reviewer must approve a lesson before reuse as knowledge. Do not automatically retrain models using unverified outcomes. Keep version and rollback histories.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],6f3df132cb02ac98587a7db61990bb319cfb910ee53060240a1a94596ce5c625,True,,simulation_fixture,simulation_fixture,doc_org_care_10,org_care,2026-10-01T00:00:00+00:00
+Synthetic demonstration scope,"Every organization, team, operational observation, theme and seeded intervention here is fictional. Approved fixture status is a simulated governance state, not organizational approval. This application does not establish real-world intervention effectiveness or model validity.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],57a11e292193b0fe28e58f725b35de55e3c5c1e73b57b4a37c723b22fcaef5dd,True,,simulation_fixture,simulation_fixture,doc_org_care_11,org_care,2026-10-01T00:00:00+00:00
+Workload review and scheduling pilot,"Review demand, staffing, handoffs and scheduling with the team. Pilot a small change for a defined period. Track adoption and scheduled-day absenteeism. Use an eligible comparison team where feasible. Employee participation is voluntary. Do not infer that engagement caused absence. Obtain independent approval and record fully loaded costs before execution.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],fbc9a25404c398eb2ff52364745af7080aaf64e9fba59232e2f847cd9107b649,True,,simulation_fixture,simulation_fixture,doc_org_factory_0,org_factory,2026-10-01T00:00:00+00:00
+Recognition practice,"Co-design consistent, specific recognition with the team. Check whether recognition is fair across job roles and work arrangements. Pilot manager check-ins and peer appreciation; monitor recognition dimension scores and response coverage. No guaranteed improvement or financial benefit is assumed.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],0911fc3c1dce40173bc9c00c00a5958138feeef4373dcc0e0d1b76149ae3ea5b,True,,simulation_fixture,simulation_fixture,doc_org_factory_1,org_factory,2026-10-01T00:00:00+00:00
+Manager check-ins,"Set a regular two-way check-in cadence. Ask about work barriers and support, not personal medical information. Record completion as an aggregate implementation indicator. Agree on owners and dates. Evaluate a team-level outcome with a pre-specified baseline and comparison strategy.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],87293fb9cf2245975b02c89c6cab000a2b1f6593644252c9344fae05ff878354,True,,simulation_fixture,simulation_fixture,doc_org_factory_2,org_factory,2026-10-01T00:00:00+00:00
+Career development conversations,"Offer structured growth conversations, visible learning opportunities and transparent role expectations. Assess access and feasibility. Measure participation and development scores, while monitoring possible workload burden. Do not make automated promotion or termination decisions.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],87025365fdd1bc045f9b2174cb7a31ee9bd85773a013e213724bbc4a92d66dd7,True,,simulation_fixture,simulation_fixture,doc_org_factory_3,org_factory,2026-10-01T00:00:00+00:00
+Communication and role clarity,"Clarify team goals, decision rights and communication routines. Run an agreed role-clarity workshop and measure completion and perception changes. Organizational restructuring is a potential competing explanation and must be documented.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],05424e088d93ca36393d4a1f4568a9cdd7ed5ce510f66fd94405d1b335d2863d,True,,simulation_fixture,simulation_fixture,doc_org_factory_4,org_factory,2026-10-01T00:00:00+00:00
+Team collaboration and resources,"Review cross-team handoffs and resource constraints. Identify one practical process change, an accountable owner and a baseline operational outcome. Do not conflate differences in job functions with differences in employee effort.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],7a5aa166df540c0f8df65a8bfeed2f7d6ad9f7fb535d88542a9006266e504423,True,,simulation_fixture,simulation_fixture,doc_org_factory_5,org_factory,2026-10-01T00:00:00+00:00
+Metric definitions and comparability,"Engagement is a response-weighted team index. Turnover divides voluntary exits by average headcount. Absence divides absence days by scheduled days. Suppressed team-quarter cells never enter organization rollups. Survey versions and outcome definitions must be compatible before comparing periods.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],e8dc39fbfa9e9e0de9cf89c3141e6e832afab49674cdfdae240c84297d894c48,True,,simulation_fixture,simulation_fixture,doc_org_factory_6,org_factory,2026-10-01T00:00:00+00:00
+Impact evaluation standards,"Separate observed change from incremental effect. Difference-in-differences requires a defensible comparison group, plausible parallel trends, stable composition and no material spillovers. One treated team does not justify a reliable cluster-based confidence interval. Pre/post estimates alone are not causal evidence.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],08425a12ac2b20d07f69b15c9bc3a57a3bd134cabb91a8c10917a8a76dd47a23,True,,simulation_fixture,simulation_fixture,doc_org_factory_7,org_factory,2026-10-01T00:00:00+00:00
+Privacy and aggregate reporting,"Only use authorized team-level data. Suppress cells below ten responses and never expose their contributions in higher-level totals. Do not expose raw employee comments to the assistant. Avoid arbitrary overlapping cohort filters. Use role-limited independent human annotation with adjudication.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],83c7fa1292ff6e44e9f19cd9a587301aff554805e10ceab19d8272be534c811d,True,,simulation_fixture,simulation_fixture,doc_org_factory_8,org_factory,2026-10-01T00:00:00+00:00
+Financial scenario standards,"ROI equals attributable monetized benefit minus fully loaded intervention cost, divided by cost. Costs include software, integration, training, management time, evaluation and delivery. Do not convert engagement points directly to currency. State units, attribution assumptions and uncertainty.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],f5126493f10314516eb616a374dad34264b72f9ef3d704a42ea8a713a591b053,True,,simulation_fixture,simulation_fixture,doc_org_factory_9,org_factory,2026-10-01T00:00:00+00:00
+Reviewed organizational learning,"Capture implementation fidelity, outcome estimates, competing explanations and reviewer feedback. A separate reviewer must approve a lesson before reuse as knowledge. Do not automatically retrain models using unverified outcomes. Keep version and rollback histories.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],6f3df132cb02ac98587a7db61990bb319cfb910ee53060240a1a94596ce5c625,True,,simulation_fixture,simulation_fixture,doc_org_factory_10,org_factory,2026-10-01T00:00:00+00:00
+Synthetic demonstration scope,"Every organization, team, operational observation, theme and seeded intervention here is fictional. Approved fixture status is a simulated governance state, not organizational approval. This application does not establish real-world intervention effectiveness or model validity.
+
+This is fictional demonstration guidance, not an organizational policy or validated intervention.",1,,approved,[],[],57a11e292193b0fe28e58f725b35de55e3c5c1e73b57b4a37c723b22fcaef5dd,True,,simulation_fixture,simulation_fixture,doc_org_factory_11,org_factory,2026-10-01T00:00:00+00:00

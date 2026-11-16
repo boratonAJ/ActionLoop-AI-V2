@@ -1,0 +1,8 @@
+{
+  "transport": "native browser navigation and fetch; no interception",
+  "browser": "chromium",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "checks": [],
+  "status": "blocked",
+  "reason": "Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://localhost:8185/\nCall log:\n  - navigating to \"http://localhost:8185/\", waiting until \"networkidle\"\n"
+}

@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "scope": "Native SQLite backup, checksum verification and isolated restoration with application writers stopped",
+  "backup_database_integrity": "ok",
+  "foreign_key_violations": 0,
+  "table_counts_preserved": true,
+  "table_count": 39,
+  "sessions_revoked": true,
+  "sensitive_backup_in_release": false,
+  "postgresql_recovery_accepted": false
+}

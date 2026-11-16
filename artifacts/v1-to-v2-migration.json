@@ -1,0 +1,146 @@
+{
+  "status": "passed",
+  "source": "original delivered v1 ZIP; actual v1 migration and seed code executed",
+  "from_revision": "0001_initial",
+  "to_revision": "0002_live_platform",
+  "old_tables_preserved": 31,
+  "added_tables": [
+    "connector_runs",
+    "connectors",
+    "experiments",
+    "financial_lines",
+    "financial_records",
+    "observation_revisions",
+    "tenant_provider_budgets"
+  ],
+  "all_existing_row_hashes_identical": true,
+  "second_upgrade_idempotent": true,
+  "foreign_key_violations": 0,
+  "integrity": "ok",
+  "preserved": {
+    "adjudications": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "annotations": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "audit_events": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "chunks": {
+      "rows": 36,
+      "sha256": "4c22efec70d4578f12f9adcf1a0264aec91dbc317b534699fc16f1fc0e4d2348"
+    },
+    "comments": {
+      "rows": 4689,
+      "sha256": "9b9640f097ce7634382a18bc15522612ac5c5b852eafb4d337c4b13bfa350ab8"
+    },
+    "conversations": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "decisions": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "departments": {
+      "rows": 27,
+      "sha256": "df8976d02c1bce671b91c98b9afdd511fa4bd5e93595fcd861e2f7ae518668a4"
+    },
+    "dimensions": {
+      "rows": 13440,
+      "sha256": "5f9e38304649bb049a1b63c1bfcb3762c527f6ca1f9fcef71838a1368242a022"
+    },
+    "documents": {
+      "rows": 36,
+      "sha256": "d577498d3f8e3d0b777662289388f11e342226a73ab44aece0e8b8a7b7c3c3b4"
+    },
+    "evaluations": {
+      "rows": 6,
+      "sha256": "5ded1db768c85c3e301acdede8cdbee9c1e328e059f2f35cdfd91719f3575e52"
+    },
+    "evidence": {
+      "rows": 44,
+      "sha256": "e0b901aa2026cbc632e562b8ef4b440b76228e19423575b41943ea98e1e1c205"
+    },
+    "ingestions": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "instruments": {
+      "rows": 3,
+      "sha256": "76e1da5b6e7e10dc39909ce4a83ea4d4e0e38262437a764d988e714eba7e13a7"
+    },
+    "interventions": {
+      "rows": 44,
+      "sha256": "229867ba806037bee056e571282b0cc0e18e19a57137d7376d96cac5c9235002"
+    },
+    "jobs": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "lessons": {
+      "rows": 6,
+      "sha256": "7c77e1ca8d22997cefe859bbbe2d8b71afb3055eb0daa65701e55e6517472d1d"
+    },
+    "login_attempts": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "model_versions": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "notifications": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "observations": {
+      "rows": 1344,
+      "sha256": "468f721367aff441ae79c0f008f4752cd4bd437bc1ecdb48b40d52a78e9bdedb"
+    },
+    "organizations": {
+      "rows": 3,
+      "sha256": "335b53bd26198c60c3092ea5d418ef5999d933dfb8d86d241ac624ec00de79c7"
+    },
+    "periods": {
+      "rows": 16,
+      "sha256": "3ce132867f5e91ecfb8420fd61d8f16c9db4513b8c0632dee9bac8a33417dfc9"
+    },
+    "progress": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "provider_budgets": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "sessions": {
+      "rows": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tasks": {
+      "rows": 44,
+      "sha256": "6165d392466bf5206562134cd7dd53d28cff38283fc5c38da16985fd4737d803"
+    },
+    "teams": {
+      "rows": 84,
+      "sha256": "29126fb077e51ca8661c229f353499b24625401d68a828fd3653db6038053467"
+    },
+    "themes": {
+      "rows": 10752,
+      "sha256": "968116e724f33799dbd088c1d0361fca13d05386560ecf5f1d2d52e26e726f98"
+    },
+    "units": {
+      "rows": 11,
+      "sha256": "986308a4fa51c207c5477e605ba2d3ecc62fe5361893599d66809a35538bea08"
+    },
+    "users": {
+      "rows": 11,
+      "sha256": "16fd982a0b543063257d86db1d75435a7c04f41f4ed63944257994f5405dd63f"
+    }
+  }
+}

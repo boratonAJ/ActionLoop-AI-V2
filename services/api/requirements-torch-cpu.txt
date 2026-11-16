@@ -1,0 +1,5 @@
+# Linux-container CPU constraint, not a complete application requirements file.
+# Install this wheel from https://download.pytorch.org/whl/cpu FIRST.
+# The explicit +cpu suffix prevents a subsequent resolver selecting CUDA torch.
+# Do not apply this file to native macOS; macOS wheels use a different version tag.
+torch==2.10.0+cpu

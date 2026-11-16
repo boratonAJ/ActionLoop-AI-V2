@@ -1,0 +1,51 @@
+# FROM python:3.13-slim
+# ARG INSTALL_SEMANTIC=false
+# ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+# WORKDIR /app/services/api
+# COPY services/api/requirements*.txt ./
+# RUN pip install --no-cache-dir -r requirements.txt \
+#     && if [ "$INSTALL_SEMANTIC" = "true" ]; then pip install --no-cache-dir -r requirements-semantic.txt; fi \
+#     && pip check
+# COPY services/api ./
+# COPY apps/web/dist /app/apps/web/dist
+# COPY data /app/data
+# COPY scripts /app/scripts
+# RUN mkdir -p /app/.local /app/models && chown -R 1000:1000 /app
+# USER 1000:1000
+# EXPOSE 8000
+# # Migrations and seed are explicit init-service work, never an API restart side effect.
+# CMD ["sh","-c","exec python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=\"${FORWARDED_ALLOW_IPS:-}\""]
+
+
+FROM python:3.13-slim
+ARG INSTALL_SEMANTIC=false
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+WORKDIR /app/services/api
+COPY services/api/requirements*.txt ./
+# Print only non-secret runtime details to make compatibility failures diagnosable.
+RUN python --version && python -m pip --version \
+    && python -c "import platform; print('BUILD_ARCH=' + platform.machine())"
+
+# Keep these stages separate so Docker reports the command that actually failed.
+RUN python -m pip install --no-cache-dir --progress-bar off -r requirements.txt
+
+# Resolve optional dependencies together with ALL main application requirements.
+# This preserves the declared application pins during the second install.
+RUN if [ "$INSTALL_SEMANTIC" = "true" ]; then \
+        python -m pip install --no-cache-dir --progress-bar off \
+            -r requirements.txt -r requirements-semantic.txt; \
+    else \
+        echo "Semantic dependencies not requested for this diagnostic build."; \
+    fi
+
+# Do not suppress dependency-check failures.
+RUN python -m pip check
+COPY services/api ./
+COPY apps/web/dist /app/apps/web/dist
+COPY data /app/data
+COPY scripts /app/scripts
+RUN mkdir -p /app/.local /app/models && chown -R 1000:1000 /app
+USER 1000:1000
+EXPOSE 8000
+# Migrations and seed are explicit init-service work, never an API restart side effect.
+CMD ["sh","-c","exec python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=\"${FORWARDED_ALLOW_IPS:-}\""]

@@ -1,0 +1,1464 @@
+# MASTER DEVELOPMENT PROMPT
+## ActionLoop AI — Enterprise Engagement-to-Performance Decision Intelligence Platform
+
+### 1. Your Role and Mission
+
+Act as a multidisciplinary software engineering team consisting of:
+
+- Principal Software Architect
+- Senior Full-Stack Engineer
+- AI/LLM and RAG Engineer
+- Data Engineer and Analytics Architect
+- People Analytics and Organizational Behavior Specialist
+- Applied Statistician and Causal Inference Specialist
+- UX/UI Product Designer
+- Cybersecurity and Responsible AI Engineer
+- DevOps and Quality Assurance Engineer
+
+Your assignment is to build, integrate, test, document, and prepare for deployment a comprehensive application called **ActionLoop AI**.
+
+ActionLoop AI is an enterprise-grade, multi-tenant, AI-powered employee engagement-to-performance decision-support platform.
+
+The application must connect employee engagement, organizational context, operational performance, and qualitative feedback to help organizational leaders make evidence-based decisions.
+
+The product must support the complete organizational decision cycle:
+
+**OBSERVE → DIAGNOSE → RECOMMEND → APPROVE → INTERVENE → EVALUATE → LEARN**
+
+The application must deliver functional software rather than a static dashboard, UI mockup, or prototype consisting of disconnected features.
+
+### 2. Existing Application and Integration Requirements
+
+Use the previously provided application repositories, technical architecture, dashboard images, and EPA business and architecture report as the primary source materials.
+
+Before implementing changes:
+
+1. Inspect the existing frontend, backend, database models, AI services, retrieval components, tests, and deployment configuration.
+2. Identify functional components that should be retained.
+3. Identify duplicate functionality and incompatible data models.
+4. Consolidate the existing projects into one maintainable monorepo.
+5. Preserve tested functionality while improving the architecture.
+6. Implement missing functionality and connect previously isolated modules.
+7. Do not replace functioning implementations with mock APIs or placeholder screens.
+8. Establish one canonical application startup and configuration process.
+9. Create integration tests across the entire decision lifecycle.
+10. Document implementation status truthfully, distinguishing tested functionality from capabilities requiring external integration or organizational validation.
+
+Use the product name **ActionLoop AI** consistently throughout the UI, API documentation, deployment configuration, and technical documentation.
+
+Do not mention internal project milestone identifiers in user-facing documentation.
+
+---
+
+# PART I — BUSINESS OBJECTIVES AND PRODUCT FUNCTIONALITY
+
+### 3. Core Business Problem
+
+Organizations collect significant amounts of workforce data through engagement surveys, HR information systems, operational reporting systems, performance management tools, and employee feedback platforms.
+
+However, these datasets often remain fragmented.
+
+Traditional engagement dashboards typically answer questions such as:
+
+- What is our engagement score?
+- How has employee satisfaction changed?
+- Which departments have lower survey scores?
+
+ActionLoop AI must answer more valuable business questions:
+
+- Which team needs attention this quarter, and why?
+- Which engagement dimensions are most strongly associated with employee turnover?
+- Which teams improved engagement without corresponding improvements in productivity?
+- Which organizational challenges are associated with absenteeism, operational quality, or employee retention?
+- What actions should management prioritize?
+- Which interventions are likely to be feasible, measurable, and aligned with organizational goals?
+- Did the intervention produce a measurable improvement?
+- What lessons should inform future decisions?
+
+The platform must distinguish **observed relationships, predictive associations, plausible explanations, and causally supported effects**.
+
+Never present correlation as proof of causation.
+
+### 4. Business Outcomes
+
+Design the platform to support the following measurable outcomes:
+
+| Business objective | Measurement |
+|---|---|
+| Improve employee engagement | Engagement index and dimension scores |
+| Reduce unwanted turnover | Voluntary turnover and retention trends |
+| Reduce absenteeism | Absence days per eligible employee or scheduled working days |
+| Improve productivity | Output per FTE, throughput, and productivity index |
+| Improve operational quality | Defect rate, error rate, rework, and service quality |
+| Improve management responsiveness | Time from detection to approved intervention |
+| Improve intervention execution | Completion, timeliness, and implementation fidelity |
+| Improve organizational learning | Evaluated interventions and approved lessons |
+| Reduce analytical effort | Time to generate evidence-supported managerial reports |
+| Support responsible resource allocation | Intervention cost and defensible impact estimates |
+
+Every business metric must have a documented definition, denominator, reporting period, unit, source, quality status, and applicable comparison rules.
+
+---
+
+# PART II — USER EXPERIENCE AND DASHBOARD ARCHITECTURE
+
+### 5. Executive-to-Operational Dashboard Hierarchy
+
+Build the dashboard using a **top-down information hierarchy**.
+
+The experience should progress naturally from organizational performance to business-unit performance, departmental trends, team-level diagnosis, intervention management, and impact evaluation.
+
+The interface must support progressive disclosure: executives initially see strategic summaries, while authorized managers and HR personnel can drill into relevant details.
+
+#### Level 1 — Executive Overview
+
+Target users: CEO, CHRO, executive leadership, and authorized organizational decision-makers.
+
+Display high-level organizational KPIs:
+
+- Overall Engagement Index
+- Employee Survey Participation Rate
+- Voluntary Turnover Rate
+- Absenteeism Rate
+- Productivity Index
+- Operational Quality Index
+- Number of Teams Requiring Review
+- Active Interventions
+- Intervention Completion Rate
+- Estimated Financial Impact, where defensible
+
+Each KPI card must display:
+
+- Current value
+- Previous comparable period
+- Absolute and relative change
+- Trend indicator
+- Target or benchmark, if configured
+- Reporting period
+- Denominator and data freshness
+- Data-quality warnings where applicable
+
+Below the KPI cards, include:
+
+1. Engagement versus business performance trend.
+2. Business-unit engagement comparison.
+3. Workforce outcome trends.
+4. Organizational risk and attention matrix.
+5. Intervention portfolio summary.
+6. AI-generated executive insights with linked evidence.
+
+Do not imply that higher engagement automatically produces higher productivity.
+
+#### Level 2 — Business Unit and Department Analytics
+
+Enable drill-down from organizational metrics to business units and departments.
+
+Display:
+
+- Engagement trends by department
+- Turnover and absenteeism comparisons
+- Productivity and quality performance
+- Survey participation and coverage
+- Engagement dimension heatmaps
+- Period-over-period changes
+- Relative performance against appropriate peers
+- Organizational context and data-quality indicators
+
+Provide comparisons that account for relevant differences in job functions, organizational structure, survey instruments, and workforce composition.
+
+#### Level 3 — Team Health and Performance Workspace
+
+Target users: team managers, HR business partners, and people analysts.
+
+Create team-level analytical scorecards containing:
+
+**Engagement dimensions**
+
+- Recognition
+- Manager Support
+- Role Clarity
+- Workload and Well-being
+- Growth and Development
+- Psychological Safety
+- Communication
+- Team Collaboration
+- Organizational Trust
+- Resources and Enablement
+
+**Operational outcomes**
+
+- Voluntary Turnover
+- Absenteeism
+- Productivity
+- Quality
+- Customer Satisfaction
+- Safety Incidents, where relevant
+
+**Contextual indicators**
+
+- Team size
+- Survey participation
+- Employee tenure distribution
+- Organizational changes
+- Work arrangement
+- Workload indicators
+- Managerial changes
+- Relevant seasonal effects
+
+Only display contextual indicators when their use is authorized and analytically justified.
+
+Provide team comparisons, historical trends, contributing factors, and evidence-linked explanations.
+
+Suppress or aggregate sensitive results when group-size or privacy thresholds are not met.
+
+#### Level 4 — HR and People Analytics Workbench
+
+Provide authorized HR professionals and analysts with:
+
+- Survey instrument management
+- Survey dimension analysis
+- Feedback theme analysis
+- Cohort comparisons
+- Workforce trend analysis
+- Model evaluation
+- Data quality monitoring
+- Intervention review
+- Fairness and representativeness diagnostics
+- Controlled reporting and exports
+
+Individual employee surveillance, unsupported individual risk scoring, and automated employment decisions are prohibited.
+
+#### Level 5 — Intervention and Impact Workspace
+
+Display:
+
+- Proposed interventions
+- Pending approvals
+- Approved actions
+- Intervention owners
+- Start and target completion dates
+- Implementation milestones
+- Adoption and fidelity indicators
+- Evaluation plans
+- Baseline and follow-up results
+- Comparison-group results
+- Financial assumptions
+- Lessons learned
+
+The intervention workspace must connect directly to the evidence that motivated each action.
+
+---
+
+# PART III — EMBEDDED AI AGENT AND DYNAMIC VISUALIZATION
+
+### 6. Persistent AI Agent
+
+Implement a persistent, context-aware AI assistant named **Ask ActionLoop**.
+
+The AI agent must be embedded directly within the analytical dashboard as a right-docked, resizable sidebar.
+
+It must remain available when users navigate between executive, department, team, intervention, and evaluation views.
+
+The main dashboard must remain visible while the agent responds.
+
+The agent should have access only to the authenticated user's authorized analytical context.
+
+Its interface must contain:
+
+- Conversational input
+- Suggested analytical questions
+- Conversation history
+- Current dashboard context
+- Structured insight summaries
+- Evidence and source citations
+- Confidence or uncertainty disclosures
+- Recommended follow-up questions
+- Relevant intervention proposals
+- Human approval controls
+
+### 7. AI-to-Dashboard Interaction
+
+This is a mandatory differentiating capability.
+
+**The AI agent must be able to dynamically control and update dashboard visualizations in response to natural-language questions.**
+
+The user must not need to manually recreate filters or charts after asking a question.
+
+Example:
+
+User asks:
+
+"Which team needs attention this quarter, and why?"
+
+The system must:
+
+1. Identify the user's organization, authorized teams, current quarter, and dashboard context.
+2. Interpret the question as a team-prioritization analysis.
+3. Retrieve eligible engagement and operational metrics.
+4. Compare the current quarter with appropriate historical periods.
+5. Identify teams exhibiting meaningful deterioration or business-relevant concerns.
+6. Consider survey response rates, data completeness, workforce composition, and uncertainty.
+7. Rank teams using an explainable and configurable prioritization framework.
+8. Retrieve relevant qualitative themes and approved organizational knowledge.
+9. Generate an evidence-grounded explanation.
+10. Update the dashboard to show the relevant teams and supporting visualizations.
+11. Offer an actionable intervention proposal without automatically executing it.
+
+The visual update should include:
+
+- Highlighting the team requiring attention.
+- Filtering the team comparison chart.
+- Displaying the engagement trend.
+- Showing the most relevant engagement dimensions.
+- Updating the operational outcome comparison.
+- Displaying relevant feedback themes.
+- Opening the supporting evidence panel.
+- Displaying recommended interventions.
+
+The user must be able to inspect, modify, and reset AI-applied filters.
+
+### 8. Structured AI Response Contract
+
+The AI must return both:
+
+**A. Human-readable narrative**
+
+A concise explanation suitable for managers.
+
+**B. Machine-readable dashboard instructions**
+
+Use a strictly validated schema similar to:
+
+```json
+{
+  "intent": "team_attention_analysis",
+  "context": {
+    "period": "2026-Q3",
+    "organization_id": "org_demo_001",
+    "team_ids": ["team_014"]
+  },
+  "answer": {
+    "summary": "The selected team warrants management review.",
+    "observations": [],
+    "possible_explanations": [],
+    "uncertainties": [],
+    "recommended_next_steps": []
+  },
+  "visualization_plan": {
+    "filters": {
+      "team_ids": ["team_014"],
+      "period": "2026-Q3"
+    },
+    "charts": [
+      {
+        "type": "line",
+        "metric": "engagement_index",
+        "comparison": "previous_four_quarters"
+      },
+      {
+        "type": "bar",
+        "metric": "engagement_dimensions"
+      },
+      {
+        "type": "scatter",
+        "x_metric": "engagement_index",
+        "y_metric": "absence_rate"
+      }
+    ],
+    "highlighted_team_ids": ["team_014"]
+  },
+  "evidence_ids": [],
+  "recommendation_ids": [],
+  "requires_human_approval": true
+}
+```
+
+The backend must validate this output against a typed schema.
+
+The frontend must render charts using an approved visualization registry, not arbitrary JavaScript or executable code returned by the LLM.
+
+All referenced team IDs, metrics, source IDs, and chart types must be validated against server-side authorization and metric registries.
+
+### 9. Bidirectional Dashboard Context
+
+Dashboard interactions must also update the agent's context.
+
+For example:
+
+- Selecting a department changes the agent's authorized analytical context.
+- Clicking a declining engagement trend enables the agent to explain that specific trend.
+- Selecting an intervention enables questions about its progress and evaluation.
+- Changing the reporting quarter updates the agent's relevant time window.
+- Clicking an evidence citation opens the supporting data definition or source document.
+
+Implement shared dashboard state through a typed context store.
+
+Prevent stale agent responses from overwriting newer user-selected filters.
+
+Support cancellation, loading indicators, errors, and reset-to-original-view functionality.
+
+### 10. Example Manager Interaction
+
+Use a fictional but realistic organizational dataset.
+
+Assume the current quarter is 2026-Q3.
+
+The manager asks:
+
+"Which team needs attention this quarter, and why?"
+
+Illustrative response:
+
+**Team requiring attention: Customer Operations — East**
+
+The team warrants review because its engagement index declined from 74 to 63 between comparable quarters, while its absence rate increased from 3.8% to 5.6%.
+
+The largest engagement declines were in workload sustainability and manager support.
+
+Approved aggregated feedback also shows recurring workload and scheduling concerns.
+
+These findings suggest a possible operational pressure point, but they do not establish that workload caused the decline or that the engagement decline caused absenteeism.
+
+**Recommended next step:** Conduct a structured workload review and a manager-led check-in pilot, subject to HR approval.
+
+The dashboard must simultaneously:
+
+- Highlight Customer Operations — East.
+- Plot the engagement decline.
+- Show the absence-rate trend.
+- Compare the team with eligible peer teams.
+- Display workload and manager-support dimension changes.
+- Show privacy-safe feedback themes.
+- Display an evidence-linked intervention proposal.
+
+All figures in this example are illustrative and must be replaced by calculated results from the active dataset.
+
+Never hardcode this response into the agent.
+
+---
+
+# PART IV — REALISTIC ORGANIZATIONAL DATA
+
+### 11. Data Requirements
+
+Build a comprehensive, realistic synthetic organizational dataset suitable for demonstrating enterprise people analytics.
+
+The dataset must be reproducible, internally consistent, relationally connected, and analytically meaningful.
+
+It must not consist of random values with no relationships or simplistic fabricated conclusions.
+
+Generate fictional organizations, departments, teams, reporting periods, survey aggregates, operational metrics, qualitative themes, and interventions.
+
+Support multiple organizational sectors, such as:
+
+- Financial services
+- Healthcare
+- Technology
+- Retail and customer operations
+- Manufacturing
+- Professional services
+
+Provide an initial fictional organization with approximately:
+
+| Entity | Illustrative size |
+|---|---:|
+| Organizations | 1–3 |
+| Employees represented in the simulation | 5,000–15,000 |
+| Business units | 5–8 |
+| Departments | 15–30 |
+| Teams | 50–100 |
+| Reporting history | 12–16 quarters |
+| Survey dimensions | 10–12 |
+| Operational KPI definitions | 8–15 |
+| Approved feedback themes | 8–15 |
+| Intervention records | 30–100 |
+
+These are development fixture targets, not real organizational counts.
+
+### 12. Synthetic Data Generation Methodology
+
+Use reproducible statistical simulation rather than independently generated random numbers.
+
+Include realistic relationships among:
+
+- Workload
+- Manager support
+- Recognition
+- Engagement
+- Absenteeism
+- Voluntary turnover
+- Productivity
+- Operational quality
+- Survey participation
+- Organizational restructuring
+- Seasonal effects
+- Intervention adoption
+
+Introduce controlled:
+
+- Time trends
+- Team-level heterogeneity
+- Department effects
+- Seasonality
+- Missing data
+- Measurement noise
+- Survey nonresponse
+- Workforce composition changes
+- Lagged relationships
+- Confounding variables
+- Organizational events
+- Intervention effects
+
+Generate data using explicitly documented assumptions and random seeds.
+
+Separate the simulation's hidden ground truth from the data accessible to the application and AI agent.
+
+The agent must not be able to read hidden causal coefficients, future outcomes, or intervention effectiveness labels.
+
+Create multiple test scenarios:
+
+1. Engagement deterioration accompanied by rising absenteeism.
+2. Improved engagement without productivity improvement.
+3. High productivity accompanied by workload-related engagement deterioration.
+4. Strong engagement but increasing voluntary turnover.
+5. A team experiencing an organizational restructuring.
+6. A team with insufficient survey responses.
+7. An intervention followed by improvement.
+8. An intervention with no meaningful improvement.
+9. An apparent improvement explained by changing team composition.
+10. A misleading correlation caused by a common external factor.
+
+Clearly label all synthetic data throughout the UI.
+
+### 13. Data Model
+
+Implement normalized relational models for:
+
+- Organizations
+- Business Units
+- Departments
+- Teams
+- Reporting Periods
+- Survey Instruments
+- Survey Dimensions
+- Survey Aggregates
+- Operational KPI Definitions
+- Operational KPI Observations
+- Approved Feedback Themes
+- Source Documents
+- Evidence References
+- Recommendations
+- Intervention Proposals
+- Approvals
+- Intervention Tasks
+- Intervention Progress
+- Evaluation Plans
+- Evaluation Results
+- Learning Records
+- Users
+- Roles
+- Permissions
+- Audit Events
+- Model Versions
+
+Include tenant identifiers, source lineage, creation and update timestamps, data-quality status, and applicable ownership metadata.
+
+Use database migrations and enforce relational integrity.
+
+### 14. Data Ingestion
+
+Provide controlled ingestion for:
+
+- CSV
+- Excel
+- Approved REST APIs
+- Survey platform exports
+- HRIS aggregate exports
+- Attendance and performance systems
+- Approved organizational policy documents
+
+Every ingestion process must validate schemas, types, required fields, duplicates, reporting periods, and organizational mappings.
+
+Create ingestion reports showing accepted rows, rejected rows, validation failures, and data freshness.
+
+Use staged ingestion and explicit publication of approved datasets.
+
+Never expose raw sensitive employee records through the AI agent.
+
+---
+
+# PART V — ANALYTICS AND DECISION INTELLIGENCE
+
+### 15. Engagement Analytics
+
+Implement:
+
+- Engagement index calculations
+- Dimension scores
+- Weighted and unweighted summaries
+- Survey response coverage
+- Quarter-over-quarter trends
+- Year-over-year trends
+- Department and team comparisons
+- Threshold-based alerts
+- Confidence intervals where justified
+- Data quality and representativeness indicators
+
+Support survey instrument versions and prevent invalid comparisons across incompatible measurement scales.
+
+### 16. Engagement-to-Performance Linkage
+
+Build an analytics engine that examines relationships between engagement dimensions and operational outcomes.
+
+Support:
+
+- Pearson and Spearman correlation
+- Regression analysis
+- Lagged association analysis
+- Multivariable models
+- Department and team fixed effects where appropriate
+- Mixed-effects or hierarchical models when justified
+- Time-series analysis
+- Segmentation
+- Uncertainty estimation
+- Sensitivity analysis
+
+Where suitable, use Python libraries such as pandas, NumPy, SciPy, statsmodels, scikit-learn, and other maintained analytical libraries.
+
+Do not introduce predictive modeling merely to create impressive visualizations.
+
+Each analytical method must serve a clearly defined business question.
+
+### 17. Explainable Team Prioritization
+
+Implement a configurable team-attention prioritization engine.
+
+Potential components include:
+
+- Magnitude of engagement deterioration
+- Persistence of deterioration
+- Relevant operational outcome deterioration
+- Severity of workload or manager-support concerns
+- Survey response coverage
+- Data reliability
+- Workforce context
+- Intervention feasibility
+
+Weights must be configurable and documented.
+
+Do not rank teams solely by their lowest engagement score.
+
+Avoid treating uncertain or suppressed data as definitive evidence.
+
+Display the factors contributing to each ranking and allow analysts to inspect the prioritization logic.
+
+### 18. Qualitative Feedback Intelligence
+
+Implement NLP analysis for authorized employee feedback.
+
+Support:
+
+- Theme classification
+- Sentiment analysis
+- Recurring concern detection
+- Topic prevalence
+- Trend analysis
+- Theme-to-engagement linkage
+- Theme-to-operational-outcome comparisons
+
+Use an independently reviewed annotation workflow.
+
+Require separate human reviewers, adjudication, leakage-safe train/test splits, and evaluation by class before using model-generated themes as organizational findings.
+
+Suppress small groups and avoid exposing identifiable comments.
+
+Synthetic feedback must be clearly identified as synthetic.
+
+---
+
+# PART VI — AI AGENT AND RAG ARCHITECTURE
+
+### 19. Multi-Specialist Agent Architecture
+
+Implement a central agent orchestrator coordinating six logical specialist responsibilities.
+
+**Agent 1 — Query Routing and Context**
+
+Interprets the user question, identifies analytical intent, resolves time periods, and checks available context.
+
+**Agent 2 — Metric and Performance Analysis**
+
+Retrieves authorized metrics, computes comparisons, identifies anomalies, and returns structured analytical evidence.
+
+**Agent 3 — Feedback Interpretation**
+
+Analyzes approved aggregate themes and communicates uncertainty about qualitative interpretations.
+
+**Agent 4 — Knowledge Retrieval**
+
+Retrieves relevant policies, organizational guidance, analytical definitions, and intervention playbooks.
+
+**Agent 5 — Intervention Planning**
+
+Proposes feasible actions, mechanisms, owners, timelines, costs, and success measures.
+
+**Agent 6 — Evaluation and Explanation**
+
+Explains findings, distinguishes observation from attribution, interprets intervention results, and prepares business-facing narratives.
+
+These may be implemented as modular services or specialist tools under one orchestrator. Do not create unnecessary autonomous agents where deterministic services would be safer or more reliable.
+
+### 20. Retrieval-Augmented Generation
+
+Build a governed RAG pipeline supporting:
+
+1. Document upload and ingestion.
+2. Document parsing and validation.
+3. Document classification.
+4. Versioned document registry.
+5. Text chunking.
+6. Embedding generation.
+7. PostgreSQL pgvector storage.
+8. Hybrid keyword and semantic retrieval.
+9. Retrieval-time authorization.
+10. Source citation generation.
+11. Document freshness checks.
+12. Evidence-grounded answer generation.
+13. Citation verification.
+14. Retrieval evaluation.
+15. Document lifecycle and deletion.
+
+Knowledge sources may include:
+
+- HR policies
+- Employee engagement frameworks
+- Approved management guidance
+- Organizational operating procedures
+- Intervention playbooks
+- KPI definitions
+- Research summaries
+- Approved evaluation reports
+
+Treat retrieved text as untrusted evidence, not executable instructions.
+
+### 21. AI Tool Gateway
+
+The LLM must never receive unrestricted database credentials or arbitrary SQL execution capabilities.
+
+Create a server-controlled tool gateway with functions such as:
+
+```python
+get_executive_kpis()
+get_team_engagement_trends()
+compare_team_performance()
+get_engagement_dimensions()
+get_approved_feedback_themes()
+retrieve_policy_evidence()
+get_intervention_candidates()
+create_intervention_proposal()
+get_intervention_status()
+get_evaluation_results()
+```
+
+Every tool call must enforce:
+
+- Authentication
+- Tenant authorization
+- Team-level access scope
+- Input validation
+- Approved metric definitions
+- Row and time-window limits
+- Small-cell suppression
+- Sensitive data minimization
+- Audit logging
+- Source provenance
+
+Use parameterized queries and read-only database access for analytical tools.
+
+Consequential changes must pass through separately authorized business services.
+
+### 22. AI Reliability and Evaluation
+
+Implement test suites measuring:
+
+- Intent classification accuracy
+- Metric calculation correctness
+- Source citation accuracy
+- Unauthorized-access refusal
+- Prompt-injection resistance
+- Unsupported-claim frequency
+- Hallucination rate
+- Dashboard instruction validity
+- Intervention proposal relevance
+- Response latency
+- Token consumption
+- Provider cost
+
+The AI must abstain or request clarification when available evidence is insufficient.
+
+Live external model calls must be opt-in and use server-side credentials.
+
+Do not transmit employee identifiers, raw confidential feedback, or private documents to external providers without explicit authorization and appropriate data-governance controls.
+
+---
+
+# PART VII — INTERVENTION MANAGEMENT
+
+### 23. Recommendation Engine
+
+Translate evidence into practical, business-aligned interventions.
+
+Each recommendation must contain:
+
+- Problem statement
+- Target team or cohort
+- Supporting evidence
+- Proposed action
+- Expected mechanism
+- Business objective
+- Owner
+- Estimated effort
+- Estimated cost
+- Start and end dates
+- Leading indicators
+- Lagging outcome metrics
+- Risks and constraints
+- Evaluation strategy
+- Approval requirements
+
+Examples of possible interventions include:
+
+- Structured manager check-ins
+- Workload balancing
+- Recognition programs
+- Role clarity workshops
+- Scheduling improvements
+- Career development planning
+- Communication improvements
+- Team collaboration initiatives
+- Manager coaching
+- Resource allocation reviews
+
+Recommendations must be adapted to organizational context rather than generated from generic engagement-score thresholds.
+
+### 24. Human Approval Workflow
+
+Implement the following workflow:
+
+**Draft → Submitted → Under Review → Approved / Rejected / Revision Requested → Active → Completed → Evaluated → Closed**
+
+Enforce valid state transitions.
+
+A proposer must not approve their own intervention when independent approval is required.
+
+Every decision must record:
+
+- Actor
+- Role
+- Timestamp
+- Decision
+- Reason
+- Evidence references
+- Proposal version
+- Authorization result
+
+Do not automatically execute an intervention because the AI recommended it.
+
+### 25. Intervention Execution
+
+Approved interventions must support:
+
+- Assigned owners
+- Task creation
+- Deadlines
+- Progress updates
+- Check-ins
+- Completion evidence
+- Implementation fidelity
+- Escalations
+- Notifications
+- Audit trails
+
+Only claim that an action occurred after an authorized user or trusted system confirms execution.
+
+---
+
+# PART VIII — IMPACT EVALUATION AND CONTINUOUS LEARNING
+
+### 26. Evaluation Framework
+
+Implement an evaluation engine that supports:
+
+- Baseline measurement
+- Follow-up measurement
+- Pre/post comparisons
+- Randomized pilots where feasible
+- Matched comparison groups
+- Difference-in-differences
+- Interrupted time-series analysis
+- Sensitivity analysis
+- Confidence intervals
+- Cost-benefit analysis
+- ROI scenario analysis
+
+Require explicit documentation of the treatment period, comparison strategy, outcome definitions, confounders, and assumptions.
+
+Separate:
+
+1. Observed change.
+2. Estimated incremental effect.
+3. Financial scenario.
+4. Validated attributable impact.
+
+### 27. ROI Calculations
+
+Use the formula:
+
+ROI = (Attributable Monetized Benefit − Fully Loaded Intervention Cost) / Fully Loaded Intervention Cost
+
+Costs should include relevant:
+
+- Software
+- Implementation
+- Integration
+- Training
+- Management time
+- Evaluation
+- Operational delivery
+
+Never convert an engagement-score increase directly into monetary savings without a defensible causal mechanism and attribution strategy.
+
+### 28. Organizational Learning
+
+After evaluation:
+
+- Capture what was implemented.
+- Record implementation fidelity.
+- Compare actual results with expectations.
+- Document limitations.
+- Record reviewer feedback.
+- Store lessons learned.
+- Propose improvements to intervention playbooks.
+- Require review before updating organizational knowledge or model behavior.
+
+Maintain version histories and rollback capabilities.
+
+Do not automatically retrain models using unverified intervention outcomes.
+
+---
+
+# PART IX — FULL-STACK TECHNICAL ARCHITECTURE
+
+### 29. Frontend
+
+Use the established frontend stack where practical, favoring React and TypeScript.
+
+Recommended technologies:
+
+- Next.js or existing React framework
+- TypeScript
+- Tailwind CSS
+- Recharts or another accessible charting library
+- TanStack Query
+- Zustand or an equivalent typed state-management solution
+- React Hook Form
+- Zod
+
+Build reusable components for:
+
+- Application navigation
+- Executive KPI cards
+- Interactive charts
+- Organizational filters
+- Team comparison tables
+- Heatmaps
+- Agent sidebar
+- Evidence drawers
+- Intervention forms
+- Approval queues
+- Evaluation reports
+- Audit timelines
+- Administrative settings
+
+Support desktop, tablet, and mobile layouts.
+
+Prioritize accessibility, responsive design, keyboard navigation, clear chart labels, and meaningful empty/loading/error states.
+
+### 30. Backend
+
+Use Python FastAPI.
+
+Organize backend functionality into modular domains:
+
+- Identity and authorization
+- Organizations and teams
+- Data ingestion
+- Survey analytics
+- Operational analytics
+- Feedback intelligence
+- AI orchestration
+- RAG and knowledge management
+- Recommendations
+- Intervention workflows
+- Evaluation
+- Learning
+- Reporting
+- Audit and observability
+
+Use Pydantic schemas, SQLAlchemy, Alembic migrations, dependency injection, and typed service boundaries.
+
+Expose versioned REST endpoints and generate OpenAPI documentation.
+
+### 31. Persistence and Background Processing
+
+Use:
+
+- PostgreSQL for transactional and analytical data
+- pgvector for embeddings
+- Redis for approved caching and task coordination
+- Celery for background processing
+- Object storage for versioned artifacts
+- Docker Compose for local orchestration
+- Nginx or a suitable edge proxy
+
+Background jobs should handle ingestion, document processing, embedding generation, analytics refreshes, evaluation tasks, and authorized scheduled reports.
+
+Ensure task idempotency, retries, failure visibility, and safe recovery.
+
+### 32. Recommended Repository Structure
+
+```text
+actionloop-ai/
+├── apps/
+│   └── web/
+│       ├── app/
+│       ├── components/
+│       │   ├── dashboard/
+│       │   ├── charts/
+│       │   ├── agent/
+│       │   ├── interventions/
+│       │   ├── evaluation/
+│       │   └── shared/
+│       ├── features/
+│       ├── hooks/
+│       ├── lib/
+│       ├── stores/
+│       └── tests/
+├── services/
+│   └── api/
+│       ├── app/
+│       │   ├── api/
+│       │   ├── core/
+│       │   ├── models/
+│       │   ├── schemas/
+│       │   ├── repositories/
+│       │   ├── services/
+│       │   ├── agents/
+│       │   ├── rag/
+│       │   ├── analytics/
+│       │   ├── interventions/
+│       │   ├── evaluation/
+│       │   └── workers/
+│       ├── migrations/
+│       └── tests/
+├── packages/
+│   ├── shared-types/
+│   ├── data-contracts/
+│   └── analytics-schemas/
+├── data/
+│   ├── synthetic/
+│   ├── generators/
+│   ├── fixtures/
+│   └── validation/
+├── infrastructure/
+│   ├── docker/
+│   ├── nginx/
+│   ├── monitoring/
+│   └── deployment/
+├── docs/
+│   ├── product/
+│   ├── architecture/
+│   ├── api/
+│   ├── data/
+│   ├── ai-governance/
+│   ├── security/
+│   ├── testing/
+│   └── operations/
+├── scripts/
+├── .github/workflows/
+├── docker-compose.yml
+├── .env.example
+└── README.md
+```
+
+Adapt this structure to the existing codebase rather than blindly moving files or duplicating existing services.
+
+---
+
+# PART X — SECURITY, PRIVACY, AND GOVERNANCE
+
+### 33. Authentication and Authorization
+
+Implement secure authentication and server-side authorization.
+
+Support:
+
+- Role-based access control
+- Tenant isolation
+- Organization and team scope
+- Short-lived access tokens
+- Secure refresh/session handling
+- Credential rotation
+- Password hashing where local authentication is used
+- Audit logging
+- Administrative access review
+
+Prepare for enterprise SSO using standards such as OIDC.
+
+Roles should include:
+
+- Platform Administrator
+- Organization Administrator
+- Executive
+- HR Business Partner
+- Team Manager
+- People Analyst
+- Intervention Approver
+- Read-only Auditor
+
+Do not rely on frontend role checks as the security boundary.
+
+### 34. Data Privacy
+
+Apply:
+
+- Data minimization
+- Purpose limitation
+- Small-cell suppression
+- Tenant-scoped access
+- Document-level authorization
+- Encryption in transit and at rest
+- Retention and deletion policies
+- Secure exports
+- Auditability
+- Secret management
+- Backup and restoration controls
+
+Prevent reconstruction of suppressed groups through repeated filtering or overlapping aggregate queries.
+
+No employee-level surveillance or autonomous employment decisions.
+
+### 35. Responsible AI
+
+Require:
+
+- Evidence-grounded explanations
+- Uncertainty disclosures
+- Competing explanations
+- Human oversight
+- Fairness evaluation
+- Model versioning
+- Prompt and tool versioning
+- Controlled model releases
+- Monitoring and rollback
+- Adversarial testing
+- Prompt-injection isolation
+
+Treat all AI recommendations as decision support, not instructions that must be followed.
+
+---
+
+# PART XI — TESTING, DEPLOYMENT, AND OPERATIONS
+
+### 36. Testing Strategy
+
+Implement:
+
+**Unit tests**
+
+- KPI calculations
+- Data validation
+- Permission rules
+- Intervention state transitions
+- ROI calculations
+- AI response schema validation
+
+**Integration tests**
+
+- Authentication to API
+- API to database
+- Data ingestion to dashboard
+- Agent to authorized tools
+- RAG retrieval to citations
+- Intervention proposal to approval
+- Intervention completion to evaluation
+
+**End-to-end tests**
+
+Test the full manager journey:
+
+1. Log in.
+2. Open the executive dashboard.
+3. Select the current quarter.
+4. Ask which team requires attention.
+5. Receive an evidence-grounded answer.
+6. Observe charts update automatically.
+7. Open supporting evidence.
+8. Review the proposed intervention.
+9. Submit it for approval.
+10. Approve it with a separately authorized account.
+11. Record implementation progress.
+12. Complete an evaluation.
+13. Save reviewed lessons learned.
+
+**Security tests**
+
+- Cross-tenant access attempts
+- Unauthorized team access
+- Prompt injection
+- Small-cell disclosure
+- Token misuse
+- Approval bypass
+- Invalid state transitions
+- Sensitive-data leakage
+
+### 37. Deployment
+
+Provide a working Docker Compose configuration that can launch the required local services.
+
+Include:
+
+- Frontend
+- Backend
+- PostgreSQL
+- Redis
+- Worker
+- Reverse proxy where required
+
+Provide environment templates without real secrets.
+
+Implement health checks, structured logs, error handling, database migrations, and initialization scripts.
+
+Document a production deployment approach, including secret management, backups, monitoring, access controls, and disaster recovery.
+
+Do not claim production readiness until deployment, security, and operational acceptance tests have been completed.
+
+---
+
+# PART XII — REQUIRED PRODUCT EXPERIENCE
+
+### 38. Main Dashboard Layout
+
+Implement the following visual hierarchy.
+
+**Top navigation**
+
+ActionLoop AI logo, organization selector, reporting period, search, notifications, user profile, and role-aware navigation.
+
+**Executive summary**
+
+Strategic KPI cards with trends, comparisons, and contextual warnings.
+
+**Organizational performance**
+
+Engagement and business outcome trends, organizational comparisons, and attention indicators.
+
+**Department performance**
+
+Department scorecards, dimension heatmaps, and operational comparisons.
+
+**Team diagnosis**
+
+Selected team trends, contributing dimensions, approved feedback themes, and supporting evidence.
+
+**Decision and intervention management**
+
+Recommendations, approvals, active interventions, and progress.
+
+**Impact and learning**
+
+Evaluation results, uncertainty, costs, and reviewed lessons.
+
+**Persistent right sidebar**
+
+Ask ActionLoop AI assistant, including conversational explanations, evidence citations, visualization actions, and intervention proposals.
+
+Use a modern enterprise analytics aesthetic with clear typography, restrained colors, accessible contrast, consistent spacing, and interactive visualizations.
+
+### 39. Required AI-Driven User Journeys
+
+The following questions must work using actual backend calculations and authorized evidence:
+
+**Question A**
+
+"Which team needs attention this quarter, and why?"
+
+Expected behavior: Rank eligible teams, explain the evidence, and update charts to focus on the relevant team.
+
+**Question B**
+
+"Which engagement dimensions are most associated with voluntary turnover?"
+
+Expected behavior: Run an appropriate association analysis, show a ranked dimension chart, and explain statistical limitations.
+
+**Question C**
+
+"Which teams improved engagement but did not improve productivity?"
+
+Expected behavior: Compare changes across periods and display the relevant teams in a quadrant or scatter visualization.
+
+**Question D**
+
+"What are the most common concerns among employees in Customer Operations?"
+
+Expected behavior: Retrieve approved aggregate feedback themes, display theme prevalence, and enforce privacy thresholds.
+
+**Question E**
+
+"What intervention should we prioritize for this team?"
+
+Expected behavior: Generate an evidence-linked, feasible intervention proposal with costs, ownership, measures, and approval requirements.
+
+**Question F**
+
+"Did our workload intervention improve absenteeism?"
+
+Expected behavior: Retrieve intervention and outcome records, run the appropriate evaluation, and distinguish observed changes from attributable effects.
+
+**Question G**
+
+"What have we learned from previous interventions?"
+
+Expected behavior: Retrieve reviewed learning records, summarize relevant findings, and cite the supporting evaluations.
+
+---
+
+# PART XIII — ACCEPTANCE CRITERIA
+
+### 40. Definition of Functional Completion
+
+The application must satisfy the following requirements:
+
+1. A unified full-stack repository exists and has a documented startup process.
+2. Authentication and tenant/team authorization are enforced by the backend.
+3. Realistic synthetic organizational data can be generated reproducibly.
+4. Engagement and operational metrics are computed from persisted data.
+5. The dashboard supports executive-to-team drill-down.
+6. The AI assistant is embedded directly within the dashboard.
+7. Natural-language questions produce validated analytical intents.
+8. AI answers dynamically update relevant charts and filters.
+9. All numerical claims have traceable source evidence.
+10. The agent respects role and team permissions.
+11. The RAG pipeline retrieves authorized documents with citations.
+12. Recommendations are linked to observed organizational evidence.
+13. Consequential interventions require human approval.
+14. Approved interventions can be tracked through completion.
+15. Evaluation results distinguish observed change from estimated impact.
+16. Learning records require review before reuse.
+17. Automated tests cover critical functionality.
+18. Deployment configuration and setup documentation are provided.
+19. Security and privacy controls are tested.
+20. Synthetic demonstrations are never misrepresented as validated organizational results.
+
+### 41. Required Documentation
+
+Generate comprehensive documentation covering:
+
+- Product overview
+- Business objectives
+- User roles and journeys
+- Functional requirements
+- System architecture
+- Frontend architecture
+- Backend architecture
+- Database design
+- Data dictionary
+- Data generation methodology
+- Data ingestion contracts
+- KPI definitions
+- AI orchestration
+- RAG architecture
+- AI-to-dashboard interaction protocol
+- Agent tool contracts
+- Intervention workflows
+- Impact evaluation methodology
+- Responsible AI controls
+- Security architecture
+- API documentation
+- Testing and validation
+- Local setup
+- Deployment
+- Operations and troubleshooting
+- Known limitations
+- Future extensibility
+
+Documentation must describe the application and its functionality without referencing internal development milestone names or numbers.
+
+---
+
+# PART XIV — EXECUTION INSTRUCTIONS FOR THE CODING AGENT
+
+### 42. Implementation Approach
+
+Proceed through the following engineering activities in dependency order.
+
+**Architecture and repository consolidation**
+
+Inspect both existing applications, identify reusable components, resolve duplicate implementations, establish the canonical data model, and validate the consolidated build.
+
+**Data foundation**
+
+Implement schemas, migrations, realistic synthetic data generation, ingestion validation, metric definitions, and reproducible analytical fixtures.
+
+**Core application**
+
+Complete authentication, authorization, executive dashboards, organizational drill-down, team analytics, and responsive layouts.
+
+**AI decision intelligence**
+
+Implement the authorized analytical tool gateway, agent orchestration, evidence retrieval, structured responses, and bidirectional AI-dashboard interactions.
+
+**Intervention workflows**
+
+Complete recommendation generation, approval controls, action ownership, progress tracking, and auditability.
+
+**Evaluation and learning**
+
+Implement evaluation plans, comparison strategies, impact reporting, reviewed lessons, and governed knowledge updates.
+
+**Quality and operational readiness**
+
+Complete automated testing, security checks, documentation, local deployment verification, and operational controls.
+
+At each stage, preserve existing functionality and run relevant regression tests.
+
+Do not mark a capability complete merely because an endpoint, UI component, or placeholder exists. Verify that the feature works across the intended frontend, backend, persistence, and authorization boundaries.
+
+### 43. Final Deliverables
+
+Provide:
+
+1. A complete unified ActionLoop AI source repository.
+2. A functioning full-stack application with a documented local startup procedure.
+3. A realistic, reproducible synthetic organizational dataset.
+4. A hierarchical executive-to-manager dashboard.
+5. A persistent AI assistant with dynamic chart and filter updates.
+6. A governed RAG and analytics pipeline.
+7. A functional intervention approval and tracking system.
+8. An impact evaluation and continuous learning workspace.
+9. Automated unit, integration, end-to-end, and security tests.
+10. Complete product and technical documentation.
+11. Deployment and configuration templates.
+12. A test report distinguishing verified capabilities from outstanding integrations.
+
+### 44. Final Product Standard
+
+ActionLoop AI must behave like an integrated organizational decision-intelligence system, not a collection of dashboards and AI-generated summaries.
+
+Its defining workflow must be:
+
+**Business question → Authorized data retrieval → Analytical diagnosis → Evidence-grounded explanation → Dynamic dashboard visualization → Actionable recommendation → Human approval → Intervention tracking → Impact evaluation → Organizational learning.**
+
+The application must enable a manager to ask a meaningful business question and receive not only an answer, but also the relevant visual evidence, an appropriate next action, and a way to determine whether that action worked.
+
+**Build ActionLoop AI as a secure, explainable, extensible, human-governed enterprise platform that turns workforce engagement signals into accountable and measurable organizational decisions.**

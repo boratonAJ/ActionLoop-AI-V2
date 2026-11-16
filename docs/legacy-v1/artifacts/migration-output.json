@@ -1,0 +1,22 @@
+[
+  {
+    "command": "python -m alembic upgrade head",
+    "returncode": 0,
+    "output": ""
+  },
+  {
+    "command": "python -m app.seed --no-export",
+    "returncode": 0,
+    "output": ""
+  },
+  {
+    "command": "python -m alembic upgrade head",
+    "returncode": 0,
+    "output": ""
+  },
+  {
+    "command": "python -m app.seed --no-export",
+    "returncode": 0,
+    "output": "Existing dataset retained; seed is idempotent.\n"
+  }
+]

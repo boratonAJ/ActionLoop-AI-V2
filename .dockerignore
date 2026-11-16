@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+!.env.example
+.local
+.venv
+credentials.local.txt
+**/__pycache__
+**/.pytest_cache
+**/node_modules
+artifacts
+backups
+models

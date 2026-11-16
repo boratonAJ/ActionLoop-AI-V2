@@ -1,0 +1,56 @@
+{
+  "status": "passed",
+  "fresh_alembic_migration": true,
+  "repeat_migration_and_seed_idempotent": true,
+  "sqlite_integrity": "ok",
+  "foreign_key_violations": 0,
+  "baseline_revision": "0001_initial",
+  "counts": {
+    "organizations": 3,
+    "teams": 84,
+    "observations": 1344,
+    "dimensions": 13440,
+    "themes": 10752,
+    "comments": 4689,
+    "interventions": 44
+  },
+  "elapsed_seconds": 7.98,
+  "http_checks": [
+    {
+      "route": "/",
+      "status": 200,
+      "bytes": 776,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "route": "/assets/main.js",
+      "status": 200,
+      "bytes": 149402,
+      "content_type": "text/javascript; charset=utf-8"
+    },
+    {
+      "route": "/assets/react-runtime.js",
+      "status": 200,
+      "bytes": 142328,
+      "content_type": "text/javascript; charset=utf-8"
+    },
+    {
+      "route": "/assets/styles.css",
+      "status": 200,
+      "bytes": 42960,
+      "content_type": "text/css; charset=utf-8"
+    },
+    {
+      "route": "/api/openapi.json",
+      "status": 200,
+      "bytes": 42182,
+      "content_type": "application/json"
+    },
+    {
+      "route": "/api/health",
+      "status": 200,
+      "bytes": 118,
+      "content_type": "application/json"
+    }
+  ]
+}

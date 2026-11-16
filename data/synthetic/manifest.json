@@ -1,0 +1,124 @@
+{
+  "dataset": "ActionLoop newly generated synthetic fixture",
+  "version": "1.0",
+  "seed": 731904,
+  "historical_project_data_included": false,
+  "historical_project_source_files_provided": false,
+  "periods": [
+    "2022-Q4",
+    "2023-Q1",
+    "2023-Q2",
+    "2023-Q3",
+    "2023-Q4",
+    "2024-Q1",
+    "2024-Q2",
+    "2024-Q3",
+    "2024-Q4",
+    "2025-Q1",
+    "2025-Q2",
+    "2025-Q3",
+    "2025-Q4",
+    "2026-Q1",
+    "2026-Q2",
+    "2026-Q3"
+  ],
+  "files": [
+    {
+      "file": "organizations.csv",
+      "table": "organizations",
+      "rows": 3,
+      "sha256": "b019e3adcc62f573d3f86e781f46f75e542b474d0c9ae46d455d5f95b315ebb4"
+    },
+    {
+      "file": "units.csv",
+      "table": "units",
+      "rows": 11,
+      "sha256": "e4ab01c9ca9698bdf0922e6ddef98edcb0b4979fdbc7dd445dbe59bf06a34b4c"
+    },
+    {
+      "file": "departments.csv",
+      "table": "departments",
+      "rows": 27,
+      "sha256": "a736126285355ceb88f1f688cd32dc80f234cfcce433746d86bd5b629205c339"
+    },
+    {
+      "file": "teams.csv",
+      "table": "teams",
+      "rows": 84,
+      "sha256": "952ba69621a3a8ca8b8603119a1678503201ebfc953d92bc4e41bcc23ebad814"
+    },
+    {
+      "file": "periods.csv",
+      "table": "periods",
+      "rows": 16,
+      "sha256": "34ab346ca7425cb8b35faaef7af5da41bd059ffed1fb2d3c777935ba8a648160"
+    },
+    {
+      "file": "instruments.csv",
+      "table": "instruments",
+      "rows": 3,
+      "sha256": "19c4c0717415abf48f5ecfe2f509d5db15f0e054d32c0878fc0982a5b0264c6a"
+    },
+    {
+      "file": "observations.csv",
+      "table": "observations",
+      "rows": 1344,
+      "sha256": "f89fdcba43b91f9535f193e12de8e4b15d06997224189e034af0fd640665c8fd"
+    },
+    {
+      "file": "dimensions.csv",
+      "table": "dimensions",
+      "rows": 13440,
+      "sha256": "866c2ee3b3b6c7c3845566ec157d764c97b210e848f2941e1089d3ef9a1e691f"
+    },
+    {
+      "file": "themes.csv",
+      "table": "themes",
+      "rows": 10752,
+      "sha256": "7ccab08ed7dae010a2bc25b0c72f68aabec977f08f6ed027561f085794193d54"
+    },
+    {
+      "file": "comments.csv",
+      "table": "comments",
+      "rows": 4689,
+      "sha256": "5190792a9082ca9c1491d401cd59e2440e5e0e4989efbc2c05054c88ca1acac9"
+    },
+    {
+      "file": "interventions.csv",
+      "table": "interventions",
+      "rows": 44,
+      "sha256": "8e4191bff4c87d44a99f0172f5b61cc9f2288167f8dcf18d85b42a42500816a4"
+    },
+    {
+      "file": "tasks.csv",
+      "table": "tasks",
+      "rows": 44,
+      "sha256": "f88db47706b3cffb17df9c45387476e2940f821aa12f01d11ed07038b0612505"
+    },
+    {
+      "file": "evaluations.csv",
+      "table": "evaluations",
+      "rows": 6,
+      "sha256": "b918fae397dd2b27756f920bc00bc5b2b9a005d5dad1a84baa0937df221f36bd"
+    },
+    {
+      "file": "lessons.csv",
+      "table": "lessons",
+      "rows": 6,
+      "sha256": "69a69c9993cab89cdb932bdd3da1808d81019e55bbeb1c7dc28385c88e919e3e"
+    },
+    {
+      "file": "documents.csv",
+      "table": "documents",
+      "rows": 36,
+      "sha256": "479cfbfcfe3f884bd400e9185ee1ca24d17bec47b4c850c6a16a8466d2a8dc11"
+    }
+  ],
+  "notes": [
+    "All generated rows are ingested. Privacy-suppressed rows remain stored but are excluded from every analytical rollup.",
+    "4689 comments are newly generated and are not the historical project comments.",
+    "No completed independent human labels are fabricated."
+  ],
+  "total_rows": 30505,
+  "represented_headcount_latest": 10523
+}

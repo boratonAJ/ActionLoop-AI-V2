@@ -1,0 +1,39 @@
+"""Isolated fictional test database. Never operates on an installation's data."""
+import json, os, secrets, tempfile
+from pathlib import Path
+import pytest
+
+TEST_DIR=Path(tempfile.mkdtemp(prefix='actionloop-tests-'))
+os.environ.update(ACTIONLOOP_DATA_DIR=str(TEST_DIR),DATABASE_URL=f'sqlite:///{TEST_DIR / "test.db"}',ENVIRONMENT='test',
+    JWT_SECRET_KEY=secrets.token_urlsafe(64),ALLOWED_ORIGINS='http://testserver',ENABLE_LIVE_AI='false',APPROVE_SYNTHETIC_EGRESS='false',REDIS_URL='')
+from app.db import Base,engine,SessionLocal
+from app.models import *
+from app.seed import seed,ACCOUNTS
+from app.main import app
+from fastapi.testclient import TestClient
+
+PASSWORD=secrets.token_urlsafe(22)
+(TEST_DIR/'credentials.json').write_text(json.dumps({a[0]:PASSWORD for a in ACCOUNTS}))
+
+@pytest.fixture(scope='session',autouse=True)
+def database():
+    Base.metadata.create_all(engine);seed(export=False)
+    yield
+    engine.dispose()
+
+@pytest.fixture(scope='session')
+def actors(database):
+    clients={}
+    for name in ['admin','executive','manager','analyst','approver','reviewer1','reviewer2','auditor','care','factory']:
+        c=TestClient(app,headers={'X-Requested-With':'ActionLoop','Origin':'http://testserver'})
+        response=c.post('/api/v1/auth/login',json={'email':name+'@actionloop.local','password':PASSWORD})
+        assert response.status_code==200,response.text
+        c.headers['Authorization']='Bearer '+response.json()['access_token'];clients[name]=c
+    yield clients
+    for c in clients.values():c.close()
+
+@pytest.fixture
+def admin(actors):return actors['admin']
+@pytest.fixture
+def db(database):
+    with SessionLocal() as s:yield s

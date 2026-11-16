@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "checks": {
+    "dry_run_is_nonmutating": "PASS",
+    "apply_all_payload_files": "PASS",
+    "preserve_config_docker_data": "PASS",
+    "idempotent_reapply": "PASS",
+    "rollback_restores_exact_original_files": "PASS",
+    "custom_source_blocked_before_writes": "PASS",
+    "damaged_payload_blocked_before_writes": "PASS",
+    "supported_mixed_prior_diagnostics_synchronized": "PASS"
+  },
+  "check_count": 8,
+  "scope": "Actual standard-library installer on temporary baseline copies; no Docker, application database, provider calls or target OS verification."
+}

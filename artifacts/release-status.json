@@ -1,0 +1,21 @@
+{
+  "release": "2.0.0-rc1",
+  "generated_at": "2026-11-15T04:26:34.044575+00:00",
+  "backend_tests": 72,
+  "backend_failures": 0,
+  "production_certified": false,
+  "unaccepted_gates": [
+    "live-provider",
+    "actual-semantic-model",
+    "postgresql-pgvector",
+    "docker",
+    "clean-windows",
+    "clean-macos",
+    "native-browser-policies",
+    "hosted-https",
+    "production-frontend-build",
+    "vendor-specific-integrations",
+    "organizational-causality",
+    "verified-customer-savings"
+  ]
+}

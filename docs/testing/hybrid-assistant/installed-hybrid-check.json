@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "versions": {
+    "hybrid": "hybrid-assistant-1",
+    "diagnostics": "live-diagnostics-2",
+    "claims": "live-claims-2",
+    "readings": "analytics-reading-1"
+  },
+  "checks": {
+    "compatible_versions": "PASS",
+    "additive_answer_contract": "PASS",
+    "status_and_reading_routes": "PASS",
+    "safe_error_fields_only": "PASS",
+    "affirmative_claim_still_rejected": "PASS",
+    "structured_error_transport": "PASS",
+    "approved_limitation_accepted": "PASS",
+    "contextual_terms_have_references": "PASS",
+    "offline_reading_document": "PASS",
+    "compiled_ui_present": "PASS",
+    "compiled_ui_has_feature": "PASS",
+    "installed_source_checksums": "PASS"
+  },
+  "mismatched_files": [],
+  "provider_call_made": false,
+  "database_query_made": false,
+  "scope": "Installed-source and contract smoke checks only; not live OpenAI, browser-policy, database-persistence or production acceptance."
+}
