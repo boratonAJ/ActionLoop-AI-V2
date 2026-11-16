@@ -44,14 +44,32 @@ PLAYBOOKS={
 }
 
 
+def load_seed_passwords():
+    serialized=os.getenv('SEED_CREDENTIALS_JSON')
+    if serialized:
+        try:
+            passwords=json.loads(serialized)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError('SEED_CREDENTIALS_JSON must contain a JSON object.') from exc
+    else:
+        secrets_path=Path(os.getenv('SEED_CREDENTIALS_FILE',str(DATA/'credentials.json')))
+        if not secrets_path.exists(): raise RuntimeError('Run python scripts/setup.py before seeding.')
+        passwords=json.loads(secrets_path.read_text())
+    required={account[0] for account in ACCOUNTS}
+    if not isinstance(passwords,dict) or any(
+        not isinstance(passwords.get(email),str) or not passwords[email]
+        for email in required
+    ):
+        raise RuntimeError('Seed credentials must include a non-empty password for every synthetic account.')
+    return passwords
+
+
 def seed(export=True):
     rng=np.random.default_rng(SEED)
     with SessionLocal() as db:
         if db.scalar(select(func.count()).select_from(Organization)):
             print('Existing dataset retained; seed is idempotent.'); return
-        secrets_path=Path(os.getenv('SEED_CREDENTIALS_FILE',str(DATA/'credentials.json')))
-        if not secrets_path.exists(): raise RuntimeError('Run python scripts/setup.py before seeding.')
-        passwords=json.loads(secrets_path.read_text())
+        passwords=load_seed_passwords()
         orgs=[('org_demo','Meridian Works','Professional services',60),('org_care','Northstar Care','Healthcare',12),('org_factory','Atlas Manufacturing','Manufacturing',12)]
         for oid,name,sector,n in orgs:
             db.add(Organization(id=oid,name=name,sector=sector,synthetic=True,settings={'attention_weights':ATTENTION_WEIGHTS,'targets':{'engagement':75,'participation':80,'absence_rate':3.5}}))
