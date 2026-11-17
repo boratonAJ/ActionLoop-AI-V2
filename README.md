@@ -120,6 +120,7 @@ actionloop-ai/
 ├── scripts/                  Setup, launch, browser checks, backup/restore and reindex
 ├── infrastructure/nginx/     Docker edge proxy and static frontend image
 ├── infrastructure/azure/     Azure staging infrastructure and Container Apps templates
+├── infrastructure/aws/       Private EC2 demo infrastructure and SSM deployment
 ├── docs/                     Architecture, contracts, security, operations and guides
 ├── artifacts/                Validation evidence and screenshots
 ├── docker-compose.yml        Docker service composition
@@ -140,5 +141,6 @@ This is a **synthetic local demonstration release, not production acceptance**. 
 - [Data dictionary](docs/DATA_DICTIONARY.md) and [security](docs/SECURITY.md)
 - [Operations](docs/OPERATIONS.md) and [demonstration script](docs/DEMO_SCRIPT.md)
 - [Azure synthetic staging deployment](docs/AZURE_DEPLOYMENT.md)
+- [AWS private demo and GitHub deployment](docs/AWS_DEPLOYMENT.md)
 - [Validation](docs/VALIDATION.md), [feature coverage](docs/FEATURE_COVERAGE.md) and [scope and gaps](docs/SCOPE_AND_GAPS.md)
 - [Integration with the existing repository](docs/INTEGRATION_GUIDE.md)
