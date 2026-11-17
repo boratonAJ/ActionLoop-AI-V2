@@ -17,6 +17,9 @@ Parameters:
     Type: String
     Default: t3.medium
     AllowedValues: [t3.medium, t3.large]
+  AvailabilityZone:
+    Type: AWS::EC2::AvailabilityZone::Name
+    Description: Select an available zone that offers the chosen instance type; verify with EC2 instance-type offerings.
   DiskSize:
     Type: Number
     Default: 40
@@ -43,6 +46,7 @@ Resources:
     Properties:
       VpcId: !Ref Network
       CidrBlock: 10.73.1.0/24
+      AvailabilityZone: !Ref AvailabilityZone
       MapPublicIpOnLaunch: true
   RouteTable:
     Type: AWS::EC2::RouteTable

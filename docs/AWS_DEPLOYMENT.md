@@ -22,7 +22,16 @@ Use your own authorized AWS Console session. No AWS credentials belong in chat, 
 1. Select the intended AWS account and **US East (N. Virginia)** (`us-east-1`). Record its 12-digit account ID.
 2. In **IAM > Identity providers**, check whether `token.actions.githubusercontent.com` is already registered. If so, copy its ARN into the template's `ExistingGitHubOidcProviderArn` parameter. Do not create a duplicate or change the existing provider.
 3. In **CloudFormation > Create stack > With new resources (standard)**, upload [`infrastructure/aws/main.yaml`](../infrastructure/aws/main.yaml).
-4. Use stack name **`actionloop-demo`**, repository **`boratonAJ/ActionLoop-AI-V2`**, and review the instance and disk parameters.
+4. Use stack name **`actionloop-demo`**, repository **`boratonAJ/ActionLoop-AI-V2`**, and review the instance and disk parameters. Set `AvailabilityZone` to an available zone that offers your selected instance type; do not rely on an automatically selected subnet zone. With an authorized CLI session, list candidate zones:
+
+   ```sh
+   aws ec2 describe-instance-type-offerings --region us-east-1 \
+     --location-type availability-zone \
+     --filters Name=instance-type,Values=t3.medium \
+     --query 'InstanceTypeOfferings[].Location' --output text
+   ```
+
+   Cross-check availability with `describe-availability-zones`. Offerings confirm instance-type support, not current spare capacity. Availability-zone names can map differently between accounts.
 5. Review the IAM resources before approving creation: the instance role permits SSM management and reading this release bucket; the GitHub role can upload releases and execute **root-level application deployment commands on this instance**. This is powerful access even though it cannot provision arbitrary infrastructure.
 6. Approve billable resources and IAM creation only after that review. Wait for `CREATE_COMPLETE`; bootstrap sends a success signal only after Docker, Compose, and the SSM agent are enabled.
 7. Retain the stack's **Outputs**: `InstanceId`, `ReleaseBucketName`, `GitHubDeployRoleArn`, `AccountId`, and `Region`.
