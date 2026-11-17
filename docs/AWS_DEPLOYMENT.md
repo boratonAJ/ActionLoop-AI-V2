@@ -22,7 +22,15 @@ Use your own authorized AWS Console session. No AWS credentials belong in chat, 
 1. Select the intended AWS account and **US East (N. Virginia)** (`us-east-1`). Record its 12-digit account ID.
 2. In **IAM > Identity providers**, check whether `token.actions.githubusercontent.com` is already registered. If so, copy its ARN into the template's `ExistingGitHubOidcProviderArn` parameter. Do not create a duplicate or change the existing provider.
 3. In **CloudFormation > Create stack > With new resources (standard)**, upload [`infrastructure/aws/main.yaml`](../infrastructure/aws/main.yaml).
-4. Use stack name **`actionloop-demo`**, repository **`boratonAJ/ActionLoop-AI-V2`**, and review the instance and disk parameters. Set `AvailabilityZone` to an available zone that offers your selected instance type; do not rely on an automatically selected subnet zone. With an authorized CLI session, list candidate zones:
+4. Use stack name **`actionloop-demo`** and review the instance and disk parameters. Set `GitHubOidcSubjectPrefix` to the **exact `sub_claim_prefix`** returned for your intended repository. With an authenticated GitHub CLI session:
+
+   ```sh
+   gh api repos/boratonAJ/ActionLoop-AI-V2/actions/oidc/customization/sub
+   ```
+
+   For immutable subjects, the prefix looks like `repo:OWNER@OWNER_ID/REPOSITORY@REPOSITORY_ID`; retain both IDs. Legacy prefixes look like `repo:OWNER/REPOSITORY`. Do not guess the format or remove IDs. This template supports the default branch-based subject: if `use_default` is false, custom claim keys are configured, or the prefix is missing, review the actual subject before proceeding. No OIDC token or secret needs to be displayed.
+
+   Set `AvailabilityZone` to an available zone that offers your selected instance type; do not rely on an automatically selected subnet zone. With an authorized AWS CLI session, list candidate zones:
 
    ```sh
    aws ec2 describe-instance-type-offerings --region us-east-1 \
@@ -47,7 +55,9 @@ In the confirmed repository, open **Settings > Secrets and variables > Actions >
   - `AWS_DEPLOY_ROLE_ARN`: the stack's `GitHubDeployRoleArn`.
 - Restrict repository write access, protect `main` where your plan supports it, and review workflow/deployment-script changes: trusted deployment code can run as root on the demo host.
 
-The OIDC trust checks the exact repository and `refs/heads/main` branch. The workflow also rejects non-main dispatches. No paid GitHub environment-protection feature is required. Do not add a job environment without updating and reviewing the OIDC subject, because environment-based subjects use a different format.
+The OIDC trust checks the exact repository subject prefix and `refs/heads/main` branch, with audience `sts.amazonaws.com`. The workflow also rejects non-main dispatches. No paid GitHub environment-protection feature is required. Do not add a job environment without updating and reviewing the OIDC subject, because environment-based subjects use a different format.
+
+If authentication fails with `Not authorized to perform sts:AssumeRoleWithWebIdentity`, compare the role's exact subject against the repository's OIDC settings. An immutable subject does not match the legacy name-only format. Update the stack's `GitHubOidcSubjectPrefix` rather than using a wildcard or disabling immutable identities. For stacks created with the older `GitHubRepository` parameter, replace that parameter with the verified prefix. Keep existing infrastructure parameter values and review a change set: a trust-only correction must modify only `GitHubDeployRole`, with no host replacement.
 
 Commit/push the AWS deployment files to `main` only after local checks pass. No automatic push deployment is configured. Open **Actions > Deploy AWS private demo > Run workflow**, selecting **main**.
 

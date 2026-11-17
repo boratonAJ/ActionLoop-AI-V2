@@ -1,10 +1,11 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: ActionLoop private synthetic demo with GitHub OIDC and SSM (billable).
 Parameters:
-  GitHubRepository:
+  GitHubOidcSubjectPrefix:
     Type: String
-    Default: boratonAJ/ActionLoop-AI-V2
-    AllowedPattern: '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+'
+    Description: Exact sub_claim_prefix from this repository's GitHub OIDC settings, including immutable IDs when enabled. Main branch only.
+    AllowedPattern: 'repo:[A-Za-z0-9_.-]+(@[0-9]+)?/[A-Za-z0-9_.-]+(@[0-9]+)?'
+    ConstraintDescription: Use the exact repo:OWNER/REPOSITORY prefix, retaining @numeric IDs when present; no branch suffix or wildcards.
   ExistingGitHubOidcProviderArn:
     Type: String
     Default: ''
@@ -220,7 +221,7 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !Sub 'repo:${GitHubRepository}:ref:refs/heads/main'
+                token.actions.githubusercontent.com:sub: !Sub '${GitHubOidcSubjectPrefix}:ref:refs/heads/main'
       Policies:
         - PolicyName: DeployThisDemoOnly
           PolicyDocument:
