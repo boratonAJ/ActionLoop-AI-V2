@@ -33,7 +33,7 @@ Use your own authorized AWS Console session. No AWS credentials belong in chat, 
 
    Cross-check availability with `describe-availability-zones`. Offerings confirm instance-type support, not current spare capacity. Availability-zone names can map differently between accounts.
 5. Review the IAM resources before approving creation: the instance role permits SSM management and reading this release bucket; the GitHub role can upload releases and execute **root-level application deployment commands on this instance**. This is powerful access even though it cannot provision arbitrary infrastructure.
-6. Approve billable resources and IAM creation only after that review. Wait for `CREATE_COMPLETE`; bootstrap sends a success signal only after Docker, Compose, and the SSM agent are enabled.
+6. Approve billable resources and IAM creation only after that review. Wait for `CREATE_COMPLETE`; bootstrap uses the standard AL2023 AMI's preinstalled AWS CLI v2 and sends a success signal only after Docker, Compose, and the SSM agent are enabled. Initial creation failures automatically remove the new VM and root disk.
 7. Retain the stack's **Outputs**: `InstanceId`, `ReleaseBucketName`, `GitHubDeployRoleArn`, `AccountId`, and `Region`.
 
 The stack doesn't create IAM users, access keys, SSH keys, or an operator login. Your operator identity separately needs permission to inspect the stack and use SSM sessions on this instance. Never grant the GitHub role a broad administrator policy to work around an error.
@@ -94,13 +94,13 @@ Validate login, dashboard, synthetic simulator, and a background report through 
 - Migrations can change database schemas; there is **no automatic database rollback**. On failure, review SSM command details privately before retrying. The previous symlink does not roll back database changes or restart stopped writers.
 - Take application-consistent database backups before updates. This pack does not configure automatic off-instance backups or test disaster recovery. A live EBS snapshot alone is not a verified application-consistent backup.
 - Monitor disk space: rotated container logs are bounded, but old release directories, Docker images, PostgreSQL, and reports are not automatically pruned. Do not prune volumes.
-- EC2/AMI replacement does not migrate volumes. The template retains replaced instances and their root disks to protect state. Review change sets before any infrastructure update.
+- EC2/AMI replacement does not migrate volumes. The template retains replaced instances, preserving their attached root disks. Review change sets before any infrastructure update. Explicitly terminating an instance deletes its root disk, so take verified off-instance backups first.
 
 ## Cleanup
 
-Stopping EC2 does not stop disk charges and is not full cleanup. Both the instance and bucket are retained on stack deletion; the root disk is also retained on instance termination.
+Stopping EC2 does not stop disk charges and is not full cleanup. After successful stack creation, the instance and bucket are retained on stack deletion. Explicit instance termination deletes the attached root disk; initial stack-creation failures automatically remove the new instance and its disk.
 
-After securing any required backups, explicitly approve termination of this demo instance, deletion of its retained EBS volume and release bucket, and deletion of the CloudFormation stack. Inspect dependencies first: an undeleted retained instance can prevent network deletion. Do not delete shared OIDC providers, other applications, or unrelated resources. Verify all deletions and residual charges in the Console.
+After securing any required backups, explicitly approve termination of this demo instance (including its root disk), deletion of its release bucket, and deletion of the CloudFormation stack. Inspect dependencies first: an undeleted retained instance can prevent network deletion. Do not delete shared OIDC providers, other applications, or unrelated resources. Verify all deletions and residual charges in the Console.
 
 ## Local checks
 

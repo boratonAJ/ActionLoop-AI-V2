@@ -146,7 +146,7 @@ Resources:
   Host:
     Type: AWS::EC2::Instance
     DependsOn: [InternetRoute, SubnetRoute]
-    DeletionPolicy: Retain
+    DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     CreationPolicy:
       ResourceSignal:
@@ -167,7 +167,7 @@ Resources:
             VolumeSize: !Ref DiskSize
             VolumeType: gp3
             Encrypted: true
-            DeleteOnTermination: false
+            DeleteOnTermination: true
       NetworkInterfaces:
         - DeviceIndex: '0'
           AssociatePublicIpAddress: true
@@ -186,7 +186,8 @@ Resources:
             exit "$status"
           }
           trap signal_result EXIT
-          dnf install -y docker awscli2 aws-cfn-bootstrap
+          dnf install -y docker aws-cfn-bootstrap
+          aws --version
           install -d -m 755 /usr/local/lib/docker/cli-plugins
           cd /usr/local/lib/docker/cli-plugins
           curl --fail --location --retry 3 -o docker-compose https://github.com/docker/compose/releases/download/v2.40.3/docker-compose-linux-x86_64
