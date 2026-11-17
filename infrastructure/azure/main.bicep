@@ -300,8 +300,6 @@ resource containerEnvironment 'Microsoft.App/managedEnvironments@2026-07-01' = {
       {
         name: 'Consumption'
         workloadProfileType: 'Consumption'
-        minimumCount: 0
-        maximumCount: 3
       }
     ]
     zoneRedundant: false
@@ -443,6 +441,6 @@ output containerEnvironmentPrincipalId string = containerEnvironment.identity.pr
 output containerEnvironmentDefaultDomain string = containerEnvironment.properties.defaultDomain
 output acaSubnetCidr string = acaSubnetPrefix
 output postgresName string = postgres.name
-output postgresHost string = '${postgres.name}.${postgresPrivateDns.name}'
+output postgresHost string = postgres.properties.fullyQualifiedDomainName
 output redisName string = redis.name
 output redisHost string = '${redis.name}.${location}.redis.azure.net'

@@ -404,10 +404,20 @@ resource scheduler 'Microsoft.App/containerApps@2024-03-01' = {
 resource web 'Microsoft.App/containerApps@2024-03-01' = {
   name: '${appPrefix}-web'
   location: location
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: identityMap
+  }
   properties: {
     managedEnvironmentId: containerEnvironment.id
     configuration: {
       activeRevisionsMode: 'Single'
+      registries: [
+        {
+          server: registryLoginServer
+          identity: runtimeIdentityId
+        }
+      ]
       ingress: {
         external: true
         targetPort: 8080

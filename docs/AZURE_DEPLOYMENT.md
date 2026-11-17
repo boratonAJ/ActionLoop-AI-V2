@@ -62,6 +62,40 @@ The orchestrator creates the resource group, deploys infrastructure, grants mana
 
 The generated passwords, JWT key, and simulator token are stored locally in a scope-specific `.local/azure-deployment-state-<hash>.json` file with mode `0600`. Keep this file private and backed up: repeat deployments use it to preserve the database and login credentials. Do not commit it, share it, or delete it while the Azure deployment is in use. Azure Key Vault holds the runtime and bootstrap copies of the required secrets. If the state is missing while the infrastructure deployment still exists, the script stops rather than rotate secrets and lock out the database.
 
+## Azure Portal: infrastructure stage
+
+Portal access does not imply that Azure CLI sign-in is permitted. If your tenant blocks CLI authentication, keep that policy in place and use your authorized Portal session.
+
+The templates can be compiled locally without signing in to Azure:
+
+```sh
+az bicep install
+az bicep build --file infrastructure/azure/main.bicep --outfile /tmp/actionloop-infrastructure.json
+az bicep build --file infrastructure/azure/initialize.bicep --outfile /tmp/actionloop-initialize.json
+az bicep build --file infrastructure/azure/apps.bicep --outfile /tmp/actionloop-apps.json
+```
+
+Compilation checks template syntax and types; it does not verify subscription permissions, resource-provider registration, supported API versions, regional quotas, preview availability, or Azure for Students offer eligibility.
+
+The Consumption environment workload profile must not specify `minimumCount` or `maximumCount`; application replica limits are configured separately in the apps template. If Redis validation reports `CacheCapacityUnavailable`, retrying an unchanged template does not resolve the reported capacity shortage. Review an alternative SKU or region and its pricing before changing the deployment.
+
+1. In Azure Portal, search for **Deploy a custom template**.
+2. Select **Build your own template in the editor**, then **Load file**, and upload `actionloop-infrastructure.json`. Save the template.
+3. Select the intended subscription, a dedicated resource group such as `rg-actionloop-staging`, and **Canada Central**. Do not select an unrelated application's resource group.
+4. Keep `namePrefix` as `actionlp` and `location` as `canadacentral`. Enter a strong, independently generated PostgreSQL administrator password directly in the secure parameter field; retain it in your password manager, not chat or source control.
+5. Select **Review + create** and inspect validation, the resource list, and applicable pricing. Resolve any offer, quota, API-version, or preview-feature errors before proceeding. Deploy only after approving the recurring charges.
+6. Wait for the deployment to succeed, then retain its **Outputs** and review each resource's provisioning state.
+
+**This is infrastructure only, not a running application.** Before deploying the other two templates, you still need to:
+
+- Grant scoped image-pull and secret-read permissions to the runtime/bootstrap identities, and configure the environment identity's Azure Files permissions and mount.
+- Build and push the Linux/AMD64 API and web images through an authorized registry workflow.
+- Populate both Key Vaults with the generated runtime/bootstrap secrets, preserving the PostgreSQL administrator password chosen above.
+- Deploy `actionloop-initialize.json` with the infrastructure outputs and image tag, start the job, and verify successful migrations and bootstrap.
+- Deploy `actionloop-apps.json`, then verify HTTPS health, login, background jobs, and shared artifacts.
+
+The Python orchestrator performs those steps only with authorized CLI authentication; it is not a Portal automation tool. A Portal-created deployment has no orchestrator-generated local secret state. Do not subsequently run `deploy` against it expecting automatic adoption: the CLI workflow refuses an existing `actionloop-infrastructure` deployment without matching local state, and differently named Portal deployments are not covered by that check. Complete the manually managed workflow without mixing credential ownership.
+
 ## Operations
 
 ```sh
