@@ -31,6 +31,9 @@ The default assistant is a **deterministic analytical orchestrator**, not a hidd
 
 ## Getting started
 
+- [GitHub repository QR code](docs/actionloop-github-qr.png): the repository is private; recipients need GitHub access.
+- [Local app QR code](docs/actionloop-local-qr.png): opens `http://localhost:8080` only on the device running the app. It is not a public access link.
+
 ### Native mode
 
 On Windows, install Python **3.13** with its launcher and pip. Clone or extract the project to a writable folder and double-click **`Start-ActionLoop.cmd`**, or run:
