@@ -1,0 +1,27 @@
+# Private localhost demo only. Never publish this configuration to the internet.
+x-runtime-image: &runtime-image
+  image: actionloop-api:${AWS_IMAGE_TAG:?Set the release commit}
+  logging: &bounded-logs
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+services:
+  db:
+    logging: *bounded-logs
+  redis:
+    logging: *bounded-logs
+  initialize:
+    <<: *runtime-image
+  api:
+    <<: *runtime-image
+  worker:
+    <<: *runtime-image
+    command: [celery, -A, app.jobs:celery_app, worker, --loglevel=INFO, --concurrency=1]
+  scheduler:
+    <<: *runtime-image
+  source-simulator:
+    <<: *runtime-image
+  web:
+    image: actionloop-web:${AWS_IMAGE_TAG:?Set the release commit}
+    logging: *bounded-logs

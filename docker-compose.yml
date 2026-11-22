@@ -1,0 +1,175 @@
+name: actionloop-ai
+x-runtime: &runtime
+  build:
+    context: .
+    dockerfile: services/api/Dockerfile
+    args:
+      INSTALL_SEMANTIC: ${INSTALL_SEMANTIC:-false}
+  user: '1000:1000'
+  env_file: [./.env.connectors]
+  volumes:
+    - appdata:/app/.local
+    - ./models:/app/models:ro
+  secrets: [source_systems]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  init: true
+  environment: &environment
+    ENVIRONMENT: ${ENVIRONMENT:-local}
+    DATA_MODE: ${DATA_MODE:-synthetic}
+    ACTIONLOOP_DATA_DIR: /app/.local
+    DATABASE_URL: postgresql+psycopg://actionloop_runtime:${POSTGRES_APP_PASSWORD:?Run scripts/setup.py}@db:5432/actionloop
+    REDIS_URL: redis://:${REDIS_PASSWORD:?Run scripts/setup.py}@redis:6379/0
+    JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Run scripts/setup.py}
+    ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+    COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ENABLE_LIVE_AI: ${ENABLE_LIVE_AI:-false}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    OPENAI_MODEL: ${OPENAI_MODEL:-}
+    AI_INPUT_USD_PER_MILLION: ${AI_INPUT_USD_PER_MILLION:-0}
+    AI_OUTPUT_USD_PER_MILLION: ${AI_OUTPUT_USD_PER_MILLION:-0}
+    AI_DAILY_REQUESTS: ${AI_DAILY_REQUESTS:-1000}
+    AI_DAILY_USD: ${AI_DAILY_USD:-25}
+    AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-3000}
+    AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-60}
+    AGENT_REQUESTS_PER_MINUTE: ${AGENT_REQUESTS_PER_MINUTE:-60}
+    MIN_CELL_SIZE: ${MIN_CELL_SIZE:-10}
+    EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-hash}
+    EMBEDDING_MODEL_PATH: /app/models/embedding
+    RETRIEVAL_VECTOR_BACKEND: ${RETRIEVAL_VECTOR_BACKEND:-auto}
+    SOURCE_SIMULATOR_URL: http://source-simulator:8090
+    SOURCE_SIMULATOR_TOKEN: ${SOURCE_SIMULATOR_TOKEN:-}
+    SOURCE_SYSTEMS_JSON_FILE: /run/secrets/source_systems
+    # Exact web address from the dedicated private Compose subnet, not '*'.
+    FORWARDED_ALLOW_IPS: 172.30.84.10
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: actionloop
+      POSTGRES_USER: actionloop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.py}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U actionloop -d actionloop']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+  redis:
+    image: redis:7.4-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Run scripts/setup.py}
+    command: [sh, -c, 'exec redis-server --requirepass "$${REDIS_PASSWORD}" --appendonly yes']
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$${REDIS_PASSWORD}" redis-cli ping | grep PONG']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+  initialize:
+    <<: *runtime
+    user: '0:0'
+    cap_add: [DAC_OVERRIDE]
+    environment:
+      <<: *environment
+      DATABASE_URL: postgresql+psycopg://actionloop:${POSTGRES_PASSWORD:?Run setup}@db:5432/actionloop
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Run setup}
+      SEED_SYNTHETIC: ${SEED_SYNTHETIC:-true}
+      SEED_CREDENTIALS_FILE: /run/secrets/demo_credentials
+    secrets: [source_systems,demo_credentials]
+    command: [sh, -c, 'python -m alembic upgrade head && python -m app.database_permissions && python -m app.bootstrap']
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    restart: 'no'
+  api:
+    <<: *runtime
+    depends_on:
+      initialize: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/health",timeout=4)']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+  worker:
+    <<: *runtime
+    command: [celery, -A, app.jobs:celery_app, worker, --loglevel=INFO, --concurrency=2]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD-SHELL, 'celery -A app.jobs:celery_app inspect ping --timeout 5 | grep pong']
+      interval: 30s
+      timeout: 15s
+      retries: 10
+    restart: unless-stopped
+  scheduler:
+    <<: *runtime
+    command: [celery, -A, app.jobs:celery_app, beat, --loglevel=INFO, --schedule=/app/.local/celerybeat-schedule]
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+  source-simulator:
+    <<: *runtime
+    command: [python, /app/scripts/source_simulator.py, --host, 0.0.0.0]
+    healthcheck:
+      test: [CMD, python, -c, 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8090/health",timeout=3)']
+      interval: 20s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+  import-v1-artifacts:
+    <<: *runtime
+    profiles: [tooling]
+    user: '0:0'
+    cap_add: [DAC_OVERRIDE,CHOWN]
+    volumes:
+      - appdata:/app/.local
+      - ${V1_DATA_DIR:-./.local}:/old:ro
+    command: [python, /app/scripts/migrate_v1_artifacts.py, --source, /old, --destination, /app/.local, --confirm-writers-stopped, --container-owner]
+    restart: 'no'
+  model-download:
+    profiles: [tooling]
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+      args: {INSTALL_SEMANTIC: 'true'}
+    user: '0:0'
+    environment: {HF_HUB_OFFLINE: '0', TRANSFORMERS_OFFLINE: '0'}
+    volumes: [./models:/app/models]
+    command: [python, /app/scripts/install_semantic_model.py, --destination, /app/models/embedding, --no-config]
+    restart: 'no'
+  web:
+    build: {context: ., dockerfile: infrastructure/nginx/Dockerfile}
+    ports: ['127.0.0.1:8080:8080']
+    networks:
+      default:
+        ipv4_address: 172.30.84.10
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1:8080/api/health']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+networks:
+  default:
+    ipam:
+      config: [{subnet: 172.30.84.0/24}]
+volumes:
+  pgdata:
+  redisdata:
+  appdata:
+secrets:
+  demo_credentials:
+    file: ./.local/credentials.json
+  source_systems:
+    file: ./.local/source-systems.json

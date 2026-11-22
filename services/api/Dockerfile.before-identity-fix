@@ -1,0 +1,52 @@
+FROM python:3.13-slim
+ARG INSTALL_SEMANTIC=false
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
+    HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+    OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \
+    TOKENIZERS_PARALLELISM=false
+WORKDIR /app/services/api
+COPY services/api/requirements*.txt ./
+
+# Use the Docker builder's target architecture. Do NOT force linux/amd64 on ARM.
+RUN python --version && python -m pip --version \
+    && python -c "import platform; print('BUILD_ARCH=' + platform.machine())"
+
+RUN python -m pip install --no-cache-dir --progress-bar off -r requirements.txt
+
+# The application already loads SentenceTransformer(device='cpu').
+# Select CPU torch deliberately, before sentence-transformers can pull CUDA.
+# The CPU pin is also retained when resolving the full application requirements.
+RUN set -eu; \
+    case "$INSTALL_SEMANTIC" in \
+        true) \
+            python -m pip install --no-cache-dir --progress-bar off \
+                --only-binary=:all: \
+                --index-url https://download.pytorch.org/whl/cpu \
+                -r requirements-torch-cpu.txt; \
+            python -m pip install --no-cache-dir --progress-bar off \
+                -r requirements.txt -r requirements-semantic.txt \
+                -c requirements-torch-cpu.txt; \
+            ;; \
+        false) echo "Optional semantic dependencies are disabled for this build." ;; \
+        *) echo "INSTALL_SEMANTIC must be true or false." >&2; exit 2 ;; \
+    esac
+
+# Keep this check strict. Never hide compatibility errors with '|| true'.
+RUN python -m pip check
+COPY services/api ./
+COPY apps/web/dist /app/apps/web/dist
+COPY data /app/data
+COPY scripts /app/scripts
+
+# Validate the installed CPU build, real CPU operations, and library imports.
+# No model download, database writes, or external API calls occur in this check.
+RUN if [ "$INSTALL_SEMANTIC" = "true" ]; then \
+        python /app/scripts/check_compute_runtime.py --require-cpu \
+            --expected-torch 2.10.0+cpu --check-semantic-import; \
+    fi
+
+RUN mkdir -p /app/.local /app/models && chown -R 1000:1000 /app
+USER 1000:1000
+EXPOSE 8000
+# Preserve the existing explicit initialization service and proxy settings.
+CMD ["sh","-c","exec python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=\"${FORWARDED_ALLOW_IPS:-}\""]

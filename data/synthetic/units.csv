@@ -1,0 +1,12 @@
+name,id,org_id,created_at
+Customer Operations,org_demo_u0,org_demo,2026-10-01T00:00:00+00:00
+Commercial,org_demo_u1,org_demo,2026-10-01T00:00:00+00:00
+Product & Technology,org_demo_u2,org_demo,2026-10-01T00:00:00+00:00
+Corporate Services,org_demo_u3,org_demo,2026-10-01T00:00:00+00:00
+Delivery,org_demo_u4,org_demo,2026-10-01T00:00:00+00:00
+Service Operations,org_care_u0,org_care,2026-10-01T00:00:00+00:00
+Corporate,org_care_u1,org_care,2026-10-01T00:00:00+00:00
+Technical Services,org_care_u2,org_care,2026-10-01T00:00:00+00:00
+Service Operations,org_factory_u0,org_factory,2026-10-01T00:00:00+00:00
+Corporate,org_factory_u1,org_factory,2026-10-01T00:00:00+00:00
+Technical Services,org_factory_u2,org_factory,2026-10-01T00:00:00+00:00

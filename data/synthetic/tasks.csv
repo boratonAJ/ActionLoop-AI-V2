@@ -1,0 +1,45 @@
+intervention_id,title,owner,due_date,done,completion_note,id,org_id,created_at
+int_org_demo_000,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_000,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_001,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_001,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_002,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_002,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_003,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_003,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_004,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_004,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_005,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_005,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_006,Document team pilot and completion evidence,Fictional team owner,2026-09-30,True,Simulated fixture task,task_int_org_demo_006,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_007,Document team pilot and completion evidence,Fictional team owner,2026-09-30,True,Simulated fixture task,task_int_org_demo_007,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_008,Document team pilot and completion evidence,Fictional team owner,2026-09-30,True,Simulated fixture task,task_int_org_demo_008,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_009,Document team pilot and completion evidence,Fictional team owner,2026-09-30,True,Simulated fixture task,task_int_org_demo_009,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_010,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_010,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_011,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_011,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_012,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_012,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_013,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_013,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_014,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_014,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_015,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_015,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_016,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_016,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_017,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_017,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_018,Document team pilot and completion evidence,Fictional team owner,2026-09-30,True,Simulated fixture task,task_int_org_demo_018,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_019,Document team pilot and completion evidence,Fictional team owner,2026-09-30,True,Simulated fixture task,task_int_org_demo_019,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_020,Document team pilot and completion evidence,Fictional team owner,2026-09-30,True,Simulated fixture task,task_int_org_demo_020,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_021,Document team pilot and completion evidence,Fictional team owner,2026-09-30,True,Simulated fixture task,task_int_org_demo_021,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_022,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_022,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_023,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_023,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_024,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_024,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_025,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_025,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_026,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_026,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_027,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_027,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_028,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_028,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_029,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_029,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_030,Document team pilot and completion evidence,Fictional team owner,2026-09-30,True,Simulated fixture task,task_int_org_demo_030,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_031,Document team pilot and completion evidence,Fictional team owner,2026-09-30,True,Simulated fixture task,task_int_org_demo_031,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_032,Document team pilot and completion evidence,Fictional team owner,2026-09-30,True,Simulated fixture task,task_int_org_demo_032,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_033,Document team pilot and completion evidence,Fictional team owner,2026-09-30,True,Simulated fixture task,task_int_org_demo_033,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_034,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_034,org_demo,2026-10-01T00:00:00+00:00
+int_org_demo_035,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_demo_035,org_demo,2026-10-01T00:00:00+00:00
+int_org_care_000,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_care_000,org_care,2026-10-01T00:00:00+00:00
+int_org_care_001,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_care_001,org_care,2026-10-01T00:00:00+00:00
+int_org_care_002,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_care_002,org_care,2026-10-01T00:00:00+00:00
+int_org_care_003,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_care_003,org_care,2026-10-01T00:00:00+00:00
+int_org_factory_000,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_factory_000,org_factory,2026-10-01T00:00:00+00:00
+int_org_factory_001,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_factory_001,org_factory,2026-10-01T00:00:00+00:00
+int_org_factory_002,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_factory_002,org_factory,2026-10-01T00:00:00+00:00
+int_org_factory_003,Document team pilot and completion evidence,Fictional team owner,2026-09-30,False,,task_int_org_factory_003,org_factory,2026-10-01T00:00:00+00:00

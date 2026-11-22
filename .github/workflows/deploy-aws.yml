@@ -1,0 +1,67 @@
+name: Deploy AWS private demo
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aws-private-demo
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: us-east-1
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+      AWS_STACK_NAME: actionloop-demo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Validate deployment configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${AWS_ACCOUNT_ID:?Set the repository Actions variable}"
+          : "${AWS_DEPLOY_ROLE_ARN:?Set the repository Actions variable}"
+          python3 -m unittest discover -s scripts/tests -p test_deploy_aws.py
+      - name: Build and check frontend
+        working-directory: apps/web
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --no-package-lock
+          node node_modules/esbuild/install.js
+          npm run build:production
+          npm run typecheck
+      - name: Build release bundle without installation secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build --platform linux/amd64 --build-arg INSTALL_SEMANTIC=false -f services/api/Dockerfile -t "actionloop-api:$GITHUB_SHA" .
+          docker build --platform linux/amd64 -f infrastructure/nginx/Dockerfile -t "actionloop-web:$GITHUB_SHA" .
+          mkdir -p "$RUNNER_TEMP/actionloop-release"
+          git archive --format=tar.gz HEAD docker-compose.yml compose.aws.yml scripts/setup.py infrastructure/aws/deploy.sh > "$RUNNER_TEMP/actionloop-release/source.tar.gz"
+          docker save "actionloop-api:$GITHUB_SHA" "actionloop-web:$GITHUB_SHA" | gzip > "$RUNNER_TEMP/actionloop-release/images.tar.gz"
+          tar -czf "$RUNNER_TEMP/actionloop-bundle.tar.gz" -C "$RUNNER_TEMP/actionloop-release" source.tar.gz images.tar.gz
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: actionloop-github-${{ github.run_id }}
+          role-duration-seconds: 3600
+      - name: Deploy and verify remote health
+        run: |
+          python scripts/deploy_aws.py deploy \
+            --region "$AWS_REGION" --account-id "$AWS_ACCOUNT_ID" \
+            --stack-name "$AWS_STACK_NAME" --revision "$GITHUB_SHA" \
+            --bundle "$RUNNER_TEMP/actionloop-bundle.tar.gz"

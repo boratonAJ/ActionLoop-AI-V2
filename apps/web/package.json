@@ -1,0 +1,20 @@
+{
+  "name": "actionloop-ai-web",
+  "version": "2.0.0-rc1",
+  "private": true,
+  "description": "Offline-capable React / TypeScript application. Runtime is locally vendored; no CDN requests.",
+  "scripts": {
+    "build": "node build.cjs",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "python ../../scripts/browser_test.py",
+    "build:production": "node build-production.cjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "esbuild": "0.25.12"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

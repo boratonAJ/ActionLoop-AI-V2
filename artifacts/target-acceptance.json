@@ -1,0 +1,28 @@
+{
+  "format": "actionloop-acceptance-v2",
+  "created_at": "2026-11-16T11:59:23.777608+00:00",
+  "platform": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+  "python": "3.13.11",
+  "base_url": "http://localhost:8080",
+  "gates": [
+    {
+      "gate": "semantic",
+      "status": "passed",
+      "evidence": {
+        "model": {
+          "provider": "sentence-transformers",
+          "dimensions": 384,
+          "model_artifact_sha256": "0c8e73967a9c739db80f7931ddb573f4caccaf033b66cc5b826a0d1a3eab7546",
+          "normalization": "l2",
+          "chunk_version": "chars-1100-overlap-120-v1",
+          "preprocessing_version": "v1",
+          "semantic": true
+        },
+        "result_count": 5,
+        "scope": "actual semantic execution smoke test, not relevance/recall certification"
+      },
+      "seconds": 0.066
+    }
+  ],
+  "production_certified": false
+}

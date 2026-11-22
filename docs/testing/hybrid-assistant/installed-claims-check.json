@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "evidence_contract_version": "live-claims-2",
+  "diagnostics_version": "live-diagnostics-2",
+  "checks": {
+    "negated_proof_limitation": "PASS",
+    "negated_guarantee_limitation": "PASS",
+    "negated_causal_proof_limitation": "PASS",
+    "affirmative_claim_rejected": "PASS",
+    "content_free_location": "PASS",
+    "mixed_disclaimer_rejected": "PASS",
+    "token_in_disclaimer_rejected": "PASS",
+    "invented_number_rejected": "PASS",
+    "foreign_fact_rejected": "PASS",
+    "server_fact_rendered": "PASS",
+    "server_qualification_retained": "PASS"
+  },
+  "provider_call_made": false,
+  "database_query_made": false,
+  "scope": "Offline contract smoke tests, not live-model or production acceptance."
+}

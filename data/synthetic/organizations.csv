@@ -1,0 +1,4 @@
+id,name,sector,synthetic,settings
+org_demo,Meridian Works,Professional services,True,"{""attention_weights"": {""deterioration"": 0.4, ""dimensions"": 0.2, ""operational"": 0.25, ""persistence"": 0.15}, ""targets"": {""absence_rate"": 3.5, ""engagement"": 75, ""participation"": 80}}"
+org_care,Northstar Care,Healthcare,True,"{""attention_weights"": {""deterioration"": 0.4, ""dimensions"": 0.2, ""operational"": 0.25, ""persistence"": 0.15}, ""targets"": {""absence_rate"": 3.5, ""engagement"": 75, ""participation"": 80}}"
+org_factory,Atlas Manufacturing,Manufacturing,True,"{""attention_weights"": {""deterioration"": 0.4, ""dimensions"": 0.2, ""operational"": 0.25, ""persistence"": 0.15}, ""targets"": {""absence_rate"": 3.5, ""engagement"": 75, ""participation"": 80}}"

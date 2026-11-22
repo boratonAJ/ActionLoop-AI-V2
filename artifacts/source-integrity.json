@@ -1,0 +1,82 @@
+{
+  "status": "passed",
+  "files": [
+    {
+      "file": "organizations.csv",
+      "rows": 3,
+      "sha256_valid": true
+    },
+    {
+      "file": "units.csv",
+      "rows": 11,
+      "sha256_valid": true
+    },
+    {
+      "file": "departments.csv",
+      "rows": 27,
+      "sha256_valid": true
+    },
+    {
+      "file": "teams.csv",
+      "rows": 84,
+      "sha256_valid": true
+    },
+    {
+      "file": "periods.csv",
+      "rows": 16,
+      "sha256_valid": true
+    },
+    {
+      "file": "instruments.csv",
+      "rows": 3,
+      "sha256_valid": true
+    },
+    {
+      "file": "observations.csv",
+      "rows": 1344,
+      "sha256_valid": true
+    },
+    {
+      "file": "dimensions.csv",
+      "rows": 13440,
+      "sha256_valid": true
+    },
+    {
+      "file": "themes.csv",
+      "rows": 10752,
+      "sha256_valid": true
+    },
+    {
+      "file": "comments.csv",
+      "rows": 4689,
+      "sha256_valid": true
+    },
+    {
+      "file": "interventions.csv",
+      "rows": 44,
+      "sha256_valid": true
+    },
+    {
+      "file": "tasks.csv",
+      "rows": 44,
+      "sha256_valid": true
+    },
+    {
+      "file": "evaluations.csv",
+      "rows": 6,
+      "sha256_valid": true
+    },
+    {
+      "file": "lessons.csv",
+      "rows": 6,
+      "sha256_valid": true
+    },
+    {
+      "file": "documents.csv",
+      "rows": 36,
+      "sha256_valid": true
+    }
+  ],
+  "total_rows": 30505,
+  "historical_project_data_included": false
+}

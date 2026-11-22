@@ -1,0 +1,22 @@
+{
+  "provider": "mocked only; no external calls",
+  "database": "disposable SQLite",
+  "transport": "isolated React + real HTTP bridge",
+  "checks": [
+    "Toggling live mode opens saved status and makes zero provider requests",
+    "Causal-claim rejection retains local answer, evidence and chart focus; rejected wording stays hidden",
+    "Stored error reappears after off/on toggles and status refresh without a retry",
+    "Saved error survives logout and login through server-side audit persistence",
+    "Successful live attempt shows live interpretation and the unchanged local analytical reference together",
+    "Later success is distinguished from the retained historical error",
+    "Contextual glossary, formulas, cautions, curated readings and guide control render without extra model requests",
+    "Supporting document opens via the existing authorized document viewer",
+    "Expanded hybrid answer and readings fit tablet and mobile widths",
+    "A different account cannot see the prior user\u2019s saved error history"
+  ],
+  "browser_errors": [],
+  "status": "PASS",
+  "check_count": 10,
+  "mock_provider_call_count": 2,
+  "original_workflow_regression": "PASS"
+}

@@ -1,0 +1,85 @@
+name,department_id,work_arrangement,id,org_id,created_at
+Customer Operations East · A,org_demo_d0_0,Hybrid,org_demo_t000,org_demo,2026-10-01T00:00:00+00:00
+Customer Operations East · B,org_demo_d0_0,On site,org_demo_t001,org_demo,2026-10-01T00:00:00+00:00
+Customer Operations East · C,org_demo_d0_0,Remote,org_demo_t002,org_demo,2026-10-01T00:00:00+00:00
+Customer Operations East · D,org_demo_d0_0,Hybrid,org_demo_t003,org_demo,2026-10-01T00:00:00+00:00
+Customer Operations Central · A,org_demo_d0_1,On site,org_demo_t004,org_demo,2026-10-01T00:00:00+00:00
+Customer Operations Central · B,org_demo_d0_1,Remote,org_demo_t005,org_demo,2026-10-01T00:00:00+00:00
+Customer Operations Central · C,org_demo_d0_1,Hybrid,org_demo_t006,org_demo,2026-10-01T00:00:00+00:00
+Customer Operations Central · D,org_demo_d0_1,On site,org_demo_t007,org_demo,2026-10-01T00:00:00+00:00
+Customer Operations West · A,org_demo_d0_2,Remote,org_demo_t008,org_demo,2026-10-01T00:00:00+00:00
+Customer Operations West · B,org_demo_d0_2,Hybrid,org_demo_t009,org_demo,2026-10-01T00:00:00+00:00
+Customer Operations West · C,org_demo_d0_2,On site,org_demo_t010,org_demo,2026-10-01T00:00:00+00:00
+Customer Operations West · D,org_demo_d0_2,Remote,org_demo_t011,org_demo,2026-10-01T00:00:00+00:00
+Commercial East · A,org_demo_d1_0,Hybrid,org_demo_t012,org_demo,2026-10-01T00:00:00+00:00
+Commercial East · B,org_demo_d1_0,On site,org_demo_t013,org_demo,2026-10-01T00:00:00+00:00
+Commercial East · C,org_demo_d1_0,Remote,org_demo_t014,org_demo,2026-10-01T00:00:00+00:00
+Commercial East · D,org_demo_d1_0,Hybrid,org_demo_t015,org_demo,2026-10-01T00:00:00+00:00
+Commercial Central · A,org_demo_d1_1,On site,org_demo_t016,org_demo,2026-10-01T00:00:00+00:00
+Commercial Central · B,org_demo_d1_1,Remote,org_demo_t017,org_demo,2026-10-01T00:00:00+00:00
+Commercial Central · C,org_demo_d1_1,Hybrid,org_demo_t018,org_demo,2026-10-01T00:00:00+00:00
+Commercial Central · D,org_demo_d1_1,On site,org_demo_t019,org_demo,2026-10-01T00:00:00+00:00
+Commercial West · A,org_demo_d1_2,Remote,org_demo_t020,org_demo,2026-10-01T00:00:00+00:00
+Commercial West · B,org_demo_d1_2,Hybrid,org_demo_t021,org_demo,2026-10-01T00:00:00+00:00
+Commercial West · C,org_demo_d1_2,On site,org_demo_t022,org_demo,2026-10-01T00:00:00+00:00
+Commercial West · D,org_demo_d1_2,Remote,org_demo_t023,org_demo,2026-10-01T00:00:00+00:00
+Product & Technology East · A,org_demo_d2_0,Hybrid,org_demo_t024,org_demo,2026-10-01T00:00:00+00:00
+Product & Technology East · B,org_demo_d2_0,On site,org_demo_t025,org_demo,2026-10-01T00:00:00+00:00
+Product & Technology East · C,org_demo_d2_0,Remote,org_demo_t026,org_demo,2026-10-01T00:00:00+00:00
+Product & Technology East · D,org_demo_d2_0,Hybrid,org_demo_t027,org_demo,2026-10-01T00:00:00+00:00
+Product & Technology Central · A,org_demo_d2_1,On site,org_demo_t028,org_demo,2026-10-01T00:00:00+00:00
+Product & Technology Central · B,org_demo_d2_1,Remote,org_demo_t029,org_demo,2026-10-01T00:00:00+00:00
+Product & Technology Central · C,org_demo_d2_1,Hybrid,org_demo_t030,org_demo,2026-10-01T00:00:00+00:00
+Product & Technology Central · D,org_demo_d2_1,On site,org_demo_t031,org_demo,2026-10-01T00:00:00+00:00
+Product & Technology West · A,org_demo_d2_2,Remote,org_demo_t032,org_demo,2026-10-01T00:00:00+00:00
+Product & Technology West · B,org_demo_d2_2,Hybrid,org_demo_t033,org_demo,2026-10-01T00:00:00+00:00
+Product & Technology West · C,org_demo_d2_2,On site,org_demo_t034,org_demo,2026-10-01T00:00:00+00:00
+Product & Technology West · D,org_demo_d2_2,Remote,org_demo_t035,org_demo,2026-10-01T00:00:00+00:00
+Corporate Services East · A,org_demo_d3_0,Hybrid,org_demo_t036,org_demo,2026-10-01T00:00:00+00:00
+Corporate Services East · B,org_demo_d3_0,On site,org_demo_t037,org_demo,2026-10-01T00:00:00+00:00
+Corporate Services East · C,org_demo_d3_0,Remote,org_demo_t038,org_demo,2026-10-01T00:00:00+00:00
+Corporate Services East · D,org_demo_d3_0,Hybrid,org_demo_t039,org_demo,2026-10-01T00:00:00+00:00
+Corporate Services Central · A,org_demo_d3_1,On site,org_demo_t040,org_demo,2026-10-01T00:00:00+00:00
+Corporate Services Central · B,org_demo_d3_1,Remote,org_demo_t041,org_demo,2026-10-01T00:00:00+00:00
+Corporate Services Central · C,org_demo_d3_1,Hybrid,org_demo_t042,org_demo,2026-10-01T00:00:00+00:00
+Corporate Services Central · D,org_demo_d3_1,On site,org_demo_t043,org_demo,2026-10-01T00:00:00+00:00
+Corporate Services West · A,org_demo_d3_2,Remote,org_demo_t044,org_demo,2026-10-01T00:00:00+00:00
+Corporate Services West · B,org_demo_d3_2,Hybrid,org_demo_t045,org_demo,2026-10-01T00:00:00+00:00
+Corporate Services West · C,org_demo_d3_2,On site,org_demo_t046,org_demo,2026-10-01T00:00:00+00:00
+Corporate Services West · D,org_demo_d3_2,Remote,org_demo_t047,org_demo,2026-10-01T00:00:00+00:00
+Delivery East · A,org_demo_d4_0,Hybrid,org_demo_t048,org_demo,2026-10-01T00:00:00+00:00
+Delivery East · B,org_demo_d4_0,On site,org_demo_t049,org_demo,2026-10-01T00:00:00+00:00
+Delivery East · C,org_demo_d4_0,Remote,org_demo_t050,org_demo,2026-10-01T00:00:00+00:00
+Delivery East · D,org_demo_d4_0,Hybrid,org_demo_t051,org_demo,2026-10-01T00:00:00+00:00
+Delivery Central · A,org_demo_d4_1,On site,org_demo_t052,org_demo,2026-10-01T00:00:00+00:00
+Delivery Central · B,org_demo_d4_1,Remote,org_demo_t053,org_demo,2026-10-01T00:00:00+00:00
+Delivery Central · C,org_demo_d4_1,Hybrid,org_demo_t054,org_demo,2026-10-01T00:00:00+00:00
+Delivery Central · D,org_demo_d4_1,On site,org_demo_t055,org_demo,2026-10-01T00:00:00+00:00
+Delivery West · A,org_demo_d4_2,Remote,org_demo_t056,org_demo,2026-10-01T00:00:00+00:00
+Delivery West · B,org_demo_d4_2,Hybrid,org_demo_t057,org_demo,2026-10-01T00:00:00+00:00
+Delivery West · C,org_demo_d4_2,On site,org_demo_t058,org_demo,2026-10-01T00:00:00+00:00
+Delivery West · D,org_demo_d4_2,Remote,org_demo_t059,org_demo,2026-10-01T00:00:00+00:00
+Service Operations East · A,org_care_d0_0,Hybrid,org_care_t000,org_care,2026-10-01T00:00:00+00:00
+Service Operations East · B,org_care_d0_0,On site,org_care_t001,org_care,2026-10-01T00:00:00+00:00
+Service Operations West · A,org_care_d0_1,Remote,org_care_t002,org_care,2026-10-01T00:00:00+00:00
+Service Operations West · B,org_care_d0_1,Hybrid,org_care_t003,org_care,2026-10-01T00:00:00+00:00
+Corporate East · A,org_care_d1_0,On site,org_care_t004,org_care,2026-10-01T00:00:00+00:00
+Corporate East · B,org_care_d1_0,Remote,org_care_t005,org_care,2026-10-01T00:00:00+00:00
+Corporate West · A,org_care_d1_1,Hybrid,org_care_t006,org_care,2026-10-01T00:00:00+00:00
+Corporate West · B,org_care_d1_1,On site,org_care_t007,org_care,2026-10-01T00:00:00+00:00
+Technical Services East · A,org_care_d2_0,Remote,org_care_t008,org_care,2026-10-01T00:00:00+00:00
+Technical Services East · B,org_care_d2_0,Hybrid,org_care_t009,org_care,2026-10-01T00:00:00+00:00
+Technical Services West · A,org_care_d2_1,On site,org_care_t010,org_care,2026-10-01T00:00:00+00:00
+Technical Services West · B,org_care_d2_1,Remote,org_care_t011,org_care,2026-10-01T00:00:00+00:00
+Service Operations East · A,org_factory_d0_0,Hybrid,org_factory_t000,org_factory,2026-10-01T00:00:00+00:00
+Service Operations East · B,org_factory_d0_0,On site,org_factory_t001,org_factory,2026-10-01T00:00:00+00:00
+Service Operations West · A,org_factory_d0_1,Remote,org_factory_t002,org_factory,2026-10-01T00:00:00+00:00
+Service Operations West · B,org_factory_d0_1,Hybrid,org_factory_t003,org_factory,2026-10-01T00:00:00+00:00
+Corporate East · A,org_factory_d1_0,On site,org_factory_t004,org_factory,2026-10-01T00:00:00+00:00
+Corporate East · B,org_factory_d1_0,Remote,org_factory_t005,org_factory,2026-10-01T00:00:00+00:00
+Corporate West · A,org_factory_d1_1,Hybrid,org_factory_t006,org_factory,2026-10-01T00:00:00+00:00
+Corporate West · B,org_factory_d1_1,On site,org_factory_t007,org_factory,2026-10-01T00:00:00+00:00
+Technical Services East · A,org_factory_d2_0,Remote,org_factory_t008,org_factory,2026-10-01T00:00:00+00:00
+Technical Services East · B,org_factory_d2_0,Hybrid,org_factory_t009,org_factory,2026-10-01T00:00:00+00:00
+Technical Services West · A,org_factory_d2_1,On site,org_factory_t010,org_factory,2026-10-01T00:00:00+00:00
+Technical Services West · B,org_factory_d2_1,Remote,org_factory_t011,org_factory,2026-10-01T00:00:00+00:00

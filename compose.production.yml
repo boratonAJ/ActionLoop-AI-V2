@@ -1,0 +1,23 @@
+# Use scripts/deploy.py production --domain app.your-domain.example.
+# This is a single-host deployment, not a high-availability cluster.
+services:
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/nginx/Dockerfile.production
+  edge:
+    image: caddy:2.10-alpine
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set the hostname in .env.production}
+    ports: ['80:80','443:443','443:443/udp']
+    volumes:
+      - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web: {condition: service_healthy}
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+volumes:
+  caddy_data:
+  caddy_config:

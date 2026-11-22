@@ -1,0 +1,17 @@
+{
+  "transport": "isolated React rendering + real HTTP bridge",
+  "checks": [
+    "Branded landing page renders",
+    "Authenticated dashboard and persistent assistant render",
+    "All seven workspaces navigate without React exceptions or API alerts",
+    "New trial workspace loads fictional panel, calculates null-effect trial and renders its result",
+    "Separate reviewer approves the submitted multi-team trial through the actual React controls",
+    "New finance workspace submits, reconciles and independently reviews the ledger without claiming attribution",
+    "Source workspace pulls real HTTP feed, displays validation and explicitly publishes its page",
+    "New source workspace fits tablet and mobile widths"
+  ],
+  "browser_errors": [],
+  "started_at": "2026-11-15T04:17:10Z",
+  "status": "passed",
+  "check_count": 8
+}

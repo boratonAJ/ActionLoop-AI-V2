@@ -1,0 +1,5 @@
+-r requirements-core.txt
+psycopg[binary]==3.2.12
+pgvector==0.4.1
+redis==6.4.0
+celery==5.5.3

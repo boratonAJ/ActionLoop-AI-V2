@@ -1,0 +1,2 @@
+sentence-transformers==3.4.1
+# Supply an independently approved local 384-dimensional model directory. No automatic download.

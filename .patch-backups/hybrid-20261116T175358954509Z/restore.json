@@ -1,0 +1,172 @@
+{
+  "target": "/Users/boratonaj/Documents/Personal_Project/ActionLoop_AI/ActionLoop_AI",
+  "version": "hybrid-assistant-1",
+  "created_at": "20261116T175358954509Z",
+  "files": [
+    {
+      "path": "services/api/app/agent.py",
+      "existed": true,
+      "sha256": "645646e95ae6adcd372fddfeff82515c0447d46b3007c36409002a9a0a9e991b"
+    },
+    {
+      "path": "services/api/app/live_ai.py",
+      "existed": true,
+      "sha256": "446ca78b732a0082739fe8111f93b8dea99cb400c701d23505120e5f2b2fee4f"
+    },
+    {
+      "path": "services/api/app/live_diagnostics.py",
+      "existed": true,
+      "sha256": "b1626a517beda859c9af9754d82b19bf28bd7669f39c4777fa7b235a6469801e"
+    },
+    {
+      "path": "services/api/app/live_state.py",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "services/api/app/learning_support.py",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "services/api/app/main.py",
+      "existed": true,
+      "sha256": "9066476911851067673fb06b4ba119a633b259bb2946a047692d5cf765ba5dce"
+    },
+    {
+      "path": "services/api/app/schemas.py",
+      "existed": true,
+      "sha256": "971906daa8b5ed183560d778648c5c31befc43b921b97337e62333793352200c"
+    },
+    {
+      "path": "services/api/tests/test_live_claim_policy.py",
+      "existed": true,
+      "sha256": "b98956e9bcf9ffce39fa7129087a29c300f5faaf65e448dd2b3f7c8a3f951e38"
+    },
+    {
+      "path": "services/api/tests/test_live_diagnostics.py",
+      "existed": true,
+      "sha256": "0bb51b2d186d79a6b17611c2b6a73434c89b4daddd5716c26ba126b9d30cafc4"
+    },
+    {
+      "path": "services/api/tests/test_system.py",
+      "existed": true,
+      "sha256": "e8b002f15adefe046fa173e9b53f630c9d2c7d7b83840c3c8c0943db6b707ea1"
+    },
+    {
+      "path": "services/api/tests/test_hybrid_assistant.py",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "apps/web/src/main.tsx",
+      "existed": true,
+      "sha256": "ad92b781a75f07cb12a6951eafa3755f731ba42392f6f5f6977f20985e8065a3"
+    },
+    {
+      "path": "apps/web/src/styles.css",
+      "existed": true,
+      "sha256": "bc0b131fa55bae6106fc452ed1efc9e7c719d223b2dca0df2b7956efeb4de98d"
+    },
+    {
+      "path": "apps/web/src/types.ts",
+      "existed": true,
+      "sha256": "e0f71e3c1a8615276539c591280304f1d18a86ecd195b0c1a1b7c9ca04f8e857"
+    },
+    {
+      "path": "apps/web/src/agent_support.tsx",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "apps/web/dist/assets/main.js",
+      "existed": true,
+      "sha256": "7d6fa9a8a2832fa0a64d7d3ee912544157c298a1ec92362fdd6fb6fa3c6d514f"
+    },
+    {
+      "path": "apps/web/dist/assets/main.js.map",
+      "existed": true,
+      "sha256": "20595b9dff5c1cf1ad586a0844713ef293945443860fc05dc2d58629a1a51173"
+    },
+    {
+      "path": "apps/web/dist/assets/styles.css",
+      "existed": true,
+      "sha256": "bc0b131fa55bae6106fc452ed1efc9e7c719d223b2dca0df2b7956efeb4de98d"
+    },
+    {
+      "path": "apps/web/dist/assets/agent_support.js",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "apps/web/dist/assets/agent_support.js.map",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "scripts/browser_test.py",
+      "existed": true,
+      "sha256": "717f0ee8d989160cb27c95aa7df1a60d9a3635c1b27a11b54004a3e499adbe95"
+    },
+    {
+      "path": "scripts/check_hybrid_assistant.py",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "scripts/test_hybrid_browser.py",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "scripts/hybrid_installed_files.json",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/operations/hybrid-assistant-upgrade.md",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/product/analytics-reading-companion.md",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/testing/hybrid-assistant/backend-results.txt",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/testing/hybrid-assistant/browser-results.json",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/testing/hybrid-assistant/installed-claims-check.json",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/testing/hybrid-assistant/installed-hybrid-check.json",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/testing/hybrid-assistant/installer-results.json",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/testing/hybrid-assistant/original-workflow-results.json",
+      "existed": false,
+      "sha256": null
+    },
+    {
+      "path": "docs/testing/hybrid-assistant/verification.md",
+      "existed": false,
+      "sha256": null
+    }
+  ]
+}

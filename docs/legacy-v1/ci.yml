@@ -1,0 +1,19 @@
+name: actionloop-local-contracts
+on: [push, pull_request]
+jobs:
+  native-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r services/api/requirements-core.txt -r services/api/requirements-test.txt
+      - run: npm install && npm run build && npm run typecheck
+        working-directory: apps/web
+      - run: python -m pytest -q
+        working-directory: services/api
+      - run: python scripts/maintenance.py verify-data
