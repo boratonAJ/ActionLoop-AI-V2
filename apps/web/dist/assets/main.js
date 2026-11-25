@@ -718,6 +718,9 @@ function AgentSidebar({ b, d }) {
     const historyLoaded = React.useRef(false);
     const end = React.useRef(null);
     const lastRequest = React.useRef(0);
+    const [clarification, setPendingClarification] = React.useState(null);
+    const pendingClarification = clarification?.context === s.context ? clarification.value : null;
+    const { id: userId, org_id: organizationId } = b.user;
     React.useEffect(() => { if (history.data && !historyLoaded.current) {
         setMessages(history.data);
         historyLoaded.current = true;
@@ -725,43 +728,61 @@ function AgentSidebar({ b, d }) {
     React.useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [messages, busy]);
     React.useEffect(() => () => { controller.current?.abort(); if ('speechSynthesis' in window)
         speechSynthesis.cancel(); }, []);
+    function cancelRequest() { controller.current?.abort(); setBusy(false); }
+    function clearHistory() {
+        cancelRequest();
+        void act(async () => { await api('/agent/history', { method: 'DELETE' }); setMessages([]); setPendingClarification(null); }, 'Conversation history cleared.');
+    }
     const send = React.useCallback(async (text) => {
         if (!text.trim())
             return;
         controller.current?.abort();
-        const c = new AbortController();
-        controller.current = c;
+        const request = new AbortController();
+        controller.current = request;
+        const { context, questionRequest } = getState();
+        const isCurrentRequest = () => {
+            const user = principal();
+            return controller.current === request && !request.signal.aborted && user?.id === userId && user.org_id === organizationId;
+        };
+        // Filter changes and workspace resets replace this snapshot, even if a revision number is reused.
+        const hasCurrentContext = () => getState().context === context && getState().questionRequest === questionRequest;
         setBusy(true);
         setError('');
+        setPendingClarification(null);
         setTab('Ask');
         setQuestion('');
-        const context = structuredClone(getState().context);
+        let refreshLiveStatus = false;
         try {
-            const response = await api('/agent/ask', { method: 'POST', body: JSON.stringify({ question: text, context, live }), signal: c.signal });
-            if (c.signal.aborted)
+            const response = await api('/agent/ask', { method: 'POST', body: JSON.stringify({ question: text, context, live }), signal: request.signal });
+            if (!isCurrentRequest() || !hasCurrentContext() || !applyAgent(response))
                 return;
-            const applied = applyAgent(response);
-            setMessages(old => [...old, { id: Date.now(), question: text, response, applied }]);
+            setMessages(old => [...old, { id: Date.now(), question: text, response }]);
+            if (response.clarification)
+                setPendingClarification({ value: response.clarification, context });
+            refreshLiveStatus = true;
         }
         catch (e) {
-            if (e.name !== 'AbortError')
+            if (isCurrentRequest() && hasCurrentContext() && e.name !== 'AbortError') {
                 setError(e.message);
-        }
-        finally {
-            if (controller.current === c)
-                setBusy(false);
-            if (live) {
-                liveHistory.reload();
-                setShowLiveStatus(true);
+                refreshLiveStatus = true;
             }
         }
-    }, [live]);
+        finally {
+            if (isCurrentRequest()) {
+                setBusy(false);
+                if (live && refreshLiveStatus) {
+                    liveHistory.reload();
+                    setShowLiveStatus(true);
+                }
+            }
+        }
+    }, [live, userId, organizationId]);
     React.useEffect(() => { if (s.questionRequest && s.questionRequest.id !== lastRequest.current) {
         lastRequest.current = s.questionRequest.id;
         send(s.questionRequest.text);
     } }, [s.questionRequest, send]);
     const contextLabel = s.context.team_ids.length === 1 ? b.teams.find(t => t.id === s.context.team_ids[0])?.name : s.context.team_ids.length ? `${s.context.team_ids.length} selected teams` : s.context.department_id ? b.departments.find(x => x.id === s.context.department_id)?.name : s.context.unit_id ? b.units.find(x => x.id === s.context.unit_id)?.name : 'All authorized teams';
-    const qlist = ['Which team needs attention this quarter, and why?', 'Which engagement dimensions are most associated with voluntary turnover?', 'Which teams improved engagement but did not improve productivity?', 'What are the most common concerns among employees in Customer Operations?', 'What intervention should we prioritize for this team?', 'Did our workload intervention improve absenteeism?', 'What have we learned from previous interventions?'];
+    const qlist = ['What changed in engagement this quarter?', 'Which team needs attention?', 'What factors are associated with performance?', 'What feedback themes are increasing?', 'Which intervention should we evaluate?', 'Did our workload intervention improve absenteeism?', 'What have we learned from previous interventions?'];
     const latest = messages[messages.length - 1]?.response;
     return React.createElement("aside", { className: "agent-sidebar", style: { '--sidebar-width': width + 'px' }, "aria-label": "Ask ActionLoop persistent assistant" },
         React.createElement("div", { className: "agent-header" },
@@ -809,8 +830,7 @@ function AgentSidebar({ b, d }) {
                 messages.length === 0 && !busy && React.createElement(Empty, { title: "Ask a meaningful business question" }, "Your authorized scope travels with you across the workspace. Answers can update the relevant charts without hiding your data."),
                 messages.map(m => React.createElement("div", { className: "conversation", key: m.id },
                     React.createElement("div", { className: "user-message" }, m.question),
-                    React.createElement(ResponseCard, { result: m.response, canPropose: editorRoles.includes(b.user.role) }),
-                    m.applied === false && React.createElement("p", { className: "inline-note amber" }, "Your filters changed during this request. Its chart changes were not applied."))),
+                    React.createElement(ResponseCard, { result: m.response, canPropose: editorRoles.includes(b.user.role) }))),
                 React.createElement("div", { ref: end })),
             tab === 'Act' && React.createElement(React.Fragment, null,
                 React.createElement("article", { className: "assistant-card" },
@@ -824,9 +844,17 @@ function AgentSidebar({ b, d }) {
                     React.createElement("p", null, "Ask for an intervention recommendation. The plan will include an owner, cost assumptions, dates, risks and an evaluation strategy."),
                     React.createElement(Button, { onClick: () => send(qlist[4]) }, "Build an evidence-linked suggestion")),
                 React.createElement("div", { className: "inline-note" }, "Suggested replay dates and costs are editable fictional assumptions. They are never an automatic execution or a verified impact forecast.")),
+            pendingClarification && React.createElement("div", { className: "clarification-card", role: "group", "aria-label": "Answer clarification" },
+                React.createElement("span", { className: "eyebrow" }, "ONE NECESSARY CLARIFICATION"),
+                React.createElement("h3", null, pendingClarification.prompt),
+                React.createElement("p", { className: "interpreted-question" },
+                    React.createElement("b", null, "Interpreted question:"),
+                    " ",
+                    pendingClarification.interpreted_question),
+                React.createElement("div", { className: "clarification-choices" }, pendingClarification.choices?.map((choice) => React.createElement("button", { key: choice.label, disabled: busy, onClick: () => choice.dismiss ? setPendingClarification(null) : send(choice.send_question) }, choice.label)))),
             busy && React.createElement("div", { className: "assistant-working" },
                 React.createElement(Loading, { label: "Analyzing authorized evidence\u2026" }),
-                React.createElement("button", { className: "link", onClick: () => { controller.current?.abort(); setBusy(false); } }, "Cancel request")),
+                React.createElement("button", { className: "link", onClick: cancelRequest }, "Cancel request")),
             error && React.createElement(ErrorBox, { message: error })),
         React.createElement("form", { className: "agent-composer", onSubmit: (e) => { e.preventDefault(); send(question); } },
             React.createElement("label", { className: "sr-only", htmlFor: "ask-input" }, "Ask ActionLoop"),
@@ -841,6 +869,7 @@ function AgentSidebar({ b, d }) {
             React.createElement("label", { className: "live-toggle" },
                 React.createElement("input", { type: "checkbox", "data-testid": "live-ai-toggle", checked: live, disabled: !b.live_ai_enabled, onChange: (e) => { setLive(e.target.checked); setShowLiveStatus(true); liveHistory.reload(); requestAnimationFrame(() => statusAnchor.current?.scrollIntoView({ block: 'nearest' })); } }),
                 React.createElement("span", null, b.live_ai_enabled ? 'Use live evidence-grounded AI explanations' : 'Local analytics mode · external model disabled')),
+            " ",
             React.createElement("div", { className: "agent-footer" },
                 React.createElement("span", null, "Evidence first. Human approval always."),
                 React.createElement("details", null,
@@ -848,7 +877,7 @@ function AgentSidebar({ b, d }) {
                     React.createElement("label", null,
                         "Sidebar width",
                         React.createElement("input", { type: "range", min: "320", max: "520", step: "10", value: width, onChange: (e) => setWidth(Number(e.target.value)) })),
-                    React.createElement("button", { type: "button", className: "link", onClick: () => act(async () => { await api('/agent/history', { method: 'DELETE' }); setMessages([]); }, 'Conversation history cleared.') }, "Clear my history")))));
+                    React.createElement("button", { type: "button", className: "link", onClick: clearHistory }, "Clear my history")))));
 }
 function AnswerText({ value }) {
     return React.createElement(React.Fragment, null,
@@ -868,7 +897,14 @@ function ResponseCard({ result, canPropose }) {
     return React.createElement("article", { className: "assistant-answer" },
         React.createElement("div", { className: "answer-label" },
             React.createElement("span", null, "\u2726 ACTIONLOOP"),
-            React.createElement(Badge, { tone: "violet" }, human(result.intent))),
+            React.createElement(Badge, { tone: "violet" }, human(result.intent)),
+            result.scope_label && React.createElement(Badge, null,
+                result.scope_label,
+                " scope")),
+        result.interpreted_question && React.createElement("p", { className: "interpreted-question" },
+            React.createElement("b", null, "Interpreted question:"),
+            " ",
+            result.interpreted_question),
         issue && React.createElement("div", { className: "hybrid-fallback", role: "status" },
             React.createElement("strong", null, "Local answer retained \u2014 live explanation not used"),
             React.createElement("p", null, "No automatic retry was made. Your evidence and dashboard analysis remain available."),

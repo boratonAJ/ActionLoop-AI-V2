@@ -116,27 +116,63 @@ function narrate(text:string){
 function AgentSidebar({b,d}:{b:Bootstrap;d:Dashboard|null}){
  const s=useStore();const [tab,setTab]=React.useState('Insights'),[question,setQuestion]=React.useState(''),[busy,setBusy]=React.useState(false),[error,setError]=React.useState(''),[live,setLive]=React.useState(false),[width,setWidth]=React.useState(374);
  const [messages,setMessages]=React.useState<Row[]>([]);const history=useQuery<Row[]>('/agent/history');const liveHistory=useQuery<Row>('/agent/live-status');const [showLiveStatus,setShowLiveStatus]=React.useState(false);const statusAnchor=React.useRef<HTMLDivElement|null>(null);const controller=React.useRef<AbortController|null>(null);const historyLoaded=React.useRef(false);const end=React.useRef<HTMLDivElement|null>(null);const lastRequest=React.useRef(0);
+ const [clarification,setPendingClarification]=React.useState<{value:Row;context:Context}|null>(null);
+ const pendingClarification=clarification?.context===s.context?clarification.value:null;
+ const {id:userId,org_id:organizationId}=b.user;
  React.useEffect(()=>{if(history.data&&!historyLoaded.current){setMessages(history.data);historyLoaded.current=true}},[history.data]);
  React.useEffect(()=>{end.current?.scrollIntoView({block:'nearest'})},[messages,busy]);
  React.useEffect(()=>()=>{controller.current?.abort();if('speechSynthesis'in window)speechSynthesis.cancel()},[]);
+ function cancelRequest(){controller.current?.abort();setBusy(false)}
+ function clearHistory(){
+  cancelRequest();
+  void act(async()=>{await api('/agent/history',{method:'DELETE'});setMessages([]);setPendingClarification(null)},'Conversation history cleared.');
+ }
  const send=React.useCallback(async(text:string)=>{
-  if(!text.trim())return;controller.current?.abort();const c=new AbortController();controller.current=c;setBusy(true);setError('');setTab('Ask');setQuestion('');const context=structuredClone(getState().context);
-  try{const response=await api<AgentResponse>('/agent/ask',{method:'POST',body:JSON.stringify({question:text,context,live}),signal:c.signal});if(c.signal.aborted)return;const applied=applyAgent(response);setMessages(old=>[...old,{id:Date.now(),question:text,response,applied}]);}
-  catch(e:any){if(e.name!=='AbortError')setError(e.message)}finally{if(controller.current===c)setBusy(false);if(live){liveHistory.reload();setShowLiveStatus(true)}}
- },[live]);
+  if(!text.trim())return;
+  controller.current?.abort();
+  const request=new AbortController();
+  controller.current=request;
+  const {context,questionRequest}=getState();
+  const isCurrentRequest=()=>{
+   const user=principal();
+   return controller.current===request&&!request.signal.aborted&&user?.id===userId&&user.org_id===organizationId;
+  };
+  // Filter changes and workspace resets replace this snapshot, even if a revision number is reused.
+  const hasCurrentContext=()=>getState().context===context&&getState().questionRequest===questionRequest;
+  setBusy(true);setError('');setPendingClarification(null);setTab('Ask');setQuestion('');
+  let refreshLiveStatus=false;
+  try{
+   const response=await api<AgentResponse>('/agent/ask',{method:'POST',body:JSON.stringify({question:text,context,live}),signal:request.signal});
+   if(!isCurrentRequest()||!hasCurrentContext()||!applyAgent(response))return;
+   setMessages(old=>[...old,{id:Date.now(),question:text,response}]);
+   if(response.clarification)setPendingClarification({value:response.clarification,context});
+   refreshLiveStatus=true;
+  }catch(e:any){
+   if(isCurrentRequest()&&hasCurrentContext()&&e.name!=='AbortError'){
+    setError(e.message);
+    refreshLiveStatus=true;
+   }
+  }finally{
+   if(isCurrentRequest()){
+    setBusy(false);
+    if(live&&refreshLiveStatus){liveHistory.reload();setShowLiveStatus(true)}
+   }
+  }
+ },[live,userId,organizationId]);
  React.useEffect(()=>{if(s.questionRequest&&s.questionRequest.id!==lastRequest.current){lastRequest.current=s.questionRequest.id;send(s.questionRequest.text)}},[s.questionRequest,send]);
  const contextLabel=s.context.team_ids.length===1?b.teams.find(t=>t.id===s.context.team_ids[0])?.name:s.context.team_ids.length?`${s.context.team_ids.length} selected teams`:s.context.department_id?b.departments.find(x=>x.id===s.context.department_id)?.name:s.context.unit_id?b.units.find(x=>x.id===s.context.unit_id)?.name:'All authorized teams';
- const qlist=['Which team needs attention this quarter, and why?','Which engagement dimensions are most associated with voluntary turnover?','Which teams improved engagement but did not improve productivity?','What are the most common concerns among employees in Customer Operations?','What intervention should we prioritize for this team?','Did our workload intervention improve absenteeism?','What have we learned from previous interventions?'];
+ const qlist=['What changed in engagement this quarter?','Which team needs attention?','What factors are associated with performance?','What feedback themes are increasing?','Which intervention should we evaluate?','Did our workload intervention improve absenteeism?','What have we learned from previous interventions?'];
  const latest=messages[messages.length-1]?.response as AgentResponse|undefined;
  return <aside className="agent-sidebar" style={{'--sidebar-width':width+'px'}} aria-label="Ask ActionLoop persistent assistant"><div className="agent-header"><span className="assistant-symbol">✦</span><div><h2>Ask ActionLoop</h2><p>Your evidence-to-action partner</p></div><Badge tone="violet">AI</Badge></div><div className="agent-context"><span className="status-dot"/><span>{s.context.period} · {contextLabel}</span></div><div className="agent-tabs" role="tablist">{['Insights','Ask','Act','Plan'].map(t=><button key={t} role="tab" aria-selected={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
  <div className="agent-body">
  <div ref={statusAnchor}><LiveStatusPanel value={liveHistory.data} loading={liveHistory.loading} error={liveHistory.error} expanded={showLiveStatus} onExpanded={setShowLiveStatus} onRefresh={liveHistory.reload} selected={live}/></div>
  {tab==='Insights'&&<><article className="assistant-card"><div className="card-caption"><span className="icon-tile amber"><Icon name="chart"/></span><h3>What’s happening?</h3></div><p>{d&&!d.empty?`${d.teams.length} teams have released current-quarter data in this view. ${d.quality.current_suppressed_teams} team cells are protected by the privacy threshold.`:'Choose an eligible scope to inspect its analytical signals.'}</p><p className="small muted">These are calculated summaries. Ask a question for a source-linked diagnosis.</p></article><article className="assistant-card"><div className="card-caption"><span className="icon-tile violet"><Icon name="target"/></span><h3>Move from signal to action</h3></div><p>Inspect contributing factors, review an editable proposal, and route it to a separate approver.</p><Button onClick={()=>send(qlist[0])}>Find the team to review <Icon name="arrow"/></Button></article><div className="quick-questions"><h3>Good questions to start with</h3>{qlist.slice(0,4).map(q=><button key={q} disabled={busy} onClick={()=>send(q)}><Icon name="spark"/>{q}</button>)}<details><summary>Intervention, evaluation & learning questions</summary>{qlist.slice(4).map(q=><button key={q} disabled={busy} onClick={()=>send(q)}>{q}</button>)}</details></div></>}
- {tab==='Ask'&&<>{messages.length===0&&!busy&&<Empty title="Ask a meaningful business question">Your authorized scope travels with you across the workspace. Answers can update the relevant charts without hiding your data.</Empty>}{messages.map(m=><div className="conversation" key={m.id}><div className="user-message">{m.question}</div><ResponseCard result={m.response} canPropose={editorRoles.includes(b.user.role)}/>{m.applied===false&&<p className="inline-note amber">Your filters changed during this request. Its chart changes were not applied.</p>}</div>)}<div ref={end}/></>}
+ {tab==='Ask'&&<>{messages.length===0&&!busy&&<Empty title="Ask a meaningful business question">Your authorized scope travels with you across the workspace. Answers can update the relevant charts without hiding your data.</Empty>}{messages.map(m=><div className="conversation" key={m.id}><div className="user-message">{m.question}</div><ResponseCard result={m.response} canPropose={editorRoles.includes(b.user.role)}/></div>)}<div ref={end}/></>}
  {tab==='Act'&&<><article className="assistant-card"><h3>Actions remain human-governed</h3><p>The assistant can propose—not approve or execute—an intervention. Every consequential state change is authorized by the backend.</p><Button secondary onClick={()=>setState({view:'interventions'})}>Open the approval & execution workspace</Button></article>{latest?.proposal?<ProposalSummary proposal={latest.proposal} canPropose={editorRoles.includes(b.user.role)}/>:<Button onClick={()=>send(qlist[4])}>Suggest an intervention for this view</Button>}</>}
  {tab==='Plan'&&<>{latest?.proposal?<ProposalSummary proposal={latest.proposal} canPropose={editorRoles.includes(b.user.role)}/>:<article className="assistant-card"><h3>A measurable plan starts with evidence.</h3><p>Ask for an intervention recommendation. The plan will include an owner, cost assumptions, dates, risks and an evaluation strategy.</p><Button onClick={()=>send(qlist[4])}>Build an evidence-linked suggestion</Button></article>}<div className="inline-note">Suggested replay dates and costs are editable fictional assumptions. They are never an automatic execution or a verified impact forecast.</div></>}
- {busy&&<div className="assistant-working"><Loading label="Analyzing authorized evidence…"/><button className="link" onClick={()=>{controller.current?.abort();setBusy(false)}}>Cancel request</button></div>}{error&&<ErrorBox message={error}/>}
- </div><form className="agent-composer" onSubmit={(e:any)=>{e.preventDefault();send(question)}}><label className="sr-only" htmlFor="ask-input">Ask ActionLoop</label><div className="compose-box"><textarea id="ask-input" data-testid="ask-input" rows={2} value={question} maxLength={1200} onChange={(e:any)=>setQuestion(e.target.value)} placeholder="Ask a question or explore an action…" onKeyDown={(e:any)=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!busy)send(question)}}}/><button aria-label="Send question" data-testid="send-question" disabled={busy||question.trim().length<3}><Icon name="send"/></button></div><label className="live-toggle"><input type="checkbox" data-testid="live-ai-toggle" checked={live} disabled={!b.live_ai_enabled} onChange={(e:any)=>{setLive(e.target.checked);setShowLiveStatus(true);liveHistory.reload();requestAnimationFrame(()=>statusAnchor.current?.scrollIntoView({block:'nearest'}))}}/><span>{b.live_ai_enabled?'Use live evidence-grounded AI explanations':'Local analytics mode · external model disabled'}</span></label><div className="agent-footer"><span>Evidence first. Human approval always.</span><details><summary>Panel controls</summary><label>Sidebar width<input type="range" min="320" max="520" step="10" value={width} onChange={(e:any)=>setWidth(Number(e.target.value))}/></label><button type="button" className="link" onClick={()=>act(async()=>{await api('/agent/history',{method:'DELETE'});setMessages([])},'Conversation history cleared.')}>Clear my history</button></details></div></form></aside>
+ {pendingClarification&&<div className="clarification-card" role="group" aria-label="Answer clarification"><span className="eyebrow">ONE NECESSARY CLARIFICATION</span><h3>{pendingClarification.prompt}</h3><p className="interpreted-question"><b>Interpreted question:</b> {pendingClarification.interpreted_question}</p><div className="clarification-choices">{pendingClarification.choices?.map((choice:Row)=><button key={choice.label} disabled={busy} onClick={()=>choice.dismiss?setPendingClarification(null):send(choice.send_question)}>{choice.label}</button>)}</div></div>}
+ {busy&&<div className="assistant-working"><Loading label="Analyzing authorized evidence…"/><button className="link" onClick={cancelRequest}>Cancel request</button></div>}{error&&<ErrorBox message={error}/>}
+ </div><form className="agent-composer" onSubmit={(e:any)=>{e.preventDefault();send(question)}}><label className="sr-only" htmlFor="ask-input">Ask ActionLoop</label><div className="compose-box"><textarea id="ask-input" data-testid="ask-input" rows={2} value={question} maxLength={1200} onChange={(e:any)=>setQuestion(e.target.value)} placeholder="Ask a question or explore an action…" onKeyDown={(e:any)=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!busy)send(question)}}}/><button aria-label="Send question" data-testid="send-question" disabled={busy||question.trim().length<3}><Icon name="send"/></button></div><label className="live-toggle"><input type="checkbox" data-testid="live-ai-toggle" checked={live} disabled={!b.live_ai_enabled} onChange={(e:any)=>{setLive(e.target.checked);setShowLiveStatus(true);liveHistory.reload();requestAnimationFrame(()=>statusAnchor.current?.scrollIntoView({block:'nearest'}))}}/><span>{b.live_ai_enabled?'Use live evidence-grounded AI explanations':'Local analytics mode · external model disabled'}</span></label> <div className="agent-footer"><span>Evidence first. Human approval always.</span><details><summary>Panel controls</summary><label>Sidebar width<input type="range" min="320" max="520" step="10" value={width} onChange={(e:any)=>setWidth(Number(e.target.value))}/></label><button type="button" className="link" onClick={clearHistory}>Clear my history</button></details></div></form></aside>
 }
 function AnswerText({value}:{value:AgentResponse['answer']}){
  return <><p className="answer-summary">{value.summary}</p>{value.observations.length>0&&<div className="answer-observations">{value.observations.map((t,i)=><p key={i}>{t}</p>)}</div>}{value.possible_explanations.map((t,i)=><p key={i}>{t}</p>)}<details className="uncertainty"><summary>What this does—and does not—establish</summary>{value.uncertainties.map((t,i)=><p key={i}>{t}</p>)}</details>{value.recommended_next_steps.length>0&&<details><summary>Evidence-linked next steps</summary>{value.recommended_next_steps.map((t,i)=><p key={i}>{t}</p>)}</details>}</>
@@ -144,7 +180,8 @@ function AnswerText({value}:{value:AgentResponse['answer']}){
 function ResponseCard({result,canPropose}:{result:AgentResponse;canPropose:boolean}){
  const accepted=result.live_status?.state==='success'||(!result.live_status&&result.provider?.mode==='live_grounded_narrative');const issue=result.live_status?.issue;
  return <article className="assistant-answer">
-  <div className="answer-label"><span>✦ ACTIONLOOP</span><Badge tone="violet">{human(result.intent)}</Badge></div>
+  <div className="answer-label"><span>✦ ACTIONLOOP</span><Badge tone="violet">{human(result.intent)}</Badge>{result.scope_label&&<Badge>{result.scope_label} scope</Badge>}</div>
+  {result.interpreted_question&&<p className="interpreted-question"><b>Interpreted question:</b> {result.interpreted_question}</p>}
   {issue&&<div className="hybrid-fallback" role="status"><strong>Local answer retained — live explanation not used</strong><p>No automatic retry was made. Your evidence and dashboard analysis remain available.</p><LiveIssue issue={issue}/></div>}
   <h4>{accepted?'Live interpretation':'Local analytical explanation'}</h4>
   <AnswerText value={result.answer}/>

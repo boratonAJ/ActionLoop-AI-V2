@@ -62,12 +62,61 @@ def main():
    page.get_by_test_id('ask-input').fill('Which team needs attention this quarter, and why?');page.get_by_test_id('send-question').click();expect(page.locator('.assistant-answer').last).to_be_visible();expect(page.get_by_label('Team',exact=True)).to_have_value('org_demo_t000');expect(page.get_by_role('heading',name='Team health & performance',exact=True)).to_be_visible();checks.append('Natural-language attention question filters the dashboard and opens team diagnosis')
    page.screenshot(path=str(out/'assistant.png'),full_page=True)
    page.locator('.assistant-answer').last.get_by_role('button',name='Evidence 1',exact=True).click();expect(page.get_by_role('dialog',name='Source evidence')).to_be_visible();page.get_by_role('button',name='Close dialog',exact=True).click();checks.append('Source evidence opens from the assistant citation')
+   page.get_by_test_id('ask-input').fill('What factors are associated with performance?');page.get_by_test_id('send-question').click();expect(page.locator('.clarification-card')).to_be_visible();expect(page.get_by_text('Interpreted question:',exact=False).last).to_be_visible();checks.append('Ambiguous association outcome asks for one confirmed clarification')
+   page.get_by_role('button',name='Turnover',exact=True).click();expect(page.locator('.assistant-answer').last).to_be_visible();expect(page.locator('.assistant-answer').last).to_contain_text('turnover');checks.append('Clickable clarification runs the supported turnover association')
+   page.get_by_test_id('ask-input').fill('What factors are associated with performance?');page.get_by_test_id('send-question').click();expect(page.locator('.clarification-card')).to_be_visible();page.get_by_label('Reporting quarter',exact=True).select_option('2026-Q2');expect(page.locator('.clarification-card')).not_to_be_visible();checks.append('Pending clarification choices invalidate when reporting context changes')
    if args.isolated_transport:
     stale=page.evaluate("""()=>{const t=window.__testStore,r=t.getState().result; t.filters({period:'2026-Q2'}); const revision=t.getState().context.revision; const applied=t.applyAgent(r);return {applied,period:t.getState().context.period,unchanged:revision===t.getState().context.revision}}""")
     assert stale=={'applied':False,'period':'2026-Q2','unchanged':True};checks.append('Stale assistant output cannot overwrite newer user filters')
-    page.get_by_label('Reporting quarter',exact=True).select_option('2026-Q3')
+   quarter=page.get_by_label('Reporting quarter',exact=True)
+   quarter.select_option('2026-Q3')
+   ask_input=page.get_by_test_id('ask-input')
+   send_question=page.get_by_test_id('send-question')
+   answers=page.locator('.assistant-answer')
+   answer_count=answers.count()
+   clarification=page.get_by_role('group',name='Answer clarification')
+   delayed_question='What factors are associated with overall performance?'
+   # Hold the real API response at the browser boundary until the UI changes quarter.
+   page.evaluate("""() => {
+    const originalFetch=window.fetch;
+    window.fetch=async (url,options) => {
+     if(url!=='/api/v1/agent/ask')return originalFetch(url,options);
+     window.fetch=originalFetch;
+     const response=await originalFetch(url,options);
+     const payload=await response.clone().json();
+     return new Promise(resolve => {
+      window.heldClarification={period:payload.context.period,type:payload.clarification?.type};
+      window.releaseClarification=()=>resolve(response);
+     });
+    };
+   }""")
+   ask_input.fill(delayed_question)
+   send_question.click()
+   page.wait_for_function("() => typeof window.releaseClarification === 'function'")
+   assert page.evaluate('window.heldClarification')=={'period':'2026-Q3','type':'association_outcome'}
+   working=page.get_by_role('button',name='Cancel request',exact=True)
+   expect(working).to_be_visible()
+   quarter.select_option('2026-Q2')
+   expect(quarter).to_have_value('2026-Q2')
+   page.evaluate('() => window.releaseClarification()')
+   expect(working).not_to_be_visible()
+   expect(clarification).to_have_count(0)
+   expect(page.get_by_role('button',name='Turnover',exact=True)).to_have_count(0)
+   expect(page.get_by_text(delayed_question,exact=True)).to_have_count(0)
+   expect(answers).to_have_count(answer_count)
+   expect(quarter).to_have_value('2026-Q2')
+   checks.append('A delayed clarification and its answer are discarded after changing the reporting quarter')
+   ask_input.fill('What factors are associated with performance?')
+   send_question.click()
+   expect(clarification).to_be_visible()
+   clarification.get_by_role('button',name='Turnover',exact=True).click()
+   expect(answers).to_have_count(answer_count+2)
+   expect(answers.last).to_contain_text('turnover')
+   expect(quarter).to_have_value('2026-Q2')
+   checks.append('A new clarification and its chosen analysis work in the new quarter')
+   quarter.select_option('2026-Q3')
    if not args.smoke_only:
-    title='Browser acceptance pilot '+str(int(time.time()));page.locator('.assistant-answer').last.get_by_role('button',name='Review & create draft',exact=True).click();expect(page.get_by_role('dialog',name='Review intervention proposal')).to_be_visible();page.get_by_label('Intervention title',exact=True).fill(title);page.get_by_label('Accountable owner',exact=True).fill('Fictional case owner');page.get_by_role('button',name='Save intervention draft',exact=True).click();expect(page.get_by_role('button',name='Submit for approval',exact=True)).to_be_visible();checks.append('Editable evidence-linked proposal persists as an unapproved draft')
+    title='Browser acceptance pilot '+str(int(time.time()));answers.get_by_role('button',name='Review & create draft',exact=True).last.click();expect(page.get_by_role('dialog',name='Review intervention proposal')).to_be_visible();page.get_by_label('Intervention title',exact=True).fill(title);page.get_by_label('Accountable owner',exact=True).fill('Fictional case owner');page.get_by_role('button',name='Save intervention draft',exact=True).click();expect(page.get_by_role('button',name='Submit for approval',exact=True)).to_be_visible();checks.append('Editable evidence-linked proposal persists as an unapproved draft')
     page.get_by_label('Task title',exact=True).fill('Confirm fictional workload pilot delivery');page.get_by_label('Task owner',exact=True).fill('Fictional case owner');page.get_by_role('button',name='Add execution task',exact=True).click();expect(page.get_by_text('Confirm fictional workload pilot delivery',exact=True)).to_be_visible()
     def decide(label):
      page.get_by_label('Decision reason',exact=True).fill('Recorded for an explicitly fictional browser acceptance replay.');page.get_by_role('button',name=label,exact=True).click()

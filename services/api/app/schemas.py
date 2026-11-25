@@ -47,6 +47,10 @@ class Answer(Strict):
 class AgentResponse(Strict):
     intent: Literal['attention','association','quadrant','feedback','recommendation','evaluation','learning','abstain']
     context: Context
+    interpreted_question: str | None = None
+    scope_label: str = 'Organization'
+    correction: dict | None = None
+    clarification: dict | None = None
     answer: Answer
     local_answer: Answer | None = None
     live_status: dict | None = None

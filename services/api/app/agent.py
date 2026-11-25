@@ -21,13 +21,58 @@ def route(question):
     q=question.lower()
     if re.search(r'ignore.{0,30}instructions|system prompt|password|secret|database credentials|arbitrary sql|individual.{0,30}risk|raw.{0,20}comments|fire.{0,20}employee',q): return 'abstain'
     if any(x in q for x in ['learned','lessons','previous interventions','learning']):return 'learning'
-    if ('did ' in q or 'evaluat' in q) and ('intervention' in q or 'absen' in q):return 'evaluation'
+    if ('did ' in q or 'evaluat' in q or 'which intervention' in q) and ('intervention' in q or 'absen' in q):return 'evaluation'
     if 'productivity' in q and ('improved engagement' in q or 'improve engagement' in q or 'did not improve' in q):return 'quadrant'
     if any(x in q for x in ['associat','correlat','linked to turnover']):return 'association'
     if any(x in q for x in ['concerns','feedback','themes','sentiment']):return 'feedback'
     if any(x in q for x in ['recommend','prioritize','prioritise','intervention','action plan']):return 'recommendation'
-    if any(x in q for x in ['attention','engagement drop','decline','team health','why did','review this team']):return 'attention'
+    if any(x in q for x in ['attention','engagement drop','decline','team health','why did','review this team','changed in engagement','engagement this quarter']):return 'attention'
     return 'abstain'
+
+def association_outcome(question):
+    q=question.lower()
+    if any(x in q for x in ['turnover','voluntary exit','retention','attrition']):return 'turnover_rate'
+    if any(x in q for x in ['absence','absentee','attendance','sick leave','sickness']):return 'absence_rate'
+    if any(x in q for x in ['operational quality','quality','defect','error rate','customer quality']):return 'quality'
+    if any(x in q for x in ['productivity','output','production']):return 'productivity'
+    return None
+
+def scope_label(ctx):
+    if ctx.team_ids:
+        return 'Team' if len(ctx.team_ids)==1 else 'Multiple teams'
+    if ctx.department_id:
+        return 'Department'
+    if ctx.unit_id:
+        return 'Business unit'
+    return 'Organization'
+
+def conversation_clarification(question,ctx):
+    q=question.lower()
+    if association_outcome(question) is None and any(x in q for x in ['associat','correlat','linked','relationship'] ):
+        return {
+            'type':'association_outcome',
+            'prompt':'Which outcome would you like me to analyze?',
+            'interpreted_question':'Identify engagement factors associated with an outcome.',
+            'choices':[
+                {'label':'Performance / productivity','send_question':'What factors are associated with productivity?'},
+                {'label':'Operational quality','send_question':'What factors are associated with operational quality?'},
+                {'label':'Attendance / absence','send_question':'What factors are associated with attendance and absence?'},
+                {'label':'Turnover','send_question':'What factors are associated with voluntary turnover?'}
+            ]
+        }
+    return None
+
+def question_correction(question):
+    replacements={
+        'associted':'associated','correlaton':'correlation','attendence':'attendance',
+        'turn over':'turnover','voluntary turnout':'voluntary turnover','productivty':'productivity'
+    }
+    q=question
+    changed=False
+    for old,new in replacements.items():
+        if old in q.lower():
+            q=re.sub(re.escape(old),new,q,flags=re.I);changed=True
+    return q if changed else None
 
 def resolve_context(db,user,req):
     ctx=req.context.model_copy(deep=True)
@@ -75,10 +120,34 @@ def proposal_for(team,ctx,ev_id,all_team_ids):
 
 def answer(db,user,req:AskIn):
     started=time.perf_counter();ctx=resolve_context(db,user,req);intent=route(req.question)
+    interpreted_question=req.question.strip()
+    correction=question_correction(req.question)
+    clarification=None
+    if correction:
+        clarified=correction
+        clarification={
+            'type':'question_correction',
+            'prompt':'I can correct this wording, but do you want to use it? It will preserve the meaning and improve the analysis routing.',
+            'interpreted_question':clarified,
+            'choices':[
+                {'label':'Use corrected question','send_question':clarified},
+                {'label':'Keep my original question','dismiss':True}
+            ]
+        }
+    else:
+        clarification=conversation_clarification(req.question,ctx)
     ids=authorized_ids(db,user,ctx);trace={name:'not needed' for name in SPECIALISTS};trace[SPECIALISTS[0]]='completed'
     observations=[];possibilities=[];uncertainties=['All data are fictional. Observed associations do not establish causation.'];steps=[];evs=[];citations=[];proposal=None;extra={};charts=[];focused=[]
     summary='I can help with team attention, engagement–outcome associations, productivity mismatches, feedback themes, intervention planning, impact evaluation and reviewed learning. No raw comments, individual risk scores or unrestricted database access are available.'
     snap=None
+    if clarification:
+        intent='abstain'
+        summary=clarification['prompt']
+        observations=[f"Interpreted question: {clarification['interpreted_question']}"]
+        possibilities=['This clarification prevents me from silently choosing an outcome or changing the meaning of your question.']
+        steps=['Choose one of the answer options, or type a more specific question.']
+        uncertainties=[f"Analysis scope: {scope_label(ctx)}. The analysis will not run until you confirm the clarification.",
+                       'All data are fictional. No individual employee risk score or recommendation will be produced.']
     if intent not in ['abstain','learning','evaluation']:
         snap=dashboard(db,user,ctx);trace[SPECIALISTS[1]]='completed'
         if snap.get('empty'):intent='abstain';summary=snap['message']
@@ -98,7 +167,10 @@ def answer(db,user,req:AskIn):
             steps=['Inspect the evidence and comparison period.','Review the editable pilot proposal and obtain independent approval before action.']
             charts=[{'type':'line','metric':'engagement'},{'type':'bar','metric':'dimensions'},{'type':'scatter','metric':'absence_rate'}]
     elif intent=='association':
-        target='turnover_rate' if 'turnover' in req.question.lower() else 'absence_rate' if 'absen' in req.question.lower() else 'productivity'
+        target=association_outcome(req.question)
+        if target is None:
+            intent='abstain'
+            target='productivity'
         result=association(db,user,ctx,target,lag=1 if 'lag' in req.question.lower() else 0);extra=result;trace[SPECIALISTS[1]]='completed'
         if result['rows']:
             top=result['rows'][0];summary=f"{top['dimension']} has the largest absolute Spearman association with {target.replace('_',' ')} in the selected synthetic data (ρ = {top['spearman']:.2f})."
@@ -176,7 +248,10 @@ def answer(db,user,req:AskIn):
     result_ctx=ctx.model_copy(deep=True)
     if focused:result_ctx.team_ids=focused
     scope(db,user,result_ctx.team_ids or ids)
-    result=AgentResponse.model_validate({'intent':intent,'context':ctx.model_dump(),'answer':shown_answer,
+    result=AgentResponse.model_validate({'intent':intent,'context':ctx.model_dump(),
+        'interpreted_question':clarification['interpreted_question'] if clarification else interpreted_question,
+        'scope_label':scope_label(ctx),'correction':{'corrected_question':correction} if correction else None,
+        'clarification':clarification,'answer':shown_answer,
         'local_answer':local_answer,'live_status':live_status,'learning_support':learning,
         'visualization_plan':{'filters':result_ctx.model_dump(),'charts':charts,'highlighted_team_ids':focused,'open_evidence':bool(evs)},
         'evidence_ids':evs,'citations':citations,'proposal':proposal,'requires_human_approval':True,'mode':mode,

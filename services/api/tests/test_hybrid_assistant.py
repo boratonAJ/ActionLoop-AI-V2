@@ -163,6 +163,42 @@ def test_unsupported_request_skips_external_call(actors,fake_live):
     assert r.status_code==200 and r.json()['live_status']['state']=='skipped' and not fake_live['calls']
 
 
+def test_association_question_requires_outcome_clarification(actors,fake_live):
+    r=ask(actors['admin'],live=False,question='What factors are associated with performance?')
+    assert r.status_code==200,r.text
+    x=r.json()
+    assert x['intent']=='abstain'
+    assert x['clarification']['type']=='association_outcome'
+    assert x['scope_label']=='Organization'
+    assert len(x['clarification']['choices'])==4
+    assert x['evidence_ids']==[] and x['proposal'] is None
+    assert not fake_live['calls']
+
+
+@pytest.mark.parametrize('question,outcome',[('What factors are associated with productivity?','productivity'),
+    ('What factors are associated with operational quality?','quality'),
+    ('What factors are associated with attendance and absence?','absence_rate'),
+    ('What factors are associated with voluntary turnover?','turnover_rate')])
+def test_association_outcomes_run_only_when_explicit(actors,fake_live,question,outcome):
+    r=ask(actors['admin'],live=False,question=question)
+    assert r.status_code==200,r.text
+    x=r.json()
+    assert x['intent']=='association'
+    assert x['clarification'] is None
+    assert x['data']['outcome']==outcome
+    assert not fake_live['calls']
+
+
+def test_question_correction_requires_confirmation(actors,fake_live):
+    r=ask(actors['admin'],live=False,question='Which factors are associted with turnover?')
+    assert r.status_code==200,r.text
+    x=r.json()
+    assert x['clarification']['type']=='question_correction'
+    assert 'associated' in x['clarification']['interpreted_question']
+    assert x['intent']=='abstain' and x['evidence_ids']==[]
+    assert not fake_live['calls']
+
+
 def test_offline_reading_download_is_authenticated(actors,fake_live):
     r=actors['admin'].get(P+'/agent/learning-guide');assert r.status_code==200
     assert 'text/markdown' in r.headers['content-type'] and 'attachment' in r.headers['content-disposition']

@@ -14,6 +14,10 @@ export function applyAgent(result) {
         setState({ toast: 'The answer is available, but your filters changed while it was running. No stale chart changes were applied.' });
         return false;
     }
+    if (result.clarification) {
+        setState({ result });
+        return true;
+    }
     setState({ beforeAgent: state.beforeAgent ?? structuredClone(state.context), result, context: { ...result.visualization_plan.filters, revision: state.context.revision + 1 } });
     if (result.intent === 'attention' || result.intent === 'recommendation')
         setState({ view: 'teams' });
