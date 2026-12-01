@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse, FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 from sqlalchemy import select, func, delete, text, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DB
 from . import config as C
 from .db import get_db, engine
@@ -18,8 +19,11 @@ from .schemas import *
 from .security import *
 from .registry import METRICS, DIMENSIONS, THEMES, CHART_REGISTRY
 from .analytics import dashboard, association, authorized_ids, clean, evidence as make_evidence
-from .rag import retrieve, eligible_documents, accessible_document, index_document
-from .workflows import serialize, create_proposal, transition, evaluate, authorized_evaluation, authorized_lesson, valid_evidence
+from .rag import (accessible_document, citation_is_current, eligible_documents, guidance_summary,
+                  index_document, retrieve_guidance, source_status)
+from .workflows import (serialize, create_proposal, transition, evaluate, authorized_evaluation, authorized_lesson,
+                        evaluation_teams, proposal_values, disposable_draft, can_manage_draft, delete_draft)
+from .action_guidance import insight_view, list_insights, save_insight
 from .evaluation import roi_scenarios
 from .agent import answer
 from . import ingestion, annotations, provider
@@ -60,7 +64,7 @@ def ctx(period,team_ids='',department_id=None,unit_id=None):
 @app.get('/api/health')
 def health(db:D):
     db.execute(text('SELECT 1'))
-    return {'status':'ok','application':'ActionLoop AI','database':engine.dialect.name,'external_model_enabled':provider.enabled(),'synthetic_only':C.DATA_MODE=='synthetic','environment':C.ENVIRONMENT,'version':'2.0.0-rc1'}
+    return {'status':'ok','application':'ActionLoop AI','database':engine.dialect.name,'external_model_enabled':provider.enabled() and C.AI_PROVIDER_MODE in C.EXTERNAL_AI_MODES,'synthetic_only':C.DATA_MODE=='synthetic','environment':C.ENVIRONMENT,'version':'2.0.0-rc1'}
 
 @app.post(PREFIX+'/auth/login')
 def signin(req:LoginIn,request:Request,response:Response,db:D):
@@ -98,7 +102,7 @@ def bootstrap(user:U,db:D):
         'default_period':db.scalar(select(func.max(Observation.period)).where(Observation.org_id==user.org_id,Observation.team_id.in_(ids))),
         'dimensions':DIMENSIONS,'themes':THEMES,'metrics':METRICS,'chart_registry':CHART_REGISTRY,
         'instruments':[serialize(i) for i in db.scalars(select(Instrument).where(Instrument.org_id==user.org_id))],
-        'live_ai_enabled':provider.enabled(),'minimum_cell_size':C.MIN_CELL}
+        'live_ai_enabled':provider.organization_enabled(org),'model_mode':C.AI_PROVIDER_MODE,'minimum_cell_size':C.MIN_CELL}
 
 @app.get(PREFIX+'/dashboard')
 def overview(user:U,db:D,period:str='2026-Q3',team_ids:str='',department_id:str|None=None,unit_id:str|None=None):
@@ -114,9 +118,10 @@ def financial_scenario(req:ROIIn,user:U,db:D):
 
 @app.post(PREFIX+'/agent/ask',response_model=AgentResponse)
 def ask(req:AskIn,user:U,db:D):
-    # Persisted per-user limiter works across API processes; no unlimited provider proxy.
+    # Count completed requests even when the user removes their conversation history.
     since=datetime.fromtimestamp(time.time()-60,timezone.utc).isoformat()
-    count=db.scalar(select(func.count()).select_from(Conversation).where(Conversation.user_id==user.id,Conversation.created_at>since))
+    count=db.scalar(select(func.count()).select_from(Audit).where(
+        Audit.org_id==user.org_id, Audit.actor_id==user.id, Audit.action=='agent_answer', Audit.created_at>since))
     if count>=C.AGENT_REQUESTS_PER_MINUTE:raise HTTPException(429,'Configured analytical request rate reached. Retry shortly.')
     return answer(db,user,req)
 
@@ -133,27 +138,43 @@ def agent_learning_guide(user:U):
 
 @app.get(PREFIX+'/agent/history')
 def history(user:U,db:D):
-    allowed=set(scope(db,user));docids={d.id for d in eligible_documents(db,user)};result=[]
+    allowed=set(scope(db,user));approved={doc.id:doc for doc in eligible_documents(db,user)};result=[]
+    classification = 'synthetic' if db.get(Organization, user.org_id).synthetic else 'organizational'
     for c in db.scalars(select(Conversation).where(Conversation.org_id==user.org_id,Conversation.user_id==user.id).order_by(Conversation.created_at.desc()).limit(30)):
         data=json.loads(json.dumps(c.response));requested=set(data['context'].get('team_ids',[]))
+        state = data.pop('_assistant_state', None)
+        if state and not set(state.get('eligible_team_ids', ())).issubset(allowed):
+            continue
+        if state and data.get('clarification'):
+            data['clarification']['choices'] = []
         # Validate original evidence scopes, not just a potentially empty org-wide filter.
         visible=requested.issubset(allowed)
         for eid in data.get('evidence_ids',[]):
             ev=db.get(Evidence,eid)
             if not ev or not set(ev.team_ids).issubset(allowed):visible=False
         if not visible:continue
-        # Do not resurface stored live prose that may contain now-revoked document excerpts.
-        if (data.get('live_status') or {}).get('state')=='success' and any(x['source_id'] not in docids for x in data.get('citations',[])):
+        recorded = data.get('citations', [])
+        current = [citation for citation in recorded if citation_is_current(citation, approved)]
+        # Live explanations may have read guidance while it was approved.
+        if (data.get('live_status') or {}).get('state')=='success' and current != recorded:
             continue
-        data['citations']=[x for x in data.get('citations',[]) if x['source_id'] in docids]
-        if data.get('learning_support'):
-            data['learning_support']['supporting_documents']=[x for x in data['learning_support'].get('supporting_documents',[]) if x['source_id'] in docids]
+        refresh_guidance_metadata(data, current)
+        data['data_classification'] = data.get('data_classification') or classification
         result.append({'id':c.id,'question':c.question,'response':data,'created_at':c.created_at})
     return list(reversed(result))
 
 @app.delete(PREFIX+'/agent/history')
 def clear_history(user:U,db:D):
     db.execute(delete(Conversation).where(Conversation.org_id==user.org_id,Conversation.user_id==user.id));audit(db,user,'conversation_history_deleted');db.commit();return {'status':'deleted'}
+
+@app.delete(PREFIX+'/agent/history/{turn_id}', status_code=204)
+def delete_history_turn(turn_id:str,user:U,db:D):
+    removed=db.execute(delete(Conversation).where(
+        Conversation.id==turn_id, Conversation.org_id==user.org_id, Conversation.user_id==user.id))
+    if not removed.rowcount:
+        raise HTTPException(404, 'Assistant turn not found.')
+    audit(db,user,'conversation_turn_deleted',turn_id)
+    db.commit()
 
 @app.get(PREFIX+'/evidence/{eid}')
 def get_evidence(eid:str,user:U,db:D):
@@ -174,12 +195,34 @@ def knowledge(user:U,db:D):
 
 @app.get(PREFIX+'/knowledge/search')
 def search_knowledge(user:U,db:D,q:str=Query(min_length=3,max_length=500)):
-    from .rag import embedding_name
-    return {'results':retrieve(db,user,q),'embedding_model':embedding_name(),'storage_path':engine.dialect.name,'mode':'authorized hybrid retrieval'}
+    found = retrieve_guidance(db, user, q)
+    return {'results':found.citations,'embedding_model':found.embedding_model,
+            'storage_path':engine.dialect.name,'mode':found.details.method,
+            'retrieval':found.details.model_dump()}
 
 @app.get(PREFIX+'/knowledge/{doc_id}')
-def read_document(doc_id:str,user:U,db:D):
-    d=accessible_document(db,user,doc_id);audit(db,user,'document_read',d.id);db.commit();return serialize(d)
+def read_document(doc_id:str,user:U,db:D,approved_only:bool=False):
+    d=accessible_document(db,user,doc_id)
+    if approved_only and not any(doc.id == d.id for doc in eligible_documents(db, user)):
+        raise HTTPException(404, 'Approved document not found.')
+    audit(db,user,'document_read',d.id);db.commit();return serialize(d)
+
+
+def refresh_guidance_metadata(payload, citations):
+    payload['citations'] = citations
+    visible = {citation['chunk_id'] for citation in citations}
+    if payload.get('learning_support'):
+        payload['learning_support']['supporting_documents'] = [
+            source for source in payload['learning_support'].get('supporting_documents', ())
+            if source['chunk_id'] in visible]
+    retrieval = payload.get('retrieval')
+    if not retrieval or retrieval.get('status') == 'not_requested':
+        return
+    retrieval['status'] = source_status(citations)
+    if payload.get('intent') == 'guidance':
+        for field in ('answer', 'local_answer'):
+            if payload.get(field):
+                payload[field]['summary'] = guidance_summary(retrieval['status'])
 
 
 def save_document(db,user,req):
@@ -233,14 +276,36 @@ def delete_document(doc_id:str,user:U,db:D):
         raise HTTPException(409,'Delete descendant draft/version records first; a parent cannot leave an orphaned version history.')
     # Redact cached citation excerpts so deletion applies to stored conversations as well.
     for c in db.scalars(select(Conversation).where(Conversation.org_id==user.org_id)):
-        payload=dict(c.response);payload['citations']=[x for x in payload.get('citations',[]) if x.get('source_id')!=doc_id];c.response=payload
+        payload = json.loads(json.dumps(c.response))
+        recorded = payload.get('citations', [])
+        remaining = [source for source in recorded if source.get('source_id') != doc_id]
+        if remaining == recorded:
+            continue
+        if (payload.get('live_status') or {}).get('state') == 'success':
+            payload['answer'] = payload.get('local_answer') or {
+                'summary': 'The saved explanation used guidance that was removed.',
+                'observations': [], 'possible_explanations': [], 'uncertainties': [], 'recommended_next_steps': [],
+            }
+            payload['live_status'] = {'state': 'off', 'no_action_executed': True}
+            payload['provider'] = None
+            payload['mode'] = 'Local answer retained after guidance removal'
+        refresh_guidance_metadata(payload, remaining)
+        c.response = payload
     db.execute(delete(Chunk).where(Chunk.org_id==user.org_id,Chunk.document_id==doc_id));db.delete(d)
     audit(db,user,'document_deleted',doc_id);db.commit();return {'status':'deleted'}
 
 @app.get(PREFIX+'/interventions')
 def interventions(user:U,db:D):
     ids=scope(db,user)
-    return [serialize(i) for i in db.scalars(select(Intervention).where(Intervention.org_id==user.org_id,Intervention.team_id.in_(ids)).order_by(Intervention.created_at.desc()))]
+    rows=db.execute(select(Intervention,disposable_draft()).where(Intervention.org_id==user.org_id,
+        Intervention.team_id.in_(ids)).order_by(Intervention.created_at.desc(),Intervention.id.desc()))
+    return [{**serialize(intervention),'can_delete':eligible and can_manage_draft(user,intervention)} for intervention,eligible in rows]
+
+@app.get(PREFIX+'/insights')
+def insights(user:U,db:D):return list_insights(db,user)
+
+@app.post(PREFIX+'/insights')
+def verify_insight(req:InsightIn,user:U,db:D):return save_insight(db,user,req)
 
 @app.post(PREFIX+'/interventions')
 def propose(req:ProposalIn,user:U,db:D):return serialize(create_proposal(db,user,req))
@@ -248,9 +313,24 @@ def propose(req:ProposalIn,user:U,db:D):return serialize(create_proposal(db,user
 @app.get(PREFIX+'/interventions/{iid}')
 def intervention_detail(iid:str,user:U,db:D):
     iv=entity(db,Intervention,iid,user)
-    return {'intervention':serialize(iv),'tasks':[serialize(x) for x in db.scalars(select(Task).where(Task.org_id==user.org_id,Task.intervention_id==iid))],
-        'decisions':[serialize(x) for x in db.scalars(select(Decision).where(Decision.org_id==user.org_id,Decision.intervention_id==iid).order_by(Decision.created_at))],
-        'progress':[serialize(x) for x in db.scalars(select(Progress).where(Progress.org_id==user.org_id,Progress.intervention_id==iid).order_by(Progress.created_at))]}
+    allowed=set(scope(db,user))
+    decisions=list(db.scalars(select(Decision).where(Decision.org_id==user.org_id,Decision.intervention_id==iid).order_by(Decision.created_at)))
+    progress=list(db.scalars(select(Progress).where(Progress.org_id==user.org_id,Progress.intervention_id==iid).order_by(Progress.created_at)))
+    results=list(db.scalars(select(Evaluation).where(Evaluation.org_id==user.org_id,Evaluation.intervention_id==iid)
+        .order_by(Evaluation.created_at.desc(),Evaluation.id.desc())))
+    latest=results[0] if results and evaluation_teams(results[0],iv).issubset(allowed) else None
+    results=[e for e in results if evaluation_teams(e,iv).issubset(allowed)]
+    actor_ids={iv.proposer_id, *(x.actor_id for x in [*decisions,*progress,*results])}
+    names={u.id:u.name for u in db.scalars(select(User).where(User.org_id==user.org_id,User.id.in_(actor_ids)))}
+    def with_actor(row):return {**serialize(row),'actor_name':names.get(row.actor_id)}
+    insight=db.get(VerifiedInsight,iv.insight_id) if iv.insight_id else None
+    visible_insight=(insight_view(insight,{d.id:d for d in eligible_documents(db,user)})
+        if insight and insight.org_id==user.org_id and user.role in ANALYSTS|REVIEWERS and set(insight.team_ids).issubset(allowed) else None)
+    return {'intervention':serialize(iv),'proposer_name':names.get(iv.proposer_id),'insight':visible_insight,
+        'tasks':[serialize(x) for x in db.scalars(select(Task).where(Task.org_id==user.org_id,Task.intervention_id==iid))],
+        'decisions':[with_actor(x) for x in decisions],'progress':[with_actor(x) for x in progress],
+        'evaluations':[{'id':x.id,'created_at':x.created_at,'status':x.result.get('status'),'actor_name':names.get(x.actor_id)} for x in results],
+        'latest_evaluation':with_actor(latest) if latest else None}
 
 @app.put(PREFIX+'/interventions/{iid}')
 def edit_proposal(iid:str,req:ProposalIn,user:U,db:D,version:int):
@@ -258,11 +338,14 @@ def edit_proposal(iid:str,req:ProposalIn,user:U,db:D,version:int):
     if iv.status not in ['draft','revision_requested'] or iv.version!=version:raise HTTPException(409,'Only the current draft or revision may be edited.')
     if user.id!=iv.proposer_id and user.role not in ADMINS:raise HTTPException(403,'Only the proposer or administrator may edit this draft.')
     if req.team_id!=iv.team_id:raise HTTPException(422,'Create a new proposal to change the target team.')
-    scope(db,user,[iv.team_id]+req.evaluation_plan.comparison_team_ids);valid_evidence(db,user,iv.team_id,req.evidence_ids)
-    values=req.model_dump(mode='json');values.update(version=version+1,updated_at=now())
+    values=proposal_values(db,user,req);values.update(version=version+1,updated_at=now())
     result=db.execute(update(Intervention).where(Intervention.id==iid,Intervention.org_id==user.org_id,Intervention.version==version).values(**values))
     if result.rowcount!=1:db.rollback();raise HTTPException(409,'Concurrent proposal change; refresh before editing.')
     audit(db,user,'proposal_edited',iid,{'version':version+1});db.commit();db.refresh(iv);return serialize(iv)
+
+@app.delete(PREFIX+'/interventions/{iid}',status_code=204)
+def remove_intervention_draft(iid:str,user:U,db:D,version:int=Query(ge=1)):
+    delete_draft(db,user,entity(db,Intervention,iid,user),version)
 
 @app.post(PREFIX+'/interventions/{iid}/transition')
 def transition_intervention(iid:str,req:TransitionIn,user:U,db:D):return serialize(transition(db,user,entity(db,Intervention,iid,user),req))
@@ -272,21 +355,34 @@ def add_task(iid:str,req:TaskIn,user:U,db:D):
     require_role(user,EDITORS);iv=entity(db,Intervention,iid,user)
     if iv.status not in ['draft','revision_requested','approved','active']:raise HTTPException(409,'Tasks cannot change in this state.')
     if user.id!=iv.proposer_id and user.role not in ADMINS|{'hr_partner'}:raise HTTPException(403,'Only the proposer or authorized coordinator can add tasks.')
-    t=Task(org_id=user.org_id,intervention_id=iid,**req.model_dump(mode='json'));db.add(t);db.flush();audit(db,user,'task_created',t.id);db.commit();return serialize(t)
+    t=Task(org_id=user.org_id,intervention_id=iid,**req.model_dump(mode='json'));db.add(t)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        if db.get(Intervention,iid) is None:
+            raise HTTPException(409,'The draft was deleted before the task could be saved.')
+        raise
+    audit(db,user,'task_created',t.id);db.commit();return serialize(t)
 
 @app.patch(PREFIX+'/tasks/{tid}')
 def complete_task(tid:str,req:TaskUpdate,user:U,db:D):
     require_role(user,EDITORS);t=entity(db,Task,tid,user);iv=entity(db,Intervention,t.intervention_id,user)
-    if iv.status not in ['approved','active']:raise HTTPException(409,'Record task execution only after approval.')
+    if iv.status!='active':raise HTTPException(409,'Record task execution after the approved intervention has launched.')
     if user.id!=iv.proposer_id and user.role not in ADMINS|{'hr_partner'}:raise HTTPException(403,'Only the proposer or authorized coordinator can confirm execution.')
     t.done=req.done;t.completion_note=req.completion_note;audit(db,user,'task_execution_confirmed',tid,{'done':req.done});db.commit();return serialize(t)
 
 @app.post(PREFIX+'/interventions/{iid}/progress')
 def add_progress(iid:str,req:ProgressIn,user:U,db:D):
     require_role(user,EDITORS);iv=entity(db,Intervention,iid,user)
-    if iv.status!='active':raise HTTPException(409,'Progress may be recorded only for active interventions.')
+    if iv.status!='active' and not (iv.status=='completed' and req.event_type=='concurrent_event'):
+        raise HTTPException(409,'Record check-ins while active and concurrent events before evaluation.')
     if user.id!=iv.proposer_id and user.role not in ADMINS|{'hr_partner'}:raise HTTPException(403,'Only the proposer or coordinator may record progress.')
-    p=Progress(org_id=user.org_id,intervention_id=iid,actor_id=user.id,**req.model_dump());db.add(p);iv.fidelity=req.fidelity;audit(db,user,'intervention_progress',iid);db.commit();return serialize(p)
+    if req.event_date and not db.get(Organization,user.org_id).synthetic and req.event_date > date.today():
+        raise HTTPException(422,'An observed event date cannot be in the future.')
+    p=Progress(org_id=user.org_id,intervention_id=iid,actor_id=user.id,**req.model_dump(mode='json'));db.add(p)
+    if req.event_type=='check_in':iv.fidelity=req.fidelity
+    audit(db,user,'intervention_progress',iid,{'event_type':req.event_type});db.commit();return serialize(p)
 
 @app.post(PREFIX+'/interventions/{iid}/evaluate')
 def run_evaluation(iid:str,user:U,db:D):return serialize(evaluate(db,user,entity(db,Intervention,iid,user)))
@@ -294,7 +390,8 @@ def run_evaluation(iid:str,user:U,db:D):return serialize(evaluate(db,user,entity
 @app.get(PREFIX+'/evaluations')
 def evaluations(user:U,db:D):
     allowed=set(scope(db,user));rows=db.execute(select(Evaluation,Intervention).join(Intervention,Evaluation.intervention_id==Intervention.id).where(Evaluation.org_id==user.org_id,Intervention.team_id.in_(allowed))).all()
-    return [dict(**serialize(e),title=i.title,team_id=i.team_id) for e,i in rows if set(i.evaluation_plan.get('comparison_team_ids',[])).issubset(allowed)]
+    return [dict(**serialize(e),title=i.title,team_id=i.team_id,intervention_start=i.start_date,intervention_end=i.end_date)
+            for e,i in rows if evaluation_teams(e,i).issubset(allowed)]
 
 @app.get(PREFIX+'/evaluations/{eid}')
 def get_evaluation(eid:str,user:U,db:D):return serialize(authorized_evaluation(db,user,eid))
@@ -302,7 +399,7 @@ def get_evaluation(eid:str,user:U,db:D):return serialize(authorized_evaluation(d
 @app.get(PREFIX+'/lessons')
 def lessons(user:U,db:D):
     allowed=set(scope(db,user));rows=db.execute(select(Lesson,Evaluation,Intervention).join(Evaluation,Lesson.evaluation_id==Evaluation.id).join(Intervention,Evaluation.intervention_id==Intervention.id).where(Lesson.org_id==user.org_id,Intervention.team_id.in_(allowed))).all()
-    return [serialize(l) for l,e,i in rows if set(i.evaluation_plan.get('comparison_team_ids',[])).issubset(allowed) and (l.state=='approved' or l.author_id==user.id or user.role in REVIEWERS)]
+    return [serialize(l) for l,e,i in rows if evaluation_teams(e,i).issubset(allowed) and (l.state=='approved' or l.author_id==user.id or user.role in REVIEWERS)]
 
 @app.post(PREFIX+'/lessons')
 def propose_lesson(req:LessonIn,user:U,db:D):
@@ -465,7 +562,7 @@ def operations(user:U,db:D):
     require_role(user,ADMINS)
     budget=db.get(ProviderBudget,date.today().isoformat())
     return {'database':engine.dialect.name,'vector_storage':'native pgvector' if engine.dialect.name=='postgresql' else 'SQLite JSON vectors (local compatibility mode)',
-      'embedding_mode':__import__('app.rag',fromlist=['embedding_name']).embedding_name(),'external_model_enabled':provider.enabled(),
+      'embedding_mode':__import__('app.rag',fromlist=['embedding_name']).embedding_name(),'external_model_enabled':provider.enabled() and C.AI_PROVIDER_MODE in C.EXTERNAL_AI_MODES,
       'provider_budget':serialize(budget) if budget else None,'daily_request_cap':C.AI_DAILY_REQUESTS,'daily_estimated_usd_cap':C.AI_DAILY_USD,
       'background_mode':'Celery + Redis' if C.REDIS_URL else 'in-process local jobs','production_accepted':False,
       'jobs':[serialize(j) for j in db.scalars(select(Job).where(Job.org_id==user.org_id).order_by(Job.created_at.desc()).limit(50))]}
@@ -493,8 +590,10 @@ def job_report(jid:str,user:U,db:D):
     if not path.exists():raise HTTPException(404,'Report artifact unavailable.')
     return FileResponse(path,media_type='application/json',filename='actionloop-reviewed-scope-report.json')
 
+from .onboarding import router as onboarding_router
 from .platform_api import router as platform_router
 app.include_router(platform_router)
+app.include_router(onboarding_router)
 
 # Native and Docker modes serve the EXACT same compiled React application.
 WEB=C.ROOT/'apps'/'web'/'dist'

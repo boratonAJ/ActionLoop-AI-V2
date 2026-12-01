@@ -17,13 +17,17 @@ def main() -> int:
             from app.live_diagnostics import VERSION
         except ImportError:
             VERSION='not-installed'
-        model=C.OPENAI_MODEL
-        safe_model=model if isinstance(model,str) and re.fullmatch(r'[A-Za-z0-9._:-]{1,150}',model) and not model.startswith('sk-') else '[unset-or-redacted]'
+        model=C.model_id()
+        key=C.model_key()
+        safe_model=model if isinstance(model,str) and re.fullmatch(r'[A-Za-z0-9._:-]{1,150}',model) and not model.startswith('sk-') and (not key or key not in model) else '[unset-or-redacted]'
         print(json.dumps({
             'diagnostics_version':VERSION,
             'live_mode_configured':bool(enabled()),
             'live_opt_in':C.LIVE_AI,
-            'api_key_present':bool(C.OPENAI_KEY),
+            'provider_mode':C.AI_PROVIDER_MODE if C.AI_PROVIDER_MODE in (*C.EXTERNAL_AI_MODES,'mock') else 'invalid',
+            'synthetic_egress_approved':C.AI_APPROVED,
+            'connect_retries':C.AI_CONNECT_RETRIES,
+            'api_key_present':bool(key),
             'model':safe_model,
             'input_price_configured':C.INPUT_USD_PER_M>0,
             'output_price_configured':C.OUTPUT_USD_PER_M>0,

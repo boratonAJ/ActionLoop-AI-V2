@@ -3,11 +3,12 @@
 The provider is replaced by an in-process fake transport: no external request
 or paid token usage occurs in these tests.
 """
-import importlib.util, json, sqlite3, types
+import importlib.util, json, sqlite3
 from pathlib import Path
 import pytest
 import httpx
 from fastapi import HTTPException
+from conftest import mock_openai
 from app import provider
 from app.db import engine
 
@@ -47,14 +48,14 @@ def _fake_provider(monkeypatch, response):
         monkeypatch.setattr(provider.C,key,value)
     recorded={}
     class FakeClient:
-        def __init__(self,**kw):assert kw['follow_redirects'] is False
+        def __init__(self,**kw):pass
         def __enter__(self):return self
         def __exit__(self,*args):pass
         def post(self,url,headers,json):
             recorded.update(url=url,body=json)
-            return httpx.Response(200,json={'output':[{'content':[{'type':'output_text','text':__import__('json').dumps(response)}]}],
+            return httpx.Response(200,json={'status':'completed','output':[{'type':'message','role':'assistant','content':[{'type':'output_text','text':__import__('json').dumps(response)}]}],
                 'usage':{'input_tokens':30,'output_tokens':12}},request=httpx.Request('POST',url))
-    monkeypatch.setattr(provider,'httpx',types.SimpleNamespace(Client=FakeClient,HTTPError=httpx.HTTPError))
+    mock_openai(monkeypatch, FakeClient(follow_redirects=False).post)
     return recorded
 
 def test_opt_in_provider_contract_is_minimized_and_grounded(database,monkeypatch):
@@ -71,3 +72,29 @@ def test_invalid_external_model_output_fails_closed(database,monkeypatch,bad):
     _fake_provider(monkeypatch,bad)
     with pytest.raises(HTTPException) as exc:provider.select_evidence('attention',[{'id':'C1','engagement':65}])
     assert exc.value.status_code==502
+
+
+def test_gateway_rejects_body_above_limit_before_parsing(database, monkeypatch):
+    _fake_provider(monkeypatch, {'selected_ids': ['C1'], 'caution': 'synthetic_only'})
+    monkeypatch.setattr(provider, 'MAX_RESPONSE_BYTES', 16)
+    with pytest.raises(HTTPException) as error:
+        provider.select_evidence('attention', [{'id': 'C1'}])
+    assert error.value.status_code == 502
+
+
+def test_tenant_and_global_budgets_advance_together(database, monkeypatch, db):
+    from app.models import ProviderBudget, TenantProviderBudget
+
+    _fake_provider(monkeypatch, {'selected_ids': ['C1'], 'caution': 'synthetic_only'})
+    reservation = provider.reserve(100, 500, 'org_demo')
+    global_requests = db.get(ProviderBudget, reservation.day).requests
+    tenant = db.get(TenantProviderBudget, reservation.tenant_id)
+    tenant.requests = global_requests + 1
+    db.commit()
+    with pytest.raises(HTTPException) as error:
+        with monkeypatch.context() as limits:
+            limits.setattr(provider.C, 'AI_DAILY_REQUESTS', global_requests + 1)
+            provider.reserve(100, 500, 'org_demo')
+    assert error.value.status_code == 429
+    db.expire_all()
+    assert db.get(ProviderBudget, reservation.day).requests == global_requests

@@ -18,6 +18,35 @@ def zip_check(data):
             if len(z.infolist())>1000 or sum(x.file_size for x in z.infolist())>32_000_000: raise HTTPException(413,'Expanded document exceeds the safe processing limit.')
     except zipfile.BadZipFile: raise HTTPException(422,'Invalid document archive.')
 
+def spreadsheet_records(data, max_columns):
+    """Read one bounded worksheet without evaluating formulas."""
+    from openpyxl import load_workbook
+
+    zip_check(data)
+    try:
+        workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=False, keep_links=False)
+        try:
+            if len(workbook.worksheets) != 1:
+                raise HTTPException(422, 'Upload exactly one worksheet.')
+            sheet = workbook.worksheets[0]
+            if (sheet.max_row or 0) > 20001 or (sheet.max_column or 0) > max_columns:
+                raise HTTPException(413, 'Worksheet exceeds the row or column limit.')
+            records = []
+            for row in sheet.iter_rows():
+                if len(records) >= 20001 or len(row) > max_columns:
+                    raise HTTPException(413, 'Worksheet exceeds the row or column limit.')
+                if any(cell.data_type == 'f' or isinstance(cell.value, str) and cell.value.startswith('=') for cell in row):
+                    raise HTTPException(422, 'Replace spreadsheet formulas with their values before uploading.')
+                records.append(tuple(cell.value for cell in row))
+            return records
+        finally:
+            workbook.close()
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(422, 'Could not read this Excel workbook.') from None
+
+
 def parse_table(filename,data):
     if len(data)>5_000_000: raise HTTPException(413,'Aggregate uploads are limited to 5 MB.')
     ext=Path(filename).suffix.lower()
@@ -26,19 +55,9 @@ def parse_table(filename,data):
             text=data.decode('utf-8-sig');reader=csv.DictReader(io.StringIO(text));rows=list(reader);headers=reader.fieldnames or []
         except (UnicodeDecodeError,csv.Error): raise HTTPException(422,'Upload a valid UTF-8 CSV file.')
     elif ext=='.xlsx':
-        zip_check(data)
-        from openpyxl import load_workbook
-        try:
-            wb=load_workbook(io.BytesIO(data),read_only=True,data_only=False)
-            if len(wb.worksheets)!=1: raise HTTPException(422,'Upload exactly one worksheet. Additional sheets must be staged separately; none are silently skipped.')
-            ws=wb.worksheets[0]
-            if ws.max_row>20001 or ws.max_column>60: raise HTTPException(413,'Worksheet exceeds the row or column limit.')
-            it=ws.iter_rows(values_only=True);headers=[str(x) if x is not None else '' for x in next(it)]
-            rows=[dict(zip(headers,r)) for r in it]
-            if any(isinstance(v,str) and v.startswith('=') for r in rows for v in r.values()): raise HTTPException(422,'Formula cells are not accepted. Supply aggregate values, not formulas.')
-            wb.close()
-        except HTTPException: raise
-        except Exception: raise HTTPException(422,'Workbook could not be parsed.')
+        records = spreadsheet_records(data, 60)
+        headers = [str(value) if value is not None else '' for value in records[0]] if records else []
+        rows = [dict(zip(headers, row)) for row in records[1:]]
     else: raise HTTPException(415,'Use CSV or XLSX for aggregate data.')
     if len(rows)>20000: raise HTTPException(413,'Maximum 20,000 rows per staged batch.')
     if len(headers)!=len(set(headers)): raise HTTPException(422,'Duplicate column names are not allowed.')

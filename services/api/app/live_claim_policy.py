@@ -7,7 +7,7 @@ never exempts the rest of a passage. No provider text is logged.
 from __future__ import annotations
 import re
 
-VERSION = "live-claims-2"
+VERSION = "live-claims-4"
 FACT_TOKEN = re.compile(r"\{\{(F\d+)\}\}")
 PASSAGE_FIELDS = frozenset({"summary", "observations", "possible_explanations",
                            "uncertainties", "recommended_next_steps"})
@@ -15,7 +15,8 @@ PASSAGE_FIELDS = frozenset({"summary", "observations", "possible_explanations",
 # matching policy rule without disclosing a model-generated phrase or sentence.
 BLOCKED = re.compile(
     r"\b(?:(?P<guarantee_word>guaranteed)|(?P<proof_word>proven)|"
-    r"(?P<savings_label>verified\s+savings)|(?P<cause_verb>caused|causes)|"
+    r"(?P<savings_label>verified\s+savings)|(?P<cause_verb>caused|causes|led\s+to|resulted\s+in|"
+    r"drove|(?:is|was)\s+responsible\s+for|attributable\s+to)|"
     r"(?P<causal_proof_phrase>causal\s+proof))\b", re.I)
 RULES = frozenset(BLOCKED.groupindex)
 
@@ -62,9 +63,8 @@ class ClaimLanguageError(ValueError):
 def validate_claim_language(text: str, *, field: str, index: int | None = None) -> None:
     """Apply the existing lexical safeguard, with exact safe-limitation cases.
 
-Facts are resolved by the caller, which must still validate schema, references,
-source authorization, numbers, links, markup, and malformed placeholders.
-Passing this check is NOT evidence of causal validity or general truthfulness.
+The caller validates the schema, approved framing and references before resolving facts.
+Causal conclusions require a defensible design.
 """
     match = BLOCKED.search(FACT_TOKEN.sub("", text))
     if not match:
@@ -72,15 +72,3 @@ Passing this check is NOT evidence of causal validity or general truthfulness.
     if not FACT_TOKEN.search(text) and _normalize(text) in _APPROVED:
         return
     raise ClaimLanguageError(field, index, match.lastgroup or "unknown")
-
-
-PROMPT_GUIDANCE = (
-    " Causal-language contract: describe observed patterns, not established causes. "
-    "For uncertainties, prefer a supplied fact whose category is uncertainties, inserted as a complete fact token. "
-    "Or use this exact standalone limitation: These observations do not establish a causal effect. "
-    "Do not write guaranteed, proven, verified savings, caused, causes, or causal proof in other model-authored prose, "
-    "including negated variations; use the supplied uncertainty facts or the exact limitation instead. "
-    "A negation, a hedge, or a disclaimer elsewhere does not authorize an unsupported affirmative claim. "
-    "Every passage still requires its relevant fact_ids and selected evidence sources. "
-    "Do not copy document conclusions as verified causal findings or treat synthetic scenarios as real company results."
-)

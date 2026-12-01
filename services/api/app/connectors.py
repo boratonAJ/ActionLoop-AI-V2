@@ -155,7 +155,8 @@ def publish(db,user,run):
         else:
             obj=Observation(org_id=user.org_id,**values,tenure_counts={},context={},source='pending',quality_status='source aggregate')
             db.add(obj);db.flush();inserted+=1
-        obj.context={**obj.context,'data_classification':run.report['data_classification'],'connector_id':connector.id,
+        obj.context={**{key: value for key, value in obj.context.items() if key not in ('onboarding_id', 'unavailable_fields')},
+            'data_classification':run.report['data_classification'],'connector_id':connector.id,
             'connector_run_id':run.id,'qualitative_themes_invalidated':True}
         obj.quality_status=('synthetic source aggregate' if run.report['data_classification']=='synthetic' else 'imported real aggregate')
         obj.source='connector:'+run.id+':'+run.payload_hash

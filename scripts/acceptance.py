@@ -53,7 +53,7 @@ def main():
         s=status()
         if s['embedding'].get('provider')!='sentence-transformers':raise Blocked('Install and configure the actual sentence-transformer artifact first.')
         r=get('/knowledge/search?q=workload%20and%20manager%20support')
-        assert r['results'],'No approved searchable knowledge found.'
+        assert r['results'] and r['retrieval']['method']=='hybrid','No approved passage retrieved with semantic scoring.'
         assert r['embedding_model'].startswith('st:') or 'sentence' in r['embedding_model']
         return {'model':s['embedding'],'result_count':len(r['results']),'scope':'actual semantic execution smoke test, not relevance/recall certification'}
     def pgvector():

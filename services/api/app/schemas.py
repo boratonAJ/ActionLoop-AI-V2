@@ -22,14 +22,48 @@ class Context(Strict):
     intervention_id: str | None = None
     revision: int = Field(default=0, ge=0)
 
+class DashboardContext(Strict):
+    org_id: str = Field(min_length=1, max_length=100)
+    source_id: str = Field(min_length=1, max_length=100)
+    metric: str = Field(min_length=1, max_length=100)
+    filters: Context
+    lag: int | None = Field(default=None, ge=0, le=4)
+    method: Literal['correlation','fixed_effects'] | None = None
+
+class OnboardingContext(Strict):
+    dataset_id: str | None = Field(default=None, min_length=1, max_length=100)
+    version: int | None = Field(default=None, ge=1)
+
+    @model_validator(mode='after')
+    def validate_selection(self):
+        if (self.dataset_id is None) != (self.version is None):
+            raise ValueError('Identify both the open dataset and its version.')
+        return self
+
+
 class AskIn(Strict):
-    question: str = Field(min_length=3,max_length=1200)
+    question: str = Field(min_length=1,max_length=1200)
     context: Context
     live: bool = False
+    conversation_id: str | None = Field(default=None, min_length=1, max_length=100)
+    reply_to: str | None = Field(default=None, min_length=1, max_length=100)
+    choice_id: str | None = Field(default=None, min_length=1, max_length=220)
+    dashboard_context: DashboardContext | None = None
+    onboarding_context: OnboardingContext | None = None
+
+    @model_validator(mode='after')
+    def validate_turn(self):
+        if (self.reply_to and not self.conversation_id) or (self.choice_id and not self.reply_to):
+            raise ValueError('A clarification choice must identify its conversation and prior turn.')
+        if self.choice_id and self.dashboard_context:
+            raise ValueError('A dashboard question starts from the dashboard filters, not a previous clarification.')
+        if self.dashboard_context and self.onboarding_context:
+            raise ValueError('Choose either dashboard or dataset onboarding context.')
+        return self
 
 class ChartSpec(Strict):
     type: Literal['line','bar','scatter','heatmap','histogram','table']
-    metric: Literal['engagement','dimensions','absence_rate','turnover_rate','productivity','quality','themes','attention','association','quadrant','learning','evaluation']
+    metric: Literal['engagement','participation','dimensions','absence_rate','turnover_rate','productivity','quality','customer_satisfaction','safety_incidents','themes','attention','association','quadrant','learning','evaluation']
 
 class VizPlan(Strict):
     filters: Context
@@ -44,13 +78,49 @@ class Answer(Strict):
     uncertainties: list[str]
     recommended_next_steps: list[str]
 
+AgentIntent = Literal['attention','association','quadrant','feedback','recommendation','evaluation','learning','trend','comparison','drivers','dashboard','guidance','onboarding','abstain']
+
+class ClarificationChoice(Strict):
+    id: str
+    label: str
+
+class Clarification(Strict):
+    type: Literal['question_correction','scope','period','association_outcome','metric','comparison','intervention']
+    prompt: str
+    interpreted_question: str
+    choices: list[ClarificationChoice]
+
+class AnalyticalEvidence(Strict):
+    scope: str
+    period: str
+    metric: str
+    definition: str
+    sample: str
+    method: str
+    baseline: str
+    limitations: list[str]
+    source_type: str
+
+class RetrievalDetails(Strict):
+    method: Literal['lexical','hybrid','lexical_fallback','not_run']
+    status: Literal['matched','no_match','conflict','not_requested']
+    fallback_reason: Literal['embedding_unavailable','index_mismatch'] | None = None
+
 class AgentResponse(Strict):
-    intent: Literal['attention','association','quadrant','feedback','recommendation','evaluation','learning','abstain']
+    intent: AgentIntent
     context: Context
+    conversation_id: str | None = None
+    turn_id: str | None = None
+    created_at: str | None = None
     interpreted_question: str | None = None
     scope_label: str = 'Organization'
     correction: dict | None = None
-    clarification: dict | None = None
+    clarification: Clarification | None = None
+    dashboard_context: DashboardContext | None = None
+    analytical_evidence: AnalyticalEvidence | None = None
+    retrieval: RetrievalDetails | None = None
+    data_classification: Literal['synthetic','organizational'] | None = None
+    follow_up_questions: list[str] = Field(default_factory=list)
     answer: Answer
     local_answer: Answer | None = None
     live_status: dict | None = None
@@ -59,6 +129,7 @@ class AgentResponse(Strict):
     evidence_ids: list[str]
     citations: list[dict]
     proposal: dict | None = None
+    action_basis: dict | None = None
     requires_human_approval: bool = True
     mode: str
     specialist_trace: list[dict]
@@ -84,6 +155,8 @@ class EvaluationPlan(Strict):
     assumptions: str = Field(min_length=12,max_length=2000)
     @model_validator(mode='after')
     def disjoint(self):
+        if len(set(self.baseline_periods)) != len(self.baseline_periods) or len(set(self.followup_periods)) != len(self.followup_periods):
+            raise ValueError('Each planned quarter must be unique.')
         if set(self.baseline_periods) & set(self.followup_periods): raise ValueError('Baseline and follow-up periods must not overlap.')
         if max(self.baseline_periods) >= min(self.followup_periods): raise ValueError('Follow-up must occur after the complete baseline.')
         return self
@@ -96,6 +169,9 @@ class ProposalIn(Strict):
     owner: str = Field(min_length=2,max_length=100)
     start_date: date
     end_date: date
+    review_date: date | None = None
+    safeguards: str | None = Field(default=None, min_length=12, max_length=2000)
+    insight_id: str | None = Field(default=None, max_length=100)
     costs: Costs
     evidence_ids: list[str] = Field(min_length=1,max_length=30)
     evaluation_plan: EvaluationPlan
@@ -103,7 +179,14 @@ class ProposalIn(Strict):
     @model_validator(mode='after')
     def dates(self):
         if self.end_date < self.start_date: raise ValueError('End date cannot precede start date.')
+        if self.review_date and self.review_date < self.end_date: raise ValueError('Review date cannot precede the intervention end date.')
         return self
+
+class InsightIn(Strict):
+    turn_id: str = Field(min_length=1, max_length=100)
+    verification_note: str = Field(min_length=12, max_length=2000)
+
+Disposition = Literal['continue','adapt','stop','inconclusive']
 
 class TransitionIn(Strict):
     status: Literal['submitted','under_review','approved','rejected','revision_requested','draft','active','completed','closed']
@@ -111,6 +194,16 @@ class TransitionIn(Strict):
     reason: str = Field(min_length=10,max_length=2000)
     fidelity: float | None = Field(default=None, ge=0, le=100)
     completion_evidence: str | None = Field(default=None,max_length=3000)
+    disposition: Disposition | None = None
+    evaluation_id: str | None = Field(default=None, max_length=100)
+
+    @model_validator(mode='after')
+    def close_with_evaluation(self):
+        if self.status == 'closed' and (not self.disposition or not self.evaluation_id):
+            raise ValueError('Closing an intervention requires one disposition and its evaluation.')
+        if self.status != 'closed' and (self.disposition or self.evaluation_id):
+            raise ValueError('Record the disposition with the final review.')
+        return self
 
 class TaskIn(Strict):
     title: str = Field(min_length=4,max_length=160)
@@ -124,6 +217,14 @@ class TaskUpdate(Strict):
 class ProgressIn(Strict):
     note: str = Field(min_length=10,max_length=2000)
     fidelity: float = Field(ge=0,le=100)
+    event_type: Literal['check_in','concurrent_event'] = 'check_in'
+    event_date: date | None = None
+
+    @model_validator(mode='after')
+    def event_needs_date(self):
+        if self.event_type == 'concurrent_event' and not self.event_date:
+            raise ValueError('A concurrent event needs the date it occurred.')
+        return self
 
 class ReviewIn(Strict):
     approve: bool

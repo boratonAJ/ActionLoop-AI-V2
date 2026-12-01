@@ -30,7 +30,7 @@ def status(user:U,db:D):
     return {'release':'2.0.0-rc1','environment':C.ENVIRONMENT,'data_mode':C.DATA_MODE,
         'organization_synthetic':db.get(Organization,user.org_id).synthetic,
         'database':engine.dialect.name,'secure_cookie':C.COOKIE_SECURE,
-        'live_model_configured':enabled(),'live_model':C.OPENAI_MODEL or None,'embedding':meta,'embedding_error':error,
+        'live_model_configured':enabled(),'live_model':C.model_id() if enabled() and C.AI_PROVIDER_MODE in C.EXTERNAL_AI_MODES else None,'embedding':meta,'embedding_error':error,
         'job_backend':'celery' if C.REDIS_URL else 'native',
         'observations':db.scalar(select(func.count()).select_from(Observation).where(Observation.org_id==user.org_id)),
         'provider_budget':serialize(budget) if budget else None,

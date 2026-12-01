@@ -155,6 +155,16 @@ class Chunk(TenantRow, Base):
     embedding: Mapped[list] = mapped_column(JSON)
     embedding_model: Mapped[str] = mapped_column(String(80), default='hash-384-v1 (lexical)')
 
+class VerifiedInsight(TenantRow, Base):
+    __tablename__ = 'verified_insights'
+    __table_args__ = (UniqueConstraint('org_id', 'author_id', 'turn_id'),)
+    author_id: Mapped[str] = mapped_column(ForeignKey('users.id'))
+    turn_id: Mapped[str] = mapped_column(String(100))
+    team_ids: Mapped[list] = mapped_column(JSON)
+    evidence_ids: Mapped[list] = mapped_column(JSON)
+    finding: Mapped[dict] = mapped_column(JSON)
+    verification_note: Mapped[str] = mapped_column(Text)
+
 class Intervention(TenantRow, Base):
     __tablename__ = 'interventions'
     team_id: Mapped[str] = mapped_column(ForeignKey('teams.id'), index=True)
@@ -167,6 +177,9 @@ class Intervention(TenantRow, Base):
     version: Mapped[int] = mapped_column(Integer, default=1)
     start_date: Mapped[str] = mapped_column(String(10))
     end_date: Mapped[str] = mapped_column(String(10))
+    review_date: Mapped[str | None] = mapped_column(String(10))
+    safeguards: Mapped[str | None] = mapped_column(Text)
+    insight_id: Mapped[str | None] = mapped_column(String(100))
     costs: Mapped[dict] = mapped_column(JSON)
     evidence_ids: Mapped[list] = mapped_column(JSON)
     evaluation_plan: Mapped[dict] = mapped_column(JSON)
@@ -183,6 +196,8 @@ class Decision(TenantRow, Base):
     to_status: Mapped[str] = mapped_column(String(40))
     reason: Mapped[str] = mapped_column(Text)
     proposal_version: Mapped[int] = mapped_column(Integer)
+    disposition: Mapped[str | None] = mapped_column(String(24))
+    evaluation_id: Mapped[str | None] = mapped_column(String(100))
 
 class Task(TenantRow, Base):
     __tablename__ = 'tasks'
@@ -199,6 +214,8 @@ class Progress(TenantRow, Base):
     actor_id: Mapped[str] = mapped_column(String(100))
     note: Mapped[str] = mapped_column(Text)
     fidelity: Mapped[float] = mapped_column(Float)
+    event_type: Mapped[str | None] = mapped_column(String(24))
+    event_date: Mapped[str | None] = mapped_column(String(10))
 
 class Evaluation(TenantRow, Base):
     __tablename__ = 'evaluations'
@@ -218,6 +235,21 @@ class Lesson(TenantRow, Base):
     reviewer_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     review_note: Mapped[str] = mapped_column(Text, default='')
     version: Mapped[int] = mapped_column(Integer, default=1)
+
+class DatasetOnboarding(TenantRow, Base):
+    __tablename__ = 'dataset_onboarding'
+    filename: Mapped[str] = mapped_column(String(200))
+    sha256: Mapped[str] = mapped_column(String(64))
+    actor_id: Mapped[str] = mapped_column(ForeignKey('users.id'))
+    status: Mapped[str] = mapped_column(String(24), default='uploaded')
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    source: Mapped[dict] = mapped_column(JSON)
+    mapping: Mapped[dict | None] = mapped_column(JSON)
+    report: Mapped[dict | None] = mapped_column(JSON)
+    aggregates: Mapped[list] = mapped_column(JSON, default=list)
+    approver_id: Mapped[str | None] = mapped_column(ForeignKey('users.id'))
+    review_note: Mapped[str | None] = mapped_column(Text)
+    imported_at: Mapped[str | None] = mapped_column(String(40))
 
 class Ingestion(TenantRow, Base):
     __tablename__ = 'ingestions'

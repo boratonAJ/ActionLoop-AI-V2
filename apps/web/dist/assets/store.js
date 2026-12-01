@@ -1,5 +1,6 @@
-const initial = { view: 'overview', context: { period: '2026-Q3', team_ids: [], department_id: null, unit_id: null, intervention_id: null, revision: 0 }, beforeAgent: null, result: null, proposal: null, selectedIntervention: null, evidence: null, questionRequest: null, toast: null, refreshTick: 0 };
+const initial = { view: 'overview', context: { period: '2026-Q3', team_ids: [], department_id: null, unit_id: null, intervention_id: null, revision: 0 }, beforeAgent: null, result: null, proposal: null, selectedIntervention: null, selectedEvaluation: null, evidence: null, onboardingContext: null, questionRequest: null, toast: null, refreshTick: 0 };
 let state = structuredClone(initial);
+let nextQuestionId = 0;
 const listeners = new Set();
 export const getState = () => state;
 export function setState(patch) { state = { ...state, ...patch }; listeners.forEach(f => f()); }
@@ -14,7 +15,7 @@ export function applyAgent(result) {
         setState({ toast: 'The answer is available, but your filters changed while it was running. No stale chart changes were applied.' });
         return false;
     }
-    if (result.clarification) {
+    if (result.dashboard_context || result.clarification || result.intent === 'guidance' || result.intent === 'onboarding' || result.intent === 'abstain') {
         setState({ result });
         return true;
     }
@@ -29,7 +30,11 @@ export function applyAgent(result) {
         setState({ view: 'impact' });
     return true;
 }
-export function askQuestion(text) { setState({ questionRequest: { id: Date.now(), text } }); }
+export function focusAssistant() { setState({ questionRequest: { id: ++nextQuestionId, focus: true } }); }
+export function askQuestion(text) { setState({ questionRequest: { id: ++nextQuestionId, text } }); }
+export function askDashboard(item) {
+    setState({ questionRequest: { id: ++nextQuestionId, dashboard: { ...item, filters: state.context } } });
+}
 export function refresh() { setState({ refreshTick: state.refreshTick + 1 }); }
 export function toast(message) { setState({ toast: message }); }
 export function clearStore() { state = structuredClone(initial); listeners.forEach(f => f()); }

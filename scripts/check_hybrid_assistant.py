@@ -16,9 +16,9 @@ def main():
         from app.schemas import AgentResponse
         from app.main import app
         versions={'hybrid':HYBRID_VERSION,'diagnostics':DIAGNOSTIC_VERSION,'claims':CLAIM_VERSION,'readings':READING_VERSION}
-        checks['compatible_versions']=versions=={'hybrid':'hybrid-assistant-1','diagnostics':'live-diagnostics-2','claims':'live-claims-2','readings':'analytics-reading-1'}
+        checks['compatible_versions']=versions=={'hybrid':'hybrid-assistant-1','diagnostics':'live-diagnostics-3','claims':'live-claims-4','readings':'analytics-reading-1'}
         checks['additive_answer_contract']={'local_answer','live_status','learning_support'}.issubset(AgentResponse.model_fields)
-        paths={r.path for r in app.routes}
+        paths=set(app.openapi()['paths'])
         checks['status_and_reading_routes']={'/api/v1/agent/live-status','/api/v1/agent/learning-guide'}.issubset(paths)
         checks['safe_error_fields_only']='PRIVATE-VALUE' not in json.dumps(safe_issue({'code':'EVIDENCE_CAUSAL_CLAIM_REJECTED','message':'PRIVATE-VALUE','operator_action':'PRIVATE-VALUE','question':'PRIVATE-VALUE'}))
         try:

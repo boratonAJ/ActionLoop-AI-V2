@@ -9,7 +9,7 @@ from app.main import app
 from app import config as C
 from app.models import *
 from app.schemas import *
-from app.analytics import frame,aggregate,association,dashboard,previous_period
+from app.analytics import frame,aggregate,association,dashboard,distribution,previous_period
 from app.evaluation import roi_scenarios
 from app.registry import DIMENSIONS,THEMES
 from app.ingestion import REQUIRED,DIM_COLS
@@ -81,7 +81,20 @@ def test_weighted_kpis_and_denominators(admin,db):
  assert k['absence_rate']['denominator_value']==pytest.approx(cur.scheduled_days.sum(),abs=.0001)
  assert k['completion_rate']['denominator_value']==sum(snap['portfolio'][x] for x in ['approved','active','completed','evaluated','closed'])
  assert len(snap['trend'])==16 and len(snap['distributions'])==8
+ for metric, bins in snap['distributions'].items():
+  assert sum(item['count'] for item in bins)==int(cur[metric].notna().sum())
  assert snap['projection'] is None and snap['financial_impact'] is None
+
+def test_team_value_ranges_have_exact_boundaries_and_keep_zero_counts():
+ assert distribution([57.6,60,62.4,65,65,70],bins=4)==[
+  {'low':55,'high':60,'count':1}, {'low':60,'high':65,'count':2}, {'low':65,'high':70,'count':3},
+ ]
+ assert distribution([0,0,2,3],discrete=True)==[
+  {'low':0,'high':0,'count':2}, {'low':1,'high':1,'count':0},
+  {'low':2,'high':2,'count':1}, {'low':3,'high':3,'count':1},
+ ]
+ assert distribution([57.6,57.6,float('nan')])==[{'low':57.6,'high':57.6,'count':2}]
+ assert distribution([None,float('nan')])==[]
 
 def test_suppression_excluded_before_rollups(admin,db):
  u=db.get(User,'usr_admin');allrows=frame(db,u,Context(period='2026-Q3'),include_suppressed=True);released=frame(db,u,Context(period='2026-Q3'))
@@ -101,7 +114,8 @@ def test_mixed_instruments_not_pooled(db):
 
 def test_all_seven_intents_and_citations(admin):
  for question,intent in QUESTIONS:
-  r=post(admin,'/agent/ask',{'question':question,'context':CTX});assert r['intent']==intent
+  context={**CTX,'intervention_id':'int_org_demo_006'} if intent=='evaluation' else CTX
+  r=post(admin,'/agent/ask',{'question':question,'context':context});assert r['intent']==intent
   assert r['context']['revision']==7 and r['requires_human_approval']
   AgentResponse.model_validate(r)
   for eid in r['evidence_ids']:assert admin.get(P+'/evidence/'+eid).status_code==200
@@ -175,7 +189,7 @@ def test_full_intervention_to_reviewed_learning_lifecycle(actors):
  assert a.post(P+'/lessons/'+lesson['id']+'/review',json={'approve':True,'note':'Attempt prohibited self-review.'}).status_code==403
  post(p,'/lessons/'+lesson['id']+'/review',{'approve':True,'note':'Independent synthetic review, not organizational acceptance.'})
  assert any(x['id']==lesson['id'] and x['state']=='approved' for x in get(a,'/lessons'))
- iv=get(a,'/interventions/'+iid)['intervention'];trans(p,'closed')
+ iv=get(a,'/interventions/'+iid)['intervention'];trans(p,'closed',disposition='adapt',evaluation_id=result['id'])
  assert iv['status']=='closed'
 
 def test_roi_units_costs_and_attribution():

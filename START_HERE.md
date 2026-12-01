@@ -18,7 +18,9 @@ python3.13 scripts/run_local.py
 
 The launcher creates `.venv`, installs pinned core dependencies, generates private secrets, applies migrations, initializes fictional data and launches both the application and its synthetic source service. First dependency installation requires internet access. Subsequent starts reuse installed dependencies and retain records.
 
-Open `http://localhost:8080`. Read `credentials.local.txt` for generated passwords. `admin@actionloop.local` can inspect all demo workflows; `approver@actionloop.local` provides the separate review handoff. Never post these files in a presentation or public repository. A shared demo account does not constitute an independent human reviewer in a real evaluation.
+Open `http://localhost:8080/sign-in`. Choose a workspace account or enter its email. Enter the matching password from this installation’s `credentials.local.txt`, or select **Use a sign-in file** and open that file. The browser fills the password for the selected email. Select **Enter workspace** to sign in.
+
+To test another role, open **Your account → Sign out**. Choose **Analyst** to stage a dataset and **Approver** to review it in a separate session. Choose **Administrator** to inspect the full demo. Keep the credential file private. Use separate people for independent review during a real evaluation.
 
 Stop with Ctrl+C. Port conflict: `python scripts/run_local.py --port 8185`. The source feed defaults to port 8090. Run only one native source service, or use `--no-simulator` with an independently configured service.
 
@@ -57,7 +59,7 @@ After local setup, run the appropriate interpreter:
 
 The wizard asks for a Responses-compatible model available to your API project, current token prices, a hidden server-side API key and explicit `ENABLE`. It saves private `.env` settings. Configure a spending allowance with `--daily-usd 25 --requests 1000`; these are editable operating settings, not a product paywall. Choose amounts appropriate to your own API account and load test. The platform's billing/rate rules still apply.
 
-Restart native mode. Select **Use live evidence-grounded AI explanations** in the assistant and ask **Which team needs attention this quarter, and why?** The backend now uses the model's validated explanation in the visible response. It does not give the model SQL access or silently execute interventions.
+Restart native mode with the settings saved by the wizard. In **Ask ActionLoop**, turn **Live AI** on and ask **What changed in engagement in 2026-Q3?** An accepted response shows **AI-assisted evidence presentation** alongside the locally calculated evidence.
 
 Use a synthetic installation for provider testing. The API key is never entered in a browser field. `store=false` is requested, but that setting does not independently grant contractual zero-data-retention treatment.
 
@@ -143,3 +145,13 @@ The original dashboard → Ask → cited evidence → intervention draft → sep
 ## 8. Read the acceptance report before a public launch
 
 See `docs/release-v2/VERIFICATION.md` and `docs/release-v2/DEPLOYMENT_AND_ACCEPTANCE.md`. External provider, actual semantic model, PostgreSQL, Docker, clean Windows/macOS and native browser/HTTPS tests must be recorded independently. This ZIP does not manufacture a production sign-off.
+
+## Optional model verification
+
+Use the Phase 7 runbook for an offline model preview or one controlled live request in WSL. [Optional live model runbook](docs/PHASE_7_LIVE_MODEL.md)
+
+## Evaluation and judge evidence
+
+The presenter guide follows a fictional case through the standard dashboard, assistant, and intervention screens. [Presenter guide](docs/PHASE_9_JUDGE_WALKTHROUGH.md)
+
+Review the Phase 8 results, documented scenarios, and reproduction commands for the offline assistant evaluation. [Evaluation and trust package](docs/PHASE_8_TRUST_EVALUATION.md)

@@ -1,70 +1,221 @@
-"""Optional billed external calls with minimized fictional evidence only.
-
-The external model selects *existing* statement IDs; it cannot introduce an
-unchecked numerical claim, chart instruction, SQL query or business action.
-"""
+"""One backend gateway for bounded Responses API requests."""
 from __future__ import annotations
-import json, time
+
+import hashlib
+import json
+import time
+from dataclasses import dataclass
 from datetime import datetime, timezone
+from typing import Literal
+
 import httpx
 from fastapi import HTTPException
+from pydantic import Field
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
+
 from . import config as C
 from .db import SessionLocal
-from .models import ProviderBudget
+from .models import Organization, ProviderBudget, TenantProviderBudget
+from .schemas import Strict
+
+ENDPOINT = 'https://api.openai.com/v1/responses'
+MAX_REQUEST_BYTES = 24_000
+MAX_RESPONSE_BYTES = 2_000_000
 
 
 def enabled():
-    return bool(C.LIVE_AI and C.OPENAI_KEY and C.OPENAI_MODEL and C.INPUT_USD_PER_M>0 and C.OUTPUT_USD_PER_M>0)
+    return C.LIVE_AI and (C.AI_PROVIDER_MODE == 'mock' and C.ENVIRONMENT in ('local', 'test')
+                          or C.AI_PROVIDER_MODE == 'openai' and C.openai_configured()
+                          or C.AI_PROVIDER_MODE == 'azure' and C.azure_configured())
 
-def reserve(input_bytes,output_cap):
-    if not enabled(): raise HTTPException(409,'Live AI is disabled or lacks explicit consent, model, key, pricing and budget configuration.')
-    if input_bytes>24000: raise HTTPException(413,'Minimized model payload exceeds the allowed size.')
-    # Deliberately conservative reservation, not a provider billing guarantee.
-    amount=((input_bytes+4000)*C.INPUT_USD_PER_M+output_cap*C.OUTPUT_USD_PER_M)/1e6
-    day=datetime.now(timezone.utc).date().isoformat()
-    with SessionLocal() as db:
-        if not db.get(ProviderBudget,day):
-            db.add(ProviderBudget(id=day,requests=0,reserved_usd=0,input_tokens=0,output_tokens=0))
-            try: db.commit()
-            except IntegrityError: db.rollback()
-        result=db.execute(update(ProviderBudget).where(ProviderBudget.id==day,ProviderBudget.requests<C.AI_DAILY_REQUESTS,
-            ProviderBudget.reserved_usd+amount<=C.AI_DAILY_USD).values(requests=ProviderBudget.requests+1,reserved_usd=ProviderBudget.reserved_usd+amount))
-        if result.rowcount!=1:
-            db.rollback();raise HTTPException(429,'External model request or estimated daily budget cap reached.')
-        db.commit()
-    return day,amount
 
-def select_evidence(intent:str,cards:list[dict]):
-    # Cards contain only approved numeric summaries, anonymous aliases and enums.
-    payload=json.dumps({'intent':intent,'cards':cards},ensure_ascii=True)
-    schema={'type':'object','properties':{
-      'selected_ids':{'type':'array','items':{'type':'string','enum':[c['id'] for c in cards]},'minItems':1,'maxItems':min(4,len(cards))},
-      'caution':{'type':'string','enum':['associations_not_causation','insufficient_comparison','synthetic_only']}},
-      'required':['selected_ids','caution'],'additionalProperties':False}
-    day,reservation=reserve(len(payload.encode()),500)
-    start=time.perf_counter()
-    request={'model':C.OPENAI_MODEL,'store':False,'max_output_tokens':500,
-      'instructions':'Select the most useful evidence cards for the analytical intent. These are fictional, authorized aggregate observations. Do not infer causal effects. Return only the requested schema. No tools or business actions are available.',
-      'input':payload,'text':{'format':{'type':'json_schema','name':'evidence_selection','strict':True,'schema':schema}}}
+def organization_enabled(org: Organization) -> bool:
+    if not enabled():
+        return False
+    if C.AI_PROVIDER_MODE == 'mock':
+        return org.synthetic
+    if org.synthetic:
+        return C.AI_APPROVED
+    if C.AI_PROVIDER_MODE == 'azure':
+        return False
+    approval = org.settings.get('external_llm', {})
+    if not isinstance(approval, dict):
+        return False
     try:
-        with httpx.Client(timeout=30,follow_redirects=False) as client:
-            response=client.post('https://api.openai.com/v1/responses',headers={'Authorization':f'Bearer {C.OPENAI_KEY}'},json=request)
-            response.raise_for_status()
-            if len(response.content)>1_000_000: raise ValueError('oversized response')
-            raw=response.json()
-        content=''.join(item.get('text','') for out in raw.get('output',[]) for item in out.get('content',[]) if item.get('type')=='output_text')
-        parsed=json.loads(content)
-        if not isinstance(parsed,dict) or set(parsed)!={'selected_ids','caution'}:raise ValueError('invalid response shape')
-        selected=parsed.get('selected_ids',[])
-        if not isinstance(selected,list) or not selected or len(selected)>4 or not set(selected).issubset({c['id'] for c in cards}): raise ValueError('invalid selection')
-        if parsed.get('caution') not in ['associations_not_causation','insufficient_comparison','synthetic_only']: raise ValueError('invalid caution')
-        usage=raw.get('usage',{});it=int(usage.get('input_tokens',0));ot=int(usage.get('output_tokens',0))
-        with SessionLocal() as db:
-            db.execute(update(ProviderBudget).where(ProviderBudget.id==day).values(input_tokens=ProviderBudget.input_tokens+it,output_tokens=ProviderBudget.output_tokens+ot));db.commit()
-        return {'selected_ids':selected,'caution':parsed['caution'],'model':C.OPENAI_MODEL,'latency_ms':round((time.perf_counter()-start)*1000),
-            'input_tokens':it,'output_tokens':ot,'estimated_usd':(it*C.INPUT_USD_PER_M+ot*C.OUTPUT_USD_PER_M)/1e6,
-            'budget_reservation_usd':reservation,'egress':'anonymous fictional aggregate evidence only; no original question, comments, documents or database access'}
-    except (httpx.HTTPError,ValueError,KeyError,TypeError):
-        raise HTTPException(502,'The external model did not return a valid grounded response. No action was executed; the conservative budget reservation is retained.')
+        expiry = datetime.fromisoformat(approval.get('expires_at', ''))
+        return bool(approval.get('enabled') and approval.get('model') == C.OPENAI_MODEL
+                    and approval.get('approved_by') and expiry.tzinfo
+                    and expiry > datetime.now(timezone.utc))
+    except (TypeError, ValueError):
+        return False
+
+
+@dataclass(frozen=True)
+class Reservation:
+    day: str
+    amount: float
+    tenant_id: str | None
+
+
+def reserve(input_bytes, output_cap, org_id=None):
+    if not enabled() or C.AI_PROVIDER_MODE not in C.EXTERNAL_AI_MODES:
+        raise HTTPException(409, 'Live model configuration is unavailable.')
+    if input_bytes > MAX_REQUEST_BYTES:
+        raise HTTPException(413, 'The model request exceeds the configured payload limit.')
+    # Conservative estimate for bounded JSON plus overhead. Provider billing is authoritative.
+    amount = ((input_bytes + 4000) * C.INPUT_USD_PER_M + output_cap * C.OUTPUT_USD_PER_M) / 1e6
+    day = datetime.now(timezone.utc).date().isoformat()
+    tenant_id = hashlib.sha256(f'{org_id}:{day}'.encode()).hexdigest() if org_id else None
+    with SessionLocal() as db:
+        limits = [(ProviderBudget, day, {})]
+        if tenant_id:
+            # Retain existing allowance rows even if their IDs were generated by an older installer.
+            existing_id = db.scalar(select(TenantProviderBudget.id).where(
+                TenantProviderBudget.org_id == org_id, TenantProviderBudget.day == day))
+            tenant_id = existing_id or tenant_id
+            limits.append((TenantProviderBudget, tenant_id, {'org_id': org_id, 'day': day}))
+        for model, key, fields in limits:
+            if not db.get(model, key):
+                try:
+                    with db.begin_nested():
+                        db.add(model(id=key, **fields))
+                except IntegrityError:
+                    if not db.get(model, key):
+                        raise
+            result = db.execute(update(model).where(
+                model.id == key, model.requests < C.AI_DAILY_REQUESTS, model.reserved_usd + amount <= C.AI_DAILY_USD
+            ).values(requests=model.requests + 1, reserved_usd=model.reserved_usd + amount))
+            if result.rowcount != 1:
+                db.rollback()
+                raise HTTPException(429, 'The external model request or spending allowance was reached.')
+        db.commit()
+    return Reservation(day, amount, tenant_id)
+
+
+def add_usage(reservation, input_tokens, output_tokens):
+    limits = [(ProviderBudget, reservation.day)]
+    if reservation.tenant_id:
+        limits.append((TenantProviderBudget, reservation.tenant_id))
+    with SessionLocal() as db:
+        for model, key in limits:
+            db.execute(update(model).where(model.id == key).values(
+                input_tokens=model.input_tokens + input_tokens, output_tokens=model.output_tokens + output_tokens))
+        db.commit()
+
+
+def _transport():
+    # HTTPX retries only while opening the connection. A POST with an ambiguous
+    # outcome, an HTTP error, or a response read timeout is never repeated.
+    return httpx.HTTPTransport(retries=C.AI_CONNECT_RETRIES, trust_env=False)
+
+
+def openai_request(request):
+    headers = {'Accept-Encoding': 'identity'}
+    endpoint = ENDPOINT
+    if C.AI_PROVIDER_MODE == 'azure':
+        if not C.azure_configured():
+            raise HTTPException(409, 'Classroom Azure configuration is unavailable.')
+        endpoint = f'https://{C.AZURE_RESOURCE}.openai.azure.com/openai/v1/responses'
+        headers['api-key'] = C.AZURE_KEY
+    else:
+        headers['Authorization'] = 'Bearer ' + C.OPENAI_KEY
+    timeout = httpx.Timeout(C.AI_TIMEOUT_SECONDS, connect=min(5, C.AI_TIMEOUT_SECONDS), pool=5)
+    deadline = time.monotonic() + C.AI_TIMEOUT_SECONDS
+    with httpx.Client(timeout=timeout, follow_redirects=False, trust_env=False, transport=_transport()) as client:
+        with client.stream('POST', endpoint, headers=headers, json=request) as response:
+            if response.headers.get('content-encoding', 'identity').lower() != 'identity':
+                raise ValueError('Unsupported response encoding')
+            body = bytearray()
+            for chunk in response.iter_bytes():
+                if time.monotonic() >= deadline:
+                    raise httpx.ReadTimeout('Model response deadline expired.')
+                if len(body) + len(chunk) > MAX_RESPONSE_BYTES:
+                    raise ValueError('Oversized response')
+                body.extend(chunk)
+            # Keep bounded bytes available to content-free error classification.
+            buffered = httpx.Response(response.status_code, content=bytes(body), headers=response.headers,
+                                      request=response.request)
+            buffered.raise_for_status()
+            return buffered
+
+
+def output_text(raw):
+    if not isinstance(raw, dict):
+        raise ValueError('Invalid provider envelope')
+    if raw.get('status') != 'completed':
+        raise ValueError('Incomplete provider response')
+    if not isinstance(raw.get('output'), list):
+        raise ValueError('Invalid provider output structure')
+    messages = []
+    for item in raw['output']:
+        if not isinstance(item, dict):
+            raise ValueError('Invalid provider output structure')
+        if item.get('type') == 'reasoning':
+            continue
+        if item.get('type') != 'message' or item.get('role') != 'assistant' or not isinstance(item.get('content'), list):
+            raise ValueError('Invalid provider output structure')
+        messages.append(item['content'])
+    if len(messages) > 1:
+        raise ValueError('Invalid provider output structure')
+    texts = []
+    for part in messages[0] if messages else []:
+        if not isinstance(part, dict):
+            raise ValueError('Invalid provider output structure')
+        if part.get('type') == 'refusal':
+            raise ValueError('Provider refused response')
+        if part.get('type') != 'output_text' or not isinstance(part.get('text'), str):
+            raise ValueError('Invalid provider output structure')
+        texts.append(part['text'])
+    if not texts or not ''.join(texts).strip():
+        raise ValueError('No provider output text')
+    return ''.join(texts)
+
+
+def usage_counts(raw, output_cap):
+    usage = raw.get('usage')
+    if not isinstance(usage, dict):
+        raise ValueError('Invalid usage')
+    inputs, outputs = usage.get('input_tokens'), usage.get('output_tokens')
+    if type(inputs) is not int or not 0 <= inputs <= 1_000_000 or type(outputs) is not int or not 0 <= outputs <= output_cap:
+        raise ValueError('Invalid usage')
+    return inputs, outputs
+
+
+class EvidenceSelection(Strict):
+    selected_ids: list[str] = Field(min_length=1, max_length=4)
+    caution: Literal['associations_not_causation', 'insufficient_comparison', 'synthetic_only']
+
+
+def select_evidence(intent: str, cards: list[dict]):
+    """Compatibility selector for anonymous cards. The assistant uses the answer contract."""
+    if not C.AI_APPROVED:
+        raise HTTPException(409, 'Synthetic egress requires explicit operator consent.')
+    # Expose generated aliases and field shape, never caller-supplied values.
+    aliases = {f'C{index}': card['id'] for index, card in enumerate(cards, 1)}
+    if not aliases:
+        raise HTTPException(422, 'Provide at least one evidence card.')
+    schema = EvidenceSelection.model_json_schema()
+    schema['properties']['selected_ids']['items']['enum'] = list(aliases)
+    payload = json.dumps({'cards': list(aliases)})
+    output_cap = 500
+    request = {'model': C.model_id(), 'store': False, 'max_output_tokens': output_cap,
+               'instructions': 'Select existing evidence IDs and a caution using the response schema.',
+               'input': payload, 'text': {'format': {'type': 'json_schema', 'name': 'evidence_selection',
+                                                    'strict': True, 'schema': schema}}}
+    reservation = reserve(len(json.dumps(request).encode()), output_cap)
+    start = time.perf_counter()
+    try:
+        raw = openai_request(request).json()
+        selected = EvidenceSelection.model_validate_json(output_text(raw))
+        if len(set(selected.selected_ids)) != len(selected.selected_ids) or not set(selected.selected_ids) <= aliases.keys():
+            raise ValueError('Invalid selection')
+        it, ot = usage_counts(raw, output_cap)
+        add_usage(reservation, it, ot)
+        return {'selected_ids': [aliases[key] for key in selected.selected_ids], 'caution': selected.caution,
+                'model': C.model_id(), 'latency_ms': round((time.perf_counter() - start) * 1000, 2),
+                'input_tokens': it, 'output_tokens': ot,
+                'estimated_usd': (it * C.INPUT_USD_PER_M + ot * C.OUTPUT_USD_PER_M) / 1e6,
+                'budget_reservation_usd': reservation.amount, 'egress': 'Opaque evidence card references'}
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        raise HTTPException(502, 'The model response did not pass the evidence contract.') from None

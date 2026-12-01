@@ -12,14 +12,15 @@ import uuid
 from typing import Any
 import httpx
 from pydantic import ValidationError
+from . import config as C
 from .live_claim_policy import ClaimLanguageError, PASSAGE_FIELDS, RULES, VERSION as CLAIM_POLICY_VERSION
 
-VERSION = "live-diagnostics-2"
+VERSION = "live-diagnostics-3"
 LOGGER = logging.getLogger("actionloop.live_provider")
 
 # Values are deliberately developer-authored, not upstream error prose.
 ADVICE = {
-    "OPENAI_AUTHENTICATION_FAILED": "Check the server-side API key and its project permissions, then recreate the API container.",
+    "OPENAI_AUTHENTICATION_FAILED": "Check the server-side API key and its project permissions, then restart the API.",
     "OPENAI_ACCESS_DENIED": "Check API project permissions, model access and applicable access restrictions.",
     "OPENAI_MODEL_OR_ENDPOINT_NOT_FOUND": "Check the exact model ID and access for the API-key project.",
     "OPENAI_QUOTA_OR_BILLING": "Check API billing, credits and project or organization limits before retrying.",
@@ -45,6 +46,7 @@ ADVICE = {
     "EVIDENCE_FACT_REFERENCE_INVALID": "The model used a fact identifier that was unavailable or not declared for its passage.",
     "EVIDENCE_UNVERIFIED_TEXT": "The model inserted a number, markup or link outside a server-verified fact token.",
     "EVIDENCE_CAUSAL_CLAIM_REJECTED": "The wording rule rejected a causal or certainty expression outside server-authored facts. Inspect the safe contract field/rule; use observational wording or a supplied limitation, not an unsupported claim.",
+    "EVIDENCE_UNAPPROVED_FRAMING": "The model returned wording outside the server-approved answer contract.",
     "EVIDENCE_FACT_TOKEN_INVALID": "The model returned a malformed fact placeholder.",
     "EVIDENCE_CALCULATED_EVIDENCE_MISSING": "The live answer selected only method references or documents, without any calculated evidence.",
     "EVIDENCE_UNCITED_FACT": "A passage referenced a fact without selecting its supporting evidence.",
@@ -62,6 +64,8 @@ VALUE_CODES = {
     "Invalid fact references": "EVIDENCE_FACT_REFERENCE_INVALID",
     "Unverified numbers, markup or links": "EVIDENCE_UNVERIFIED_TEXT",
     "Unsupported definitive claim": "EVIDENCE_CAUSAL_CLAIM_REJECTED",
+    "Unapproved answer framing": "EVIDENCE_UNAPPROVED_FRAMING",
+    "Unsupported response encoding": "OPENAI_RESPONSE_SHAPE_INVALID",
     "Malformed fact token": "EVIDENCE_FACT_TOKEN_INVALID",
     "Uncited fact": "EVIDENCE_UNCITED_FACT",
     "No calculated evidence selected": "EVIDENCE_CALCULATED_EVIDENCE_MISSING",
@@ -84,7 +88,8 @@ VALIDATION_TYPES = {"missing", "extra_forbidden", "too_short", "too_long", "stri
 
 
 def safe_id(value: Any, prefix: str) -> str | None:
-    if isinstance(value, str) and re.fullmatch(re.escape(prefix) + r"[A-Za-z0-9_-]{1,120}", value):
+    key = C.model_key()
+    if isinstance(value, str) and (not key or key not in value) and re.fullmatch(re.escape(prefix) + r"[A-Za-z0-9_-]{1,120}", value):
         return value
     return None
 
@@ -98,7 +103,7 @@ def _safe_provider_error(response: httpx.Response | None) -> dict:
         body = response.json()
         err = body.get("error", {}) if isinstance(body, dict) else {}
         return err if isinstance(err, dict) else {}
-    except (ValueError, TypeError, httpx.HTTPError):
+    except (ValueError, TypeError, RecursionError, httpx.HTTPError):
         return {}
 
 
