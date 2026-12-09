@@ -29,16 +29,37 @@ export async function download(path:string,name:string){
  const url=URL.createObjectURL(await r.blob());const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const cache=new Map<string,{data:unknown;time:number}>();
-export function useQuery<T>(path:string|null,refreshTick=0):{data:T|null;loading:boolean;error:string|null;reload:()=>void}{
+export function useQuery<T>(path:string|null,refreshTick=0,refreshInterval=0):{data:T|null;loading:boolean;error:string|null;reload:()=>void}{
  const [version,setVersion]=React.useState(0);
  const key=(user?.id??'public')+'|'+path;
  const [state,setState]=React.useState<{key:string;data:T|null;loading:boolean;error:string|null}>({key,data:null,loading:!!path,error:null});
  React.useEffect(()=>{
   if(!path){setState({key,data:null,loading:false,error:null});return;}
-  const c=new AbortController();let live=true;const hit=cache.get(key);
+  const c=new AbortController();let live=true;let pending=false;const hit=cache.get(key);
   setState({key,data:hit?.data as T??null,loading:true,error:null});
-  api<T>(path,{signal:c.signal}).then(data=>{if(live){cache.set(key,{data,time:Date.now()});setState({key,data,loading:false,error:null})}}).catch(e=>{if(live&&e.name!=='AbortError')setState({key,data:null,loading:false,error:e.message})});
-  return()=>{live=false;c.abort()};
- },[path,key,refreshTick,version]);
+  async function load(background=false){
+   if(pending||!live)return;
+   pending=true;
+   try{
+    const data=await api<T>(path!,{signal:c.signal,cache:refreshInterval?'no-store':undefined});
+    if(live){cache.set(key,{data,time:Date.now()});setState({key,data,loading:false,error:null})}
+   }catch(e:any){
+    if(live&&e.name!=='AbortError'){
+     const accessLost=e instanceof APIError&&[401,403,404].includes(e.status);
+     if(accessLost)cache.delete(key);
+     if(!background||accessLost)setState({key,data:null,loading:false,error:e.message});
+    }
+   }finally{pending=false}
+  }
+  void load();
+  const updateVisible=()=>{if(!document.hidden)void load(true)};
+  const timer=refreshInterval?window.setInterval(updateVisible,refreshInterval):null;
+  if(refreshInterval)document.addEventListener('visibilitychange',updateVisible);
+  return()=>{
+   live=false;c.abort();
+   if(timer!==null)window.clearInterval(timer);
+   if(refreshInterval)document.removeEventListener('visibilitychange',updateVisible);
+  };
+ },[path,key,refreshTick,version,refreshInterval]);
  return {...(state.key===key?state:{data:null,loading:!!path,error:null}),reload:()=>setVersion(v=>v+1)};
 }

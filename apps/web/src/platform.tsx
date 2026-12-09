@@ -222,13 +222,25 @@ export function BenefitLedger({b}:{b:Bootstrap}){
 }
 export function DeploymentStatus(){
  const s=useStore(),r=useQuery<Row>('/deployment/status',s.refreshTick),data=r.data;
- return <section className="panel"><h2>Deployment capabilities</h2>
+ const providerName=data?.live_model_provider==='azure'?'Azure OpenAI':data?.live_model_provider==='openai'?'OpenAI':'Offline model preview';
+ return <section className="panel"><h2>Workspace operations</h2>
   {r.error?<p role="alert">{r.error}</p>:r.loading?<p role="status">Loading configuration…</p>:data&&<>
+   <section className="action-section" aria-labelledby="ai-connection-heading">
+    <h3 id="ai-connection-heading">AI connection</h3>
+    <dl className="plain-details">
+     <dt>Provider</dt><dd>{data.live_model_configured?providerName:'Local analysis'}</dd>
+     {data.live_model&&<><dt>Model or deployment</dt><dd>{data.live_model}</dd></>}
+     <dt>Workspace access</dt><dd>{data.live_model_workspace_enabled?'Available in Ask ActionLoop':data.live_model_configured?'Awaiting workspace approval':'Local analysis only'}</dd>
+    </dl>
+    <details><summary>Connect or replace an API key</summary>
+     <p>{['staging','production'].includes(data.environment)?'Ask your hosting administrator to save the key in the hosting dashboard’s secret manager and select OpenAI or Azure OpenAI in the server settings.':'Use the local setup task to save an OpenAI or classroom Azure OpenAI key in your private workspace settings.'} After the service reloads, check the connection status here.</p>
+     <p>To verify a live answer, turn on Live AI in Ask ActionLoop and ask about a dashboard metric. Look for <strong>AI-assisted evidence presentation</strong> in the new answer. Refreshing this status uses saved settings and consumes no provider quota.</p>
+    </details>
+   </section>
    <dl className="plain-details">
     <dt>Version and environment</dt><dd>{data.release} · {fieldLabel(data.environment)}</dd>
     <dt>Database and background jobs</dt><dd>{data.database==='sqlite'?'SQLite':fieldLabel(data.database)} · {fieldLabel(data.job_backend)}</dd>
     <dt>Organization data</dt><dd>{data.organization_synthetic?'Fictional demonstration':'Organizational records'}</dd>
-    <dt>Live AI</dt><dd>{data.live_model_configured?(data.live_model||'Configured'):'Disabled'}</dd>
     <dt>Guidance retrieval</dt><dd>{data.embedding_error??(data.embedding?.semantic?'Keywords and local semantic matching':'Local keyword matching')}</dd>
     <dt>HTTPS-only session cookies</dt><dd>{data.secure_cookie?'Enabled':'Local session configuration'}</dd>
     <dt>Saved observations</dt><dd>{Number(data.observations).toLocaleString()}</dd>

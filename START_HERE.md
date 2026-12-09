@@ -113,6 +113,8 @@ The down action intentionally does not remove data volumes. The supplied stack w
 
 ## 6. Host on a Linux server with HTTPS
 
+For browser access, hosted accounts, and optional API keys, use the [hosted prototype guide](docs/HOSTED_PROTOTYPE.md).
+
 Use an approved Linux server with Docker/Compose, a domain name and DNS pointing at the server. Permit inbound 80/443 for the Caddy TLS edge and restrict administrative access. Do not open database, Redis or API ports. Copy the application, not a developer's database or secrets, to the host.
 
 ```bash
@@ -133,6 +135,8 @@ For repeat deploys keep the same hostname, private settings and Compose project.
 The production web build replaces the inherited offline React runtime with the pinned stable npm build. That networked build has not been executed here; a clean build/typecheck/browser pass is a release gate. The shipped native bundle is for the tested local preview and inherits v1's React 18 runtime.
 
 ## 7. Exercise the new functionality
+
+For a single case you can type through, from the first manager question to the approved evaluation decision, open the [workload case](docs/WORKLOAD_CASE.md).
 
 Governance → **Source systems** → Add synthetic connector → Pull next source page → inspect validation → Publish validated source page. Repeat to apply another versioned correction.
 

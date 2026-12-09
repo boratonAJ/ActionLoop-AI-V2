@@ -39,6 +39,25 @@ def test_hosted_configuration_rejects_insecure_origin(monkeypatch,origins):
         'COOKIE_SECURE':True,'ORIGINS':origins,'LIVE_AI':False}.items():monkeypatch.setattr(C,k,v)
     with pytest.raises(RuntimeError):C.validate()
 
+
+@pytest.mark.parametrize(('data_mode', 'approved', 'available'), [
+    ('synthetic', True, True), ('synthetic', False, False), ('real', True, False),
+])
+def test_hosted_azure_requires_a_fictional_installation_and_egress_approval(monkeypatch, data_mode, approved, available):
+    for name, value in {
+        'ENVIRONMENT': 'production', 'DATA_MODE': data_mode, 'AI_APPROVED': approved,
+        'DATABASE_URL': 'postgresql+psycopg://user:pass@db/app', 'REDIS_URL': 'redis://redis/0',
+        'COOKIE_SECURE': True, 'ORIGINS': ['https://demo.example.com'],
+        'LIVE_AI': True, 'AI_PROVIDER_MODE': 'azure', 'AZURE_RESOURCE': 'gw-sb-02',
+        'AZURE_DEPLOYMENT': 'classroom-deployment', 'AZURE_KEY': 'fictional-key-for-tests',
+        'INPUT_USD_PER_M': 1., 'OUTPUT_USD_PER_M': 2., 'AI_DAILY_REQUESTS': 1, 'AI_DAILY_USD': 1.,
+    }.items():
+        monkeypatch.setattr(C, name, value)
+    C.validate()
+    assert provider.enabled() is available
+    assert provider.organization_enabled(Organization(synthetic=True, settings={})) is available
+    assert not provider.organization_enabled(Organization(synthetic=False, settings={}))
+
 def test_secret_file_precedence(monkeypatch,tmp_path):
     path=tmp_path/'key';path.write_text('private-server-value\n');monkeypatch.setenv('TEST_SECRET_FILE',str(path));monkeypatch.setenv('TEST_SECRET','wrong')
     assert C.secret('TEST_SECRET')=='private-server-value'

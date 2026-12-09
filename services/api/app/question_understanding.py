@@ -19,7 +19,9 @@ ALIASES = {
     'participation': ('survey participation', 'response rate', 'participation', 'filled out the survey'),
     'productivity': ('productivity', 'output', 'getting more work done'),
     'quality': ('operational quality', 'quality'),
-    'absence_rate': ('attendance', 'absence', 'absenteeism', 'absence rate', 'sick leave'),
+    'absence_rate': ('attendance', 'absence', 'absenteeism', 'absence rate', 'sick leave',
+                     'miss work', 'missing work', 'miss more work', 'miss less work',
+                     'miss more shifts', 'miss fewer shifts'),
     'turnover_rate': ('turnover', 'voluntary turnover', 'voluntary exits', 'attrition'),
     'customer_satisfaction': ('customer satisfaction', 'customer score'),
     'safety_incidents': ('safety incidents', 'safety incident count'),
@@ -53,6 +55,18 @@ EVALUABLE = ('completed', 'evaluated', 'closed')
 CAUSAL_LANGUAGE = re.compile(r'\b(?:caus(?:e|ed|es|ing|al|ation)|driv(?:e|es|en|ing)|drove|led to|effect of)\b')
 INVALID_QUARTER = re.compile(r'\b(?:20\d{2}[\s-]*)?q(?:[05-9]|[0-9]{2,})(?=\b)', re.I)
 CHANGE_TERMS = r'\b(chang\w*|improv\w*|increas\w*|declin\w*|drop\w*)\b'
+CO_MOVEMENT = re.compile(r'\b(?:mov\w+ together|go\w* hand in hand|lin\w+ up with)\b')
+ENGAGEMENT_TEAM_QUESTION = re.compile(
+    r'\b(?:do|did|are) (?:the )?teams? (?:with|where)\b.*'
+    r'\b(?:tend to|also|(?:miss|have|report|show) (?:higher|lower|more|less|fewer))\b'
+)
+TEAM_PRIORITY = re.compile(
+    r'\bwhich team (?:should|would) (?:we|i) (?:help|support|check on|look at|focus on|investigate) first\b|'
+    r'\b(?:help|support) (?:just |only )?one team\b.*\bwhere (?:should|would) (?:we|i) start\b'
+)
+PILOT_FOLLOW_UP = re.compile(
+    r'^(?:and )?what (?:should|could|can) (?:we|i) (?:try|do|test) (?:first|next)(?: with (?:this|that) team)?$'
+)
 
 
 class Query(Strict):
@@ -111,11 +125,14 @@ def route(text, metrics):
     if ('engagement' in metrics and CAUSAL_LANGUAGE.search(text)
             and (set(metrics).intersection(ASSOCIATION_OUTCOMES) or mentions(text, 'performance') or OUT_OF_CATALOG.search(text))):
         return 'association'
+    if ('engagement' in metrics and (set(metrics).intersection(ASSOCIATION_OUTCOMES) or mentions(text, 'performance'))
+            and (CO_MOVEMENT.search(text) or ENGAGEMENT_TEAM_QUESTION.search(text))):
+        return 'association'
     if re.search(r'\b(concerns|feedback|themes|sentiment)\b', text):
         return 'feedback'
     if re.search(r'\b(recommend\w*|prioriti[sz]\w*|intervention)\b|action plan', text):
         return 'recommendation'
-    if re.search(r'\battention\b|team health|review this team', text):
+    if re.search(r'\battention\b|team health|review this team', text) or (not metrics and TEAM_PRIORITY.search(text)):
         return 'attention'
     if re.search(r'\b(drivers?|drove|driv\w+|why|factors|dimensions|behind|caused)\b', text):
         if 'engagement' in metrics and any(metric != 'engagement' for metric in metrics):
@@ -135,7 +152,7 @@ def route(text, metrics):
 
 
 def standalone_question(text):
-    return bool(re.match(r'^(?:what(?! about\b)|how(?! about\b)|which|why|when|did|can|show|give|analy[sz]e|evaluate)\b', text))
+    return bool(re.match(r'^(?:what(?! about\b)|how(?! about\b)|which|why|when|do|does|did|are|is|can|show|give|analy[sz]e|evaluate)\b', text))
 
 
 def invalid_quarter(question):
@@ -461,6 +478,13 @@ def apply_choice(plan, kind, selected, catalog):
 
 def follow_up(question, prior, context, catalog):
     text = normalized(question)
+    if prior.intent in ('attention', 'recommendation') and len(context.team_ids) == 1 and PILOT_FOLLOW_UP.fullmatch(text):
+        return Query(text=question, intent='recommendation', context=context.model_copy(deep=True))
+    if text.startswith('and '):
+        remainder = text.removeprefix('and ')
+        explicit_metrics = matching_metrics(remainder)
+        if explicit_metrics and standalone_question(remainder) and route(remainder, explicit_metrics) != prior.intent:
+            return None
     quarter_only = bool(re.fullmatch(r'(?:20\d{2} )?q[1-4](?: 20\d{2})?', text))
     team_breakdown = bool(prior.metric and prior.intent in ('trend', 'comparison') and re.search(
         r'\b(?:break (?:it|that|this) down|show (?:it|that|this|the breakdown)) by team\b|'

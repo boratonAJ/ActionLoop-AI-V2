@@ -3,13 +3,14 @@ from datetime import date
 from sqlalchemy import and_, delete, select, update
 from fastapi import HTTPException
 from .models import Intervention, Evidence, Task, Decision, Progress, Evaluation, Lesson, Notification, Organization, VerifiedInsight, now
-from .security import entity, scope, require_role, EDITORS, REVIEWERS, ADMINS, audit
+from .security import entity, scope, require_role, EDITORS, REVIEWERS, ANALYSTS, ADMINS, audit
 from .schemas import ProposalIn, TransitionIn
 from .evaluation import calculate, evaluation_schedule
 from .live_claim_policy import ClaimLanguageError, validate_claim_language
 
 TRANSITIONS={'draft':{'submitted'},'submitted':{'under_review'},'under_review':{'approved','rejected','revision_requested'},
              'revision_requested':{'draft'},'approved':{'active','revision_requested'},'active':{'completed'},'completed':set(),'evaluated':{'closed'},'closed':set(),'rejected':set()}
+REVIEW_TRANSITIONS = {'under_review', 'approved', 'rejected', 'revision_requested', 'closed'}
 
 def serialize(obj):
     return {c.name:getattr(obj,c.name) for c in obj.__table__.columns}
@@ -51,6 +52,34 @@ def can_manage_draft(user, intervention):
     return user.role in EDITORS and (user.id == intervention.proposer_id or user.role in ADMINS)
 
 
+def can_coordinate(user, intervention):
+    return user.role in EDITORS and (user.id == intervention.proposer_id or user.role in ADMINS | {'hr_partner'})
+
+
+def can_review_intervention(user, intervention):
+    return user.role in REVIEWERS and user.id != intervention.proposer_id
+
+
+def has_current_approval(intervention, decisions):
+    return any(d.to_status == 'approved' and d.from_status == 'under_review'
+               and d.proposal_version == intervention.version - 1 and d.actor_id != intervention.proposer_id
+               for d in decisions)
+
+
+def intervention_permissions(user, intervention, allowed_teams, latest, decisions):
+    coordinator = can_coordinate(user, intervention)
+    reviewer = can_review_intervention(user, intervention)
+    plan_visible = set(intervention.evaluation_plan.get('comparison_team_ids', [])).issubset(allowed_teams)
+    transitions = [state for state in sorted(TRANSITIONS.get(intervention.status, ()))
+                   if (reviewer if state in REVIEW_TRANSITIONS else coordinator)
+                   and (state != 'closed' or latest is not None)]
+    return {'transitions': transitions, 'can_edit': can_manage_draft(user, intervention),
+            'can_coordinate': coordinator, 'can_review': reviewer,
+            'can_evaluate': user.role in ANALYSTS and plan_visible,
+            'current_approval': intervention.status == 'approved' and has_current_approval(intervention, decisions),
+            'is_proposer': user.id == intervention.proposer_id}
+
+
 def delete_draft(db, user, intervention, version):
     if not can_manage_draft(user, intervention):
         raise HTTPException(403, 'Only the proposer or an organization administrator can delete this draft.')
@@ -68,10 +97,10 @@ def delete_draft(db, user, intervention, version):
 def transition(db,user,iv,req:TransitionIn):
     if req.version!=iv.version: raise HTTPException(409,'This proposal changed. Refresh before making a decision.')
     if req.status not in TRANSITIONS.get(iv.status,set()): raise HTTPException(409,f'Cannot move from {iv.status} to {req.status}.')
-    review=req.status in {'under_review','approved','rejected','revision_requested','closed'}
+    review=req.status in REVIEW_TRANSITIONS
     require_role(user,REVIEWERS if review else EDITORS)
-    if review and user.id==iv.proposer_id: raise HTTPException(403,'Independent review required: a proposer cannot review or approve their own proposal.')
-    if not review and user.id!=iv.proposer_id and user.role not in ADMINS|{'hr_partner'}:
+    if review and not can_review_intervention(user,iv): raise HTTPException(403,'Independent review required: a proposer cannot review or approve their own proposal.')
+    if not review and not can_coordinate(user,iv):
         raise HTTPException(403,'Only the proposer, HR partner or organization administrator can advance execution.')
     if req.status in ['submitted','approved']:
         if not iv.evidence_ids: raise HTTPException(422,'Add traceable evidence before submission or approval.')
@@ -117,7 +146,7 @@ def transition(db,user,iv,req:TransitionIn):
     db.commit();db.refresh(iv);return iv
 
 def evaluate(db,user,iv):
-    require_role(user,{'platform_admin','org_admin','hr_partner','people_analyst'})
+    require_role(user,ANALYSTS)
     if iv.status not in ['completed','evaluated']: raise HTTPException(409,'Only completed or already evaluated interventions can be evaluated.')
     if iv.review_date and not db.get(Organization,user.org_id).synthetic and date.today().isoformat() < iv.review_date:
         raise HTTPException(422, 'Wait until the approved review date before evaluating follow-up results.')

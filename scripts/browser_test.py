@@ -37,15 +37,16 @@ def main():
    expect(page.get_by_role('button',name='Open workspace',exact=True)).to_be_visible();checks.append('Branded landing page renders')
    page.screenshot(path=str(out/'landing.png'),full_page=True)
    page.get_by_role('button',name='Open workspace',exact=True).click()
-   def login(role,autofill=False):
+   def login(role,autofill=False,target=None):
+    target=target or page
     email=role+'@actionloop.local'
-    email_field=page.get_by_label('Email',exact=True)
-    password_field=page.get_by_label('Password',exact=True)
+    email_field=target.get_by_label('Email',exact=True)
+    password_field=target.get_by_label('Password',exact=True)
     if autofill:
      email_field.fill('stale@actionloop.local')
      password_field.fill('stale-password')
      # Fill the DOM as a password manager can, without a React change event.
-     page.locator('form.login-form').evaluate("""(form, [email,password]) => {
+     target.locator('form.login-form').evaluate("""(form, [email,password]) => {
       const write=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
       write.call(form.querySelector('input[type=email]'),email);
       write.call(form.querySelector('input[type=password]'),password);
@@ -53,9 +54,9 @@ def main():
     else:
      email_field.fill(email)
      password_field.fill(credentials[email])
-    page.get_by_role('button',name='Enter workspace',exact=True).click()
-    expect(page.get_by_role('navigation',name='Main navigation')).to_be_visible()
-    expect(page.get_by_role('heading',name='Ask ActionLoop',exact=True)).to_be_visible()
+    target.get_by_role('button',name='Enter workspace',exact=True).click()
+    expect(target.get_by_role('navigation',name='Main navigation')).to_be_visible()
+    expect(target.get_by_role('heading',name='Ask ActionLoop',exact=True)).to_be_visible()
    def logout():
     page.get_by_role('button',name='Your account',exact=True).click();page.get_by_role('button',name='Sign out',exact=True).click();expect(page.get_by_label('Email',exact=True)).to_be_visible()
    def nav(label):
@@ -241,7 +242,12 @@ def main():
     kpi.get_by_role('button',name=ask_about,exact=True).click()
     anchor=page.locator('.dashboard-anchor')
     expect(anchor).to_contain_text('Engagement index')
-    page.get_by_role('button',name='Why did this metric change?',exact=True).click()
+    starter=page.get_by_role('region',name='Start a guided question')
+    expect(starter.get_by_role('heading',name='Explore this result')).to_be_visible()
+    expect(page.get_by_test_id('ask-input')).to_have_value('Why did this metric change?')
+    starter.get_by_role('button',name='Edit question: Why did this metric change?',exact=True).click()
+    page.get_by_test_id('ask-input').fill('Why did this index change?')
+    page.get_by_test_id('send-question').click()
     expect(answers).to_have_count(before+1)
     card=answers.last.get_by_role('region',name='Calculated evidence')
     expect(card).to_contain_text('2026-Q3')
@@ -269,11 +275,33 @@ def main():
     expect(evidence_dialog.get_by_text('They cannot establish a cause.',exact=False)).to_be_visible()
     evidence_dialog.get_by_role('button',name='Close dialog').click()
     checks.append('Calculated evidence explains the finding, baseline, coverage and limitations without raw records or team IDs')
+    page.get_by_text('More questions about this result',exact=True).click()
     page.get_by_role('button',name='Which team contributed most to this result?',exact=True).click()
     expect(answers).to_have_count(before+2)
     expect(answers.last).to_contain_text('Largest absolute contribution')
     expect(page.get_by_label('Team',exact=True)).to_have_value('')
     checks.append('KPI questions show calculated scope, period, coverage, method and contribution without changing the dashboard')
+    guide=page.get_by_role('region',name='Next steps',exact=True)
+    guide.get_by_role('button',name='Next: Investigate this result',exact=True).click()
+    expect(answers).to_have_count(before+3)
+    guide.get_by_role('button',name='Edit question',exact=True).click()
+    expect(page.get_by_test_id('ask-input')).to_have_value('Which observations are missing from this comparison?')
+    page.get_by_test_id('send-question').click()
+    expect(answers).to_have_count(before+4)
+    expect(answers.last).to_contain_text('missing data')
+    guide.get_by_role('button',name='Open calculation details',exact=True).click()
+    expect(answers.last.get_by_text('Data source',exact=True)).to_be_visible()
+    guide.get_by_role('button',name='Next step',exact=True).click()
+    approved_sources=guide.get_by_role('button',name='Show approved sources',exact=True)
+    if approved_sources.is_visible():
+     approved_sources.click()
+     expect(answers.last.get_by_role('region',name='Retrieved approved guidance')).to_be_visible()
+     guide.get_by_role('button',name='Next step',exact=True).click()
+    guide.get_by_role('button',name='Open verification form',exact=True).click()
+    expect(answers.last.get_by_label('Verification note',exact=True)).to_be_visible()
+    guide.get_by_role('button',name='Finish review',exact=True).click()
+    expect(guide.get_by_role('status')).to_contain_text('Review complete')
+    checks.append('A KPI starter can be edited and followed through a coverage check, calculation details, verification and a finished review')
     chart=page.locator('.panel').filter(has=page.get_by_role('heading',name='Department comparison',exact=True))
     chart.get_by_role('button',name=ask_about,exact=True).click()
     limitations='What are the limitations of this comparison?'
@@ -298,11 +326,11 @@ def main():
     expect(anchor).to_have_count(0)
     page.evaluate('() => window.releaseDashboard()')
     expect(page.get_by_role('button',name='Cancel request',exact=True)).not_to_be_visible()
-    expect(answers).to_have_count(before+2)
+    expect(answers).to_have_count(before+4)
     expect(chart_quarter).to_have_value('2026-Q2')
     chart.get_by_role('button',name=ask_about,exact=True).click()
     page.get_by_role('button',name=limitations,exact=True).click()
-    expect(answers).to_have_count(before+3)
+    expect(answers).to_have_count(before+5)
     expect(answers.last.get_by_role('region',name='Calculated evidence')).to_contain_text('2026-Q2')
     checks.append('A stale chart response is discarded after a quarter change; a fresh chart question uses the new period')
     page.get_by_role('button',name='Clear dashboard context',exact=True).click()
@@ -471,10 +499,44 @@ def main():
     page.get_by_label('Task title',exact=True).fill('Confirm fictional workload pilot delivery');page.get_by_label('Task owner',exact=True).fill('Fictional case owner');page.get_by_role('button',name='Add execution task',exact=True).click();expect(page.get_by_text('Confirm fictional workload pilot delivery',exact=True)).to_be_visible()
     def decide(label):
      page.get_by_label('Decision reason',exact=True).fill('Recorded for an explicitly fictional browser acceptance replay.');page.get_by_role('button',name=label,exact=True).click()
-    decide('Submit for approval');expect(page.get_by_role('button',name='Begin review',exact=True)).to_be_visible()
-    # Admin is proposer: server must prohibit self-review despite reviewer privileges.
-    decide('Begin review');expect(page.locator('.toast')).to_contain_text('Independent review required');checks.append('Backend rejects proposer self-review through the browser')
-    logout();login('approver');nav('Interventions');page.get_by_label('Find an intervention',exact=True).fill(title);page.locator('.record').filter(has_text=title).click();expect(page.get_by_role('button',name='Begin review',exact=True)).to_be_visible();decide('Begin review');expect(page.get_by_role('button',name='Approve proposal',exact=True)).to_be_visible();decide('Approve proposal');expect(page.locator('.toast')).to_contain_text('Approved');checks.append('A separate authorized account reviews and approves the same versioned proposal')
+    helper=page.get_by_role('region',name='Close the loop',exact=True)
+    helper.get_by_text('Share the intervention',exact=True).click()
+    handoff=helper.get_by_label('Link to this record',exact=True).input_value()
+    if args.isolated_transport:
+     decide('Submit for approval')
+    else:
+     observer=browser.new_page()
+     try:
+      observer.goto(handoff,wait_until='domcontentloaded')
+      login('approver',target=observer)
+      expect(observer.get_by_role('heading',name=title,exact=True)).to_be_visible()
+      observer_guide=observer.get_by_role('region',name='Close the loop',exact=True)
+      expect(observer_guide).to_contain_text('Submit the draft for approval')
+      decide('Submit for approval')
+      observer.bring_to_front()
+      expect(observer_guide).to_contain_text('Begin independent review',timeout=20000)
+      expect(observer_guide.get_by_role('button',name='Go to review',exact=True)).to_be_visible()
+      checks.append('A second signed-in browser sees the submission without reloading the record')
+     finally:
+      observer.close()
+    expect(helper).to_contain_text('You proposed this intervention')
+    expect(page.get_by_role('button',name='Begin review',exact=True)).to_have_count(0)
+    logout()
+    if not args.isolated_transport:page.goto(handoff)
+    login('approver')
+    if args.isolated_transport:
+     nav('Interventions');page.get_by_label('Find an intervention',exact=True).fill(title);page.locator('.record').filter(has_text=title).click()
+    expect(page.get_by_role('heading',name=title,exact=True)).to_be_visible()
+    expect(helper).to_contain_text('Your next step')
+    expect(page.get_by_role('button',name='Begin review',exact=True)).to_be_visible();decide('Begin review')
+    expect(page.get_by_role('button',name='Request revision',exact=True)).to_be_visible();decide('Request revision')
+    expect(helper).to_contain_text('Address the reviewer’s requested changes')
+    expect(helper).to_contain_text('Recorded for an explicitly fictional browser acceptance replay.')
+    logout();login('admin');nav('Interventions');page.get_by_label('Find an intervention',exact=True).fill(title);page.locator('.record').filter(has_text=title).click()
+    expect(helper.get_by_role('button',name='Start editing the revision',exact=True)).to_be_visible()
+    decide('Return to draft');expect(page.get_by_role('button',name='Submit for approval',exact=True)).to_be_visible();decide('Submit for approval')
+    logout();login('approver');nav('Interventions');page.get_by_label('Find an intervention',exact=True).fill(title);page.locator('.record').filter(has_text=title).click()
+    decide('Begin review');expect(page.get_by_role('button',name='Approve proposal',exact=True)).to_be_visible();decide('Approve proposal');expect(page.locator('.toast')).to_contain_text('Approved');checks.append('An independent approver follows the exact handoff link, requests changes and approves the resubmitted version')
     logout();login('admin');nav('Interventions');page.get_by_label('Find an intervention',exact=True).fill(title);page.locator('.record').filter(has_text=title).click();expect(page.get_by_role('button',name='Activate intervention',exact=True)).to_be_visible();decide('Activate intervention');expect(page.get_by_role('button',name='Confirm done',exact=True)).to_be_visible()
     page.once('dialog',lambda dialog:dialog.accept('Confirmed fictional execution for the browser acceptance test.'));page.get_by_role('button',name='Confirm done',exact=True).click();expect(page.get_by_role('button',name='Reopen',exact=True)).to_be_visible()
     page.get_by_label('Progress note',exact=True).fill('Fictional pilot delivered; this is not organizational execution evidence.');page.get_by_label('Fidelity at this check-in (%)',exact=True).fill('85');page.get_by_role('button',name='Record check-in',exact=True).click();expect(page.locator('.toast')).to_contain_text('Progress check-in recorded')
@@ -498,6 +560,11 @@ def main():
     decide('Record final disposition')
     timeline=page.get_by_role('region',name='Action timeline')
     expect(timeline).to_contain_text('Disposition: Adapt')
+    expect(helper).to_contain_text('Decision recorded: Adapt')
+    helper.get_by_role('button',name='Open approved learning',exact=True).click()
+    expect(page.get_by_text('Showing lessons linked to this evaluation.',exact=False)).to_be_visible()
+    expect(page.locator('.lesson').filter(has_text=lesson)).to_be_visible()
+    nav('Interventions')
     expect(page.get_by_role('button',name=f'Delete draft: {title}',exact=True)).to_have_count(0)
     for stage in ('Evidence verified','Approved','Launched','Implementation check-in','Evaluation recorded'):
      expect(timeline).to_contain_text(stage)

@@ -8,6 +8,7 @@ const titles = { overview: 'Executive overview', teams: 'Team health & performan
 const analystRoles = ['org_admin', 'platform_admin', 'hr_partner', 'people_analyst'];
 const reviewerRoles = ['org_admin', 'platform_admin', 'hr_partner', 'approver'];
 const editorRoles = [...analystRoles, 'team_manager'];
+const workflowRefreshInterval = 10000;
 const costLabels = { software: 'Software', implementation: 'Implementation', integration: 'Integration', training: 'Training', management_time: 'Management time', evaluation: 'Evaluation', delivery: 'Operational delivery' };
 function human(s) { return s.replaceAll('_', ' ').replace(/^./, c => c.toUpperCase()); }
 function money(n) { return n.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }); }
@@ -227,7 +228,7 @@ function Landing({ onEnter }) {
             React.createElement("section", { className: "landing-cta" },
                 React.createElement("div", null,
                     React.createElement("h2", null, "Start with a better question."),
-                    React.createElement("p", null, "Explore the complete fictional decision workflow in your local workspace.")),
+                    React.createElement("p", null, "Follow a fictional business question from evidence through approval and evaluation.")),
                 React.createElement(Button, { onClick: onEnter },
                     "Open ActionLoop AI ",
                     React.createElement(Icon, { name: "arrow" })))),
@@ -343,6 +344,7 @@ function Login({ onSuccess, onBack }) {
             React.createElement("button", { className: "link back", onClick: onBack }, "\u2190 Back to ActionLoop AI"),
             React.createElement("form", { onSubmit: submit, className: "login-form" },
                 React.createElement("h2", null, "Sign in to ActionLoop"),
+                !localDemo && React.createElement("p", { className: "muted" }, "Use the workspace account provided by your administrator."),
                 localDemo && React.createElement("label", null,
                     "Workspace account",
                     React.createElement("select", { defaultValue: "", disabled: busy || filling, onChange: (event) => { chooseRole(event.currentTarget.value); event.currentTarget.value = ''; } },
@@ -604,7 +606,7 @@ function Teams({ d, b }) {
             React.createElement(Panel, { title: "Prioritization factors" },
                 React.createElement(Bars, { data: team ? Object.entries(team.components).map(([name, score]) => ({ name: human(name), score })) : Object.entries(d.weights).map(([name, value]) => ({ name: human(name) + ' weight', score: Number(value) * 100 })), title: team ? 'Weighted points' : 'Configured weight (%)', max: 100 }),
                 React.createElement("p", { className: "muted" }, "The final score is down-weighted for limited response coverage. Low-confidence or incompatible observations are not ranked."),
-                React.createElement(Button, { onClick: () => askQuestion('What intervention should we prioritize for this team?') },
+                React.createElement(Button, { onClick: () => askQuestion('What intervention should we prioritize for this team?', true) },
                     React.createElement(Icon, { name: "target" }),
                     " Review an intervention suggestion"))),
         !team && React.createElement(Panel, { title: "Eligible teams" },
@@ -915,6 +917,17 @@ function QuestionTime({ value }) {
         return null;
     return React.createElement("time", { className: "question-time", dateTime: value }, date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }));
 }
+const nextInvestigation = 'What should I investigate next?';
+function chartQuestions(item) {
+    return item.source_id === 'chart:dimension_association'
+        ? ['What does this result mean?', nextInvestigation, 'What are the limitations of this comparison?']
+        : ['Why did this metric change?', 'Which team contributed most to this result?', nextInvestigation, 'What are the limitations of this comparison?'];
+}
+function QuestionChoices({ questions, onAsk, onEdit, disabled = false, highlightFirst = false }) {
+    return React.createElement("div", { className: "starter-questions" }, questions.map((text, index) => React.createElement("div", { className: "starter-option", key: text },
+        React.createElement(Button, { secondary: !highlightFirst || index > 0, disabled: disabled, onClick: () => onAsk(text) }, text),
+        React.createElement("button", { className: "link", type: "button", disabled: disabled, "aria-label": `Edit question: ${text}`, onClick: () => onEdit(text) }, "Edit"))));
+}
 function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
     const s = useStore();
     const [tab, setTab] = React.useState('Insights'), [question, setQuestion] = React.useState(''), [busy, setBusy] = React.useState(false), [error, setError] = React.useState('');
@@ -930,9 +943,11 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
     const assistantBody = React.useRef(null);
     const lastRequest = React.useRef(0);
     const [dashboard, setDashboard] = React.useState(null);
+    const [starter, setStarter] = React.useState(null);
     const activeDataset = s.onboardingContext;
     const previousDataset = React.useRef(activeDataset);
     const activeDashboard = !activeDataset && dashboard?.filters === s.context ? dashboard : null;
+    const activeStarter = starter?.context === s.context ? starter.text : null;
     const [clarification, setPendingClarification] = React.useState(null);
     const thread = React.useRef(null);
     const pendingClarification = clarification?.context === s.context && clarification.dataset === activeDataset ? clarification.value : null;
@@ -975,6 +990,15 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
     React.useEffect(() => () => { controller.current?.abort(); if ('speechSynthesis' in window)
         speechSynthesis.cancel(); }, []);
     function cancelRequest() { controller.current?.abort(); setBusy(false); }
+    function editQuestion(text) {
+        setTab('Ask');
+        setQuestion(text);
+        requestAnimationFrame(() => {
+            const input = document.querySelector('#ask-input');
+            input?.focus();
+            input?.setSelectionRange(text.length, text.length);
+        });
+    }
     async function deleteHistory(id) {
         if (busy || deletePending.current)
             return;
@@ -1052,7 +1076,7 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
                 thread.current = { conversationId: response.conversation_id, turnId: response.turn_id, context: getState().context, dataset: onboardingContext };
             }
             const id = response.turn_id ?? String(Date.now());
-            focusAfterAnswer.current = origin?.closest('.agent-composer, .clarification-card, .dashboard-followups') ? origin : null;
+            focusAfterAnswer.current = origin?.closest('.agent-composer, .clarification-card, .dashboard-followups, .answer-guide, .question-starter') ? origin : null;
             setMessages(old => [...old, { id, question: text, response, created_at: response.created_at }]);
             setActiveTurnId(id);
             setPendingClarification(response.clarification ? { value: response.clarification, context, dataset: onboardingContext } : null);
@@ -1061,6 +1085,7 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
         catch (e) {
             if (isCurrentRequest() && hasCurrentContext() && e.name !== 'AbortError') {
                 setError(e.message);
+                setQuestion(text);
                 refreshLiveStatus = true;
             }
         }
@@ -1074,6 +1099,8 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
             }
         }
     }, [live, userId, organizationId, activeDashboard]);
+    function sendGeneralQuestion(text) { setDashboard(null); send(text, undefined, null); }
+    function editGeneralQuestion(text) { setDashboard(null); editQuestion(text); }
     React.useEffect(() => {
         if (previousDataset.current === activeDataset)
             return;
@@ -1084,9 +1111,18 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
         setBusy(false);
         setError('');
         setDashboard(null);
+        setStarter(null);
         setPendingClarification(null);
         setActiveTurnId(null);
     }, [activeDataset]);
+    React.useEffect(() => {
+        if (!dashboard || activeDashboard)
+            return;
+        controller.current?.abort();
+        setBusy(false);
+        setDashboard(null);
+        setQuestion('');
+    }, [dashboard, activeDashboard]);
     React.useEffect(() => {
         const pending = s.questionRequest;
         if (deleting || !pending || pending.id === lastRequest.current)
@@ -1101,14 +1137,30 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
                 return;
             cancelRequest();
             setDashboard(pending.dashboard);
+            thread.current = null;
+            setStarter(null);
             setPendingClarification(null);
+            setActiveTurnId(null);
             setError('');
-            setQuestion('');
+            setQuestion(chartQuestions(pending.dashboard)[0]);
             setTab('Ask');
-            requestAnimationFrame(() => document.getElementById('ask-input')?.focus());
+            requestAnimationFrame(() => assistantBody.current?.querySelector('.question-starter h3')?.focus());
+        }
+        else if (pending.draft) {
+            cancelRequest();
+            setDashboard(null);
+            thread.current = null;
+            setPendingClarification(null);
+            setActiveTurnId(null);
+            setError('');
+            setStarter({ text: pending.text, context: getState().context });
+            setQuestion(pending.text);
+            setTab('Ask');
+            requestAnimationFrame(() => assistantBody.current?.querySelector('.question-starter h3')?.focus());
         }
         else {
             setDashboard(null);
+            setStarter(null);
             send(pending.text, undefined, null);
         }
     }, [s.questionRequest, send, deleting]);
@@ -1132,12 +1184,9 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
     const currentDashboardResult = activeDashboard && lastDashboard &&
         lastDashboard.source_id === activeDashboard.source_id && lastDashboard.metric === activeDashboard.metric &&
         (lastDashboard.lag ?? undefined) === activeDashboard.lag && (lastDashboard.method ?? undefined) === activeDashboard.method;
-    const followUps = activeDashboard
-        ? currentDashboardResult && currentTurn?.follow_up_questions?.length ? currentTurn.follow_up_questions :
-            [...(activeDashboard.source_id === 'chart:dimension_association' ? ['What does this result mean?', 'Which team contributed most to this result?'] :
-                    ['Why did this metric change?', 'Which team contributed most to this result?']),
-                'What should I investigate next?', 'What are the limitations of this comparison?']
-        : !currentTurn?.dashboard_context ? currentTurn?.follow_up_questions ?? [] : [];
+    const showChartStarter = activeDashboard && !currentDashboardResult;
+    const startingQuestions = showChartStarter ? chartQuestions(activeDashboard) : activeStarter && !activeMessage ? [activeStarter] : [];
+    const followUps = currentTurn?.follow_up_questions ?? [];
     const dashboardMetric = activeDashboard ? b.metrics[activeDashboard.metric]?.label ?? human(activeDashboard.metric) : null;
     const tabs = ['Insights', 'Ask', 'Act', 'Plan'];
     return React.createElement("aside", { id: "workspace-assistant", className: "agent-sidebar", hidden: layout === 'dashboard', "aria-label": "Ask ActionLoop persistent assistant" },
@@ -1181,18 +1230,27 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
                             React.createElement(Icon, { name: "target" })),
                         React.createElement("h3", null, "Move from signal to action")),
                     React.createElement("p", null, "Inspect contributing factors, review an editable proposal, and route it to a separate approver."),
-                    React.createElement(Button, { onClick: () => send(attentionQuestion) },
+                    React.createElement(Button, { onClick: () => sendGeneralQuestion(attentionQuestion) },
                         "Find the team to review ",
                         React.createElement(Icon, { name: "arrow" }))),
                 React.createElement("div", { className: "quick-questions" },
                     React.createElement("h3", null, "Good questions to start with"),
-                    qlist.slice(0, 5).map(q => React.createElement("button", { key: q, disabled: busy, onClick: () => send(q) },
-                        React.createElement(Icon, { name: "spark" }),
-                        q)),
+                    React.createElement(QuestionChoices, { questions: qlist.slice(0, 5), onAsk: sendGeneralQuestion, onEdit: editGeneralQuestion, disabled: busy || deleting }),
                     React.createElement("details", null,
                         React.createElement("summary", null, "More questions for managers"),
-                        qlist.slice(5).map(q => React.createElement("button", { key: q, disabled: busy, onClick: () => send(q) }, q))))),
+                        React.createElement(QuestionChoices, { questions: qlist.slice(5), onAsk: sendGeneralQuestion, onEdit: editGeneralQuestion, disabled: busy || deleting })))),
             tab === 'Ask' && React.createElement(React.Fragment, null,
+                activeDashboard && React.createElement("div", { className: "dashboard-anchor" },
+                    React.createElement("span", null,
+                        "About ",
+                        React.createElement("strong", null, dashboardMetric),
+                        " \u00B7 ",
+                        activeDashboard.filters.period),
+                    React.createElement("button", { className: "link", type: "button", "aria-label": "Clear dashboard context", onClick: () => { cancelRequest(); setDashboard(null); setQuestion(''); } }, "Clear")),
+                !busy && startingQuestions.length > 0 && React.createElement("section", { className: "question-starter", "aria-label": "Start a guided question" },
+                    React.createElement("h3", { tabIndex: -1 }, showChartStarter ? 'Explore this result' : 'Start with this question'),
+                    React.createElement("p", null, "Choose a question to start. You can edit the wording before sending."),
+                    React.createElement(QuestionChoices, { questions: startingQuestions, onAsk: send, onEdit: editQuestion, disabled: deleting, highlightFirst: true })),
                 messages.length > 0 && React.createElement("div", { className: "question-history" },
                     previousMessages.length > 0 && React.createElement("details", { ref: historyGroup },
                         React.createElement("summary", null,
@@ -1207,13 +1265,15 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
                                 React.createElement(ResponseCard, { result: turn.response, canPropose: editorRoles.includes(b.user.role), canVerify: analystRoles.includes(b.user.role) })),
                             remove(turn)))),
                     React.createElement("button", { className: "link clear-history", type: "button", disabled: busy || deleting, onClick: () => void deleteHistory() }, "Clear history")),
-                !activeMessage && !busy && !activeDashboard && React.createElement(Empty, { title: "Ask in your own words" }, activeDataset ? 'Ask about file formats, field mapping, validation or what your dataset can answer.' : 'Ask about the selected teams, reporting quarter or measure. Follow up to change the scope or check the evidence.'),
+                !activeMessage && !busy && !startingQuestions.length && React.createElement(Empty, { title: "Ask in your own words" }, activeDataset ? 'Ask about file formats, field mapping, validation or what your dataset can answer.' : 'Describe what you’re trying to understand. ActionLoop uses the current filters and asks for clarification when it needs a measure or comparison.'),
                 activeMessage && React.createElement("div", { className: "conversation", key: activeMessage.id },
                     React.createElement("div", { className: "user-message" },
                         React.createElement("div", null,
                             activeMessage.question,
                             React.createElement(QuestionTime, { value: activeMessage.created_at })),
-                        remove(activeMessage)),
+                        React.createElement("div", { className: "question-controls" },
+                            React.createElement("button", { className: "link", type: "button", disabled: busy || deleting, onClick: () => editQuestion(activeMessage.question) }, "Edit question"),
+                            remove(activeMessage))),
                     pendingClarification ? React.createElement("article", { className: "assistant-answer clarification-card", role: "group", "aria-label": "Answer clarification" },
                         React.createElement("span", { className: "eyebrow" }, "CLARIFY YOUR QUESTION"),
                         React.createElement("h3", { tabIndex: -1, "data-response-heading": true }, pendingClarification.prompt),
@@ -1221,27 +1281,22 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
                             React.createElement("b", null, "Interpreted question:"),
                             " ",
                             pendingClarification.interpreted_question),
-                        React.createElement("div", { className: "clarification-choices" }, pendingClarification.choices.map(choice => React.createElement("button", { type: "button", key: choice.id, disabled: busy || deleting, onClick: () => send(choice.label, choice.id) }, choice.label)))) : React.createElement(ResponseCard, { result: activeMessage.response, canPropose: editorRoles.includes(b.user.role), canVerify: analystRoles.includes(b.user.role), openMatchingChart: openMatchingChart }))),
+                        React.createElement("div", { className: "clarification-choices" }, pendingClarification.choices.map(choice => React.createElement("button", { type: "button", key: choice.id, disabled: busy || deleting, onClick: () => send(choice.label, choice.id) }, choice.label)))) : React.createElement(ResponseCard, { result: activeMessage.response, canPropose: editorRoles.includes(b.user.role), canVerify: analystRoles.includes(b.user.role), openMatchingChart: openMatchingChart, guide: currentTurn ? { question: activeMessage.question, disabled: busy || deleting, onAsk: send, onEdit: editQuestion } : undefined }))),
             tab === 'Act' && React.createElement(React.Fragment, null,
                 React.createElement("article", { className: "assistant-card" },
                     React.createElement("h3", null, "Actions remain human-governed"),
                     React.createElement("p", null, "The assistant can propose\u2014not approve or execute\u2014an intervention. Every consequential state change is authorized by the backend."),
                     React.createElement(Button, { secondary: true, onClick: () => setState({ view: 'interventions' }) }, "Open the approval & execution workspace")),
-                latest?.proposal ? React.createElement(ProposalSummary, { result: latest, canPropose: editorRoles.includes(b.user.role) }) : React.createElement(Button, { onClick: () => send(recommendationQuestion) }, "Suggest an intervention for this view")),
+                latest?.proposal ? React.createElement(ProposalSummary, { result: latest, canPropose: editorRoles.includes(b.user.role) }) : React.createElement(Button, { onClick: () => sendGeneralQuestion(recommendationQuestion) }, "Suggest an intervention for this view")),
             tab === 'Plan' && React.createElement(React.Fragment, null,
                 latest?.proposal ? React.createElement(ProposalSummary, { result: latest, canPropose: editorRoles.includes(b.user.role) }) : React.createElement("article", { className: "assistant-card" },
                     React.createElement("h3", null, "A measurable plan starts with evidence."),
                     React.createElement("p", null, "Ask for an intervention recommendation. The plan will include an owner, cost assumptions, dates, risks and an evaluation strategy."),
-                    React.createElement(Button, { onClick: () => send(recommendationQuestion) }, "Build an evidence-linked suggestion")),
+                    React.createElement(Button, { onClick: () => sendGeneralQuestion(recommendationQuestion) }, "Build an evidence-linked suggestion")),
                 React.createElement("div", { className: "inline-note" }, "Suggested replay dates and costs are editable fictional assumptions. They are never an automatic execution or a verified impact forecast.")),
-            tab === 'Ask' && activeDashboard && React.createElement("div", { className: "dashboard-anchor" },
-                React.createElement("span", null,
-                    "About ",
-                    React.createElement("strong", null, dashboardMetric),
-                    " \u00B7 ",
-                    activeDashboard.filters.period),
-                React.createElement("button", { className: "link", type: "button", "aria-label": "Clear dashboard context", onClick: () => { cancelRequest(); setDashboard(null); } }, "Clear")),
-            tab === 'Ask' && !pendingClarification && followUps.length > 0 && React.createElement("div", { className: "quick-questions dashboard-followups", "aria-label": "Suggested follow-up questions" }, followUps.map(text => React.createElement("button", { type: "button", key: text, disabled: busy, onClick: () => send(text) }, text))),
+            tab === 'Ask' && !pendingClarification && followUps.length > 0 && React.createElement("details", { className: "quick-questions dashboard-followups" },
+                React.createElement("summary", null, "More questions about this result"),
+                React.createElement(QuestionChoices, { questions: followUps, onAsk: send, onEdit: editQuestion, disabled: busy || deleting })),
             busy && React.createElement("div", { className: "assistant-working" },
                 React.createElement(Loading, { label: "Analyzing authorized evidence\u2026" }),
                 React.createElement("button", { className: "link", onClick: cancelRequest }, "Cancel request")),
@@ -1249,7 +1304,7 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
         React.createElement("form", { className: "agent-composer", onSubmit: (e) => { e.preventDefault(); send(question); } },
             React.createElement("label", { className: "sr-only", htmlFor: "ask-input" }, "Ask ActionLoop"),
             React.createElement("div", { className: "compose-box" },
-                React.createElement("textarea", { id: "ask-input", "data-testid": "ask-input", rows: 2, value: question, maxLength: 1200, onChange: (e) => setQuestion(e.target.value), placeholder: pendingClarification ? 'Type an answer or choose an option…' : activeDataset ? 'What would you like to know about this step?' : 'Ask a question or explore an action…', onKeyDown: (e) => { if (e.key === 'Enter' && !e.shiftKey) {
+                React.createElement("textarea", { id: "ask-input", "data-testid": "ask-input", rows: 2, value: question, maxLength: 1200, onChange: (e) => setQuestion(e.target.value), placeholder: pendingClarification ? 'Type an answer or choose an option…' : activeDataset ? 'What would you like to know about this step?' : 'Ask in your own words…', onKeyDown: (e) => { if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
                         if (!busy)
                             send(question);
@@ -1370,20 +1425,117 @@ function AnswerPreparation({ result, scopeLabel, live }) {
                 React.createElement("dt", null, "AI explanation"),
                 React.createElement("dd", null, "The explanation was checked against the calculated evidence shown with this answer."))));
 }
-function ResponseCard({ result, canPropose, canVerify, openMatchingChart }) {
+function AnswerGuide({ result, guide, visit, canSave, canPropose }) {
+    const [index, setIndex] = React.useState(0);
+    const heading = React.useRef(null);
+    const evidence = result.analytical_evidence;
+    const steps = [];
+    const sourceStep = result.data.investigation_step;
+    const specificSteps = (result.local_answer ?? result.answer).recommended_next_steps;
+    const suggest = (title, detail, question) => steps.push({ title, detail, question });
+    const action = (title, detail, label, selector) => {
+        if (visit)
+            steps.push({ title, detail, action: { label, run: () => visit(selector) } });
+    };
+    if (result.dashboard_context && result.intent === 'dashboard') {
+        if (sourceStep === 'next') {
+            suggest('Check data coverage', specificSteps[0] ?? 'Check which observations were eligible before acting on the result.', 'Which observations are missing from this comparison?');
+        }
+        else if (sourceStep !== 'coverage') {
+            suggest('Investigate this result', 'Use the same chart, measure and filters to choose what to check next.', nextInvestigation);
+        }
+    }
+    else if (result.intent === 'trend' && result.data.change != null && result.follow_up_questions?.[0] !== guide.question) {
+        const comparable = result.follow_up_questions?.[0];
+        if (comparable)
+            suggest('Compare with the baseline', 'Check the same measure against the previous reporting quarter.', comparable);
+    }
+    if (evidence && result.intent !== 'abstain') {
+        if (visit)
+            action('Review the evidence', specificSteps[0] ?? 'Check the scope, eligible observations, comparison baseline and limits before using the finding.', 'Open calculation details', '.analytical-evidence details');
+        else
+            steps.push({ title: 'Review the evidence', detail: 'Confirm that the reporting period and available observations match what you need.' });
+    }
+    if (result.citations.length) {
+        action('Read the supporting guidance', 'Check the relevant passage and its applicability before using it in a decision.', 'Show approved sources', '.why-answer');
+    }
+    if (canSave) {
+        action('Save what you verified', 'Record what you checked and any uncertainty so another person can review the finding later.', 'Open verification form', '.verify-insight');
+    }
+    if (result.proposal) {
+        action('Decide whether to propose a pilot', 'Compare the pilot with the alternative. ' + (canPropose ? 'If the pilot is appropriate, open the editable draft and send it for independent approval.' : 'An authorized editor can prepare a draft for independent approval.'), 'Compare action options', '.proposal-summary');
+    }
+    else if (result.intent === 'evaluation' && result.data.intervention_id) {
+        steps.push({ title: 'Review the final decision', detail: 'Open the intervention to review its timeline and record or inspect its disposition.',
+            action: { label: 'Open intervention', run: () => openIntervention(result.data.intervention_id) } });
+    }
+    if (result.intent === 'abstain') {
+        steps.push({ title: 'Refine the question', detail: specificSteps.join(' ') || 'Check the scope and choose a supported measure or comparison.',
+            action: { label: 'Edit original question', run: () => guide.onEdit(guide.question) } });
+    }
+    else if (!steps.length) {
+        steps.push({ title: 'Apply the guidance', detail: specificSteps.join(' ') || 'Read the result and confirm it covers the scope you need.' });
+        const followUp = result.follow_up_questions?.find(text => text !== guide.question);
+        if (followUp)
+            suggest('Continue this task', 'Ask a focused follow-up about the same task.', followUp);
+    }
+    const step = steps[index];
+    function goTo(value) { setIndex(value); requestAnimationFrame(() => heading.current?.focus({ preventScroll: true })); }
+    return React.createElement("section", { className: "answer-guide", "aria-label": "Next steps" },
+        React.createElement("div", { className: "guide-heading" },
+            React.createElement("h3", { tabIndex: -1, ref: heading }, "Next steps"),
+            step && steps.length > 1 && React.createElement("span", null,
+                "Step ",
+                index + 1,
+                " of ",
+                steps.length)),
+        step ? React.createElement(React.Fragment, null,
+            React.createElement("h4", null, step.title),
+            React.createElement("p", null, step.detail),
+            step.question && React.createElement("p", { className: "guided-question" }, step.question),
+            React.createElement("div", { className: "guide-actions" },
+                step.question && React.createElement(React.Fragment, null,
+                    React.createElement(Button, { disabled: guide.disabled, onClick: () => guide.onAsk(step.question) },
+                        "Next: ",
+                        step.title),
+                    React.createElement("button", { className: "link", type: "button", disabled: guide.disabled, onClick: () => guide.onEdit(step.question) }, "Edit question")),
+                step.action && React.createElement(Button, { secondary: true, disabled: guide.disabled, onClick: step.action.run }, step.action.label),
+                index > 0 && React.createElement("button", { className: "link", type: "button", disabled: guide.disabled, onClick: () => goTo(index - 1) }, "Back"),
+                (!step.question || index < steps.length - 1) && React.createElement("button", { className: "link guide-advance", type: "button", disabled: guide.disabled, onClick: () => goTo(index + 1) }, index < steps.length - 1 ? (step.question ? 'Continue review' : 'Next step') : 'Finish review'))) : React.createElement(React.Fragment, null,
+            React.createElement("p", { role: "status" },
+                "Review complete. ",
+                result.intent === 'abstain' ? 'You can reopen the steps to refine the question or check what data is needed.'
+                    : result.proposal ? 'If you create a draft, follow its intervention record through approval, evaluation and a final decision.'
+                        : result.analytical_evidence ? 'You can use this answer as a finding. A measured outcome is recorded when a linked intervention is evaluated.'
+                            : 'This answer stays in your question history.'),
+            React.createElement("button", { className: "link", type: "button", onClick: () => goTo(0) }, "Review steps again")));
+}
+function ResponseCard({ result, canPropose, canVerify, openMatchingChart, guide }) {
     if (result.intent === 'onboarding')
         return React.createElement("article", { className: "assistant-answer" },
             React.createElement("h4", { tabIndex: -1, "data-response-heading": true }, "Dataset guidance"),
-            React.createElement(AnswerText, { value: result.answer, showNextSteps: true }));
-    return React.createElement(AnalyticalResponse, { result: result, canPropose: canPropose, canVerify: canVerify, openMatchingChart: openMatchingChart });
+            React.createElement(AnswerText, { value: result.answer, showNextSteps: !guide }),
+            guide && React.createElement(AnswerGuide, { result: result, guide: guide }));
+    return React.createElement(AnalyticalResponse, { result: result, canPropose: canPropose, canVerify: canVerify, openMatchingChart: openMatchingChart, guide: guide });
 }
-function AnalyticalResponse({ result, canPropose, canVerify, openMatchingChart }) {
+function AnalyticalResponse({ result, canPropose, canVerify, openMatchingChart, guide }) {
     const scopeLabel = result.scope_label ?? (result.context.team_ids.length ? 'Team' : result.context.department_id ? 'Department' : result.context.unit_id ? 'Business unit' : 'Organization');
     const mock = result.provider?.mode === 'mock_grounded_narrative';
     const accepted = result.live_status?.state === 'success' || (!result.live_status && result.provider?.mode === 'live_grounded_narrative');
     const issue = result.live_status?.issue;
     const [insightId, setInsightId] = React.useState(null);
-    return React.createElement("article", { className: "assistant-answer" },
+    const card = React.useRef(null);
+    const canSave = !!(canVerify && result.turn_id && result.intent !== 'abstain' && result.analytical_evidence && result.evidence_ids.length);
+    function visit(selector) {
+        const section = card.current?.querySelector(selector);
+        if (!section)
+            return;
+        if (section instanceof HTMLDetailsElement)
+            section.open = true;
+        section.scrollIntoView({ block: 'nearest' });
+        (section.querySelector('summary,h3,[tabindex="-1"]') ?? section).focus({ preventScroll: true });
+    }
+    return React.createElement("article", { className: "assistant-answer", ref: card },
         React.createElement("div", { className: "answer-label" },
             React.createElement("span", null, "\u2726 ACTIONLOOP"),
             React.createElement(Badge, { tone: "violet" }, human(result.intent)),
@@ -1395,13 +1547,15 @@ function AnalyticalResponse({ result, canPropose, canVerify, openMatchingChart }
             React.createElement("b", null, "Interpreted question:"),
             " ",
             result.interpreted_question),
+        guide && React.createElement("button", { type: "button", className: "link jump-to-guide", onClick: () => visit('.answer-guide') }, "Go to next steps"),
         issue && React.createElement("div", { className: "hybrid-fallback", role: "status" },
             React.createElement("strong", null, "Local answer retained \u2014 live explanation not used"),
             React.createElement("p", null, "Your local answer and calculated evidence are available."),
             React.createElement(LiveIssue, { issue: issue })),
         result.analytical_evidence && React.createElement(EvidenceSummary, { value: result.analytical_evidence, association: result.intent === 'association' && result.data.rows?.length > 0 }),
         React.createElement("h4", { tabIndex: -1, "data-response-heading": true }, accepted ? (mock ? 'Offline model preview' : 'AI-assisted evidence presentation') : result.intent === 'guidance' ? 'Approved guidance lookup' : 'What the evidence shows'),
-        React.createElement(AnswerText, { value: result.answer, showNextSteps: result.intent === 'abstain' && !result.clarification }),
+        React.createElement(AnswerText, { value: result.answer, showNextSteps: !guide && result.intent === 'abstain' && !result.clarification }),
+        guide && React.createElement(AnswerGuide, { result: result, guide: guide, visit: visit, canSave: canSave, canPropose: canPropose }),
         accepted && result.local_answer && React.createElement("details", { className: "local-analytical-reference", open: true, "data-testid": "local-reference" },
             React.createElement("summary", null, "Local analytical reference \u2014 same evidence"),
             React.createElement("p", { className: "muted" }, "Calculated before the live request. This is the authoritative numeric reference, not an independent corroborating study."),
@@ -1427,7 +1581,7 @@ function AnalyticalResponse({ result, canPropose, canVerify, openMatchingChart }
             accepted && React.createElement("p", { className: "muted" }, "This presentation uses the same calculated findings."),
             React.createElement(ApprovedGuidance, { passages: result.citations, retrieval: result.retrieval, openDocument: openApprovedDocument })),
         result.learning_support && React.createElement(LearningSupport, { support: result.learning_support, openDocument: openApprovedDocument }),
-        canVerify && result.turn_id && result.intent !== 'abstain' && result.analytical_evidence && result.evidence_ids.length > 0 && React.createElement(VerifyInsight, { turnId: result.turn_id, saved: !!insightId, onSaved: setInsightId }),
+        canSave && React.createElement(VerifyInsight, { turnId: result.turn_id, saved: insightId, onSaved: setInsightId }),
         result.proposal && React.createElement(ProposalSummary, { result: result, canPropose: canPropose, insightId: insightId }),
         React.createElement("div", { className: "answer-meta" },
             React.createElement("span", null, accepted ? (mock ? 'Offline fixture' : 'Evidence-checked AI presentation') : result.intent === 'guidance' ? 'Approved knowledge search' : 'Local analysis'),
@@ -1437,7 +1591,9 @@ function AnalyticalResponse({ result, canPropose, canVerify, openMatchingChart }
 function VerifyInsight({ turnId, saved, onSaved }) {
     const [note, setNote] = React.useState(''), [busy, setBusy] = React.useState(false), [error, setError] = React.useState('');
     if (saved)
-        return React.createElement("p", { className: "inline-note", role: "status" }, "Verified insight saved in the intervention workspace.");
+        return React.createElement("div", { className: "inline-note verify-insight", tabIndex: -1 },
+            React.createElement("p", { role: "status" }, "Verified insight saved in the intervention workspace."),
+            React.createElement("button", { className: "link", type: "button", onClick: () => setState({ view: 'interventions', selectedInsight: saved }) }, "Track this finding"));
     return React.createElement("details", { className: "verify-insight" },
         React.createElement("summary", null, "Verify & save insight"),
         React.createElement("form", { className: "form-stack", onSubmit: async (e) => {
@@ -1472,7 +1628,7 @@ function ProposalSummary({ result, canPropose, insightId }) {
         setState({ proposal: { ...req, insight_id: insightId ?? null } });
     }
     return React.createElement("section", { className: "proposal-summary", "aria-label": "Compare action options" },
-        React.createElement("h3", null, "Compare action options"),
+        React.createElement("h3", { tabIndex: -1 }, "Compare action options"),
         basis ? React.createElement(React.Fragment, null,
             React.createElement("p", { className: "small muted" },
                 basis.scope,
@@ -1744,15 +1900,30 @@ function EvidenceDrawer({ b }) {
     return React.createElement(Modal, { title: "Source evidence", onClose: close },
         React.createElement(CalculatedSource, { source: evidence, b: b }));
 }
-function VerifiedInsightRegister({ b }) {
+function VerifiedInsightRegister({ b, interventions }) {
     const [open, setOpen] = React.useState(false);
-    const { refreshTick } = useStore();
-    const items = useQuery(open ? '/insights' : null, refreshTick);
-    return React.createElement("details", { className: "panel verified-insights", onToggle: (e) => setOpen(e.currentTarget.open) },
+    const { refreshTick, selectedInsight } = useStore();
+    const items = useQuery(open ? '/insights' : null, refreshTick, workflowRefreshInterval);
+    const focus = React.useRef(null);
+    const focusedInsight = React.useRef(null);
+    React.useEffect(() => { if (selectedInsight)
+        setOpen(true); }, [selectedInsight]);
+    React.useEffect(() => {
+        if (!open || !selectedInsight) {
+            focusedInsight.current = null;
+            return;
+        }
+        if (focus.current && focusedInsight.current !== selectedInsight) {
+            focusedInsight.current = selectedInsight;
+            focus.current.focus();
+        }
+    }, [open, selectedInsight, items.data]);
+    return React.createElement("details", { className: "panel verified-insights", open: open, onToggle: (e) => setOpen(e.currentTarget.open) },
         React.createElement("summary", null, "Verified insights"),
         items.loading ? React.createElement(Loading, null) : items.error ? React.createElement(ErrorBox, { message: items.error }) : items.data?.length ? items.data.map(item => {
             const finding = item.finding;
-            return React.createElement("article", { className: "action-section", key: item.id },
+            const linked = interventions.filter(record => record.insight_id === item.id);
+            return React.createElement("article", { className: "action-section", key: item.id, tabIndex: selectedInsight === item.id ? -1 : undefined, ref: selectedInsight === item.id ? focus : undefined },
                 React.createElement("div", { className: "detail-meta" },
                     React.createElement(QuestionTime, { value: item.created_at }),
                     b.organization.synthetic && React.createElement(Badge, null, "Fictional demonstration")),
@@ -1763,12 +1934,147 @@ function VerifiedInsightRegister({ b }) {
                     React.createElement("strong", null, "Analyst verification"),
                     " ",
                     item.verification_note),
+                linked.length ? React.createElement("div", { className: "button-row" }, linked.map(record => React.createElement(Button, { key: record.id, secondary: true, onClick: () => openIntervention(record.id) },
+                    record.title,
+                    " \u00B7 ",
+                    human(record.status))))
+                    : React.createElement("p", { className: "muted" }, "Saved as a verified finding. An outcome will appear here when a linked intervention is evaluated."),
                 React.createElement("div", { className: "evidence-pills" }, item.evidence_ids.map(id => React.createElement("button", { className: "link", key: id, type: "button", onClick: () => openEvidence(id, { analysis: finding.analysis, finding }) }, "View evidence"))),
                 React.createElement(ApprovedGuidance, { passages: finding.citations, retrieval: finding.retrieval, openDocument: openApprovedDocument }));
         }) : React.createElement("p", null, "Open a calculated answer in Ask ActionLoop, review the evidence, and save your verification note."));
 }
 const decisionLabels = { submitted: 'Submitted for approval', under_review: 'Review started', approved: 'Approved', rejected: 'Rejected', revision_requested: 'Revision requested', draft: 'Returned to draft', active: 'Launched', completed: 'Completed', closed: 'Final review' };
 const dispositionChoices = ['continue', 'adapt', 'stop', 'inconclusive'];
+function openIntervention(id) {
+    setState({ view: 'interventions', selectedIntervention: id });
+    filters({ intervention_id: id });
+}
+function openInterventionResult(id, learning = false) {
+    setState({ view: 'impact', selectedEvaluation: id, learningEvaluation: learning ? id : null });
+}
+const workflowStages = [
+    ['Prepare', 'Proposer', 'Link the evidence, set the owner and dates, and submit. If a revision is requested, address the feedback, return to draft, and submit again.'],
+    ['Review', 'Independent approver', 'Begin review, then approve, request a revision, or reject.'],
+    ['Deliver', 'Proposer or coordinator', 'Launch the approved version, confirm tasks, log progress, and complete delivery.'],
+    ['Evaluate', 'Analyst', 'Run the planned evaluation. Review baseline, follow-up, coverage and uncertainty.'],
+    ['Close', 'Independent approver', 'Use the latest evaluation to record Continue, Adapt, Stop, or Inconclusive.'],
+    ['Learn', 'Analyst and separate reviewer', 'Write a lesson from a calculated evaluation. Independent review makes the lesson available for reuse.'],
+];
+function InterventionWorkflow({ detail, b, onEdit, onEvaluate }) {
+    const iv = detail.intervention, rights = detail.workflow, evaluation = detail.latest_evaluation;
+    const approvedLesson = detail.lessons.find((lesson) => lesson.state === 'approved');
+    const pendingLesson = detail.lessons.find((lesson) => lesson.state === 'draft');
+    const final = [...detail.decisions].reverse().find((decision) => decision.to_status === 'closed');
+    const feedback = [...detail.decisions].reverse().find((decision) => decision.to_status === 'revision_requested' || decision.to_status === 'rejected');
+    const approvalOwner = 'Approver or another independent reviewer';
+    const observed = evaluation?.result.status === 'calculated';
+    const proposer = detail.proposer_name ? `Proposer (${detail.proposer_name})` : 'Proposer';
+    const coordinator = `${proposer}, HR partner, or administrator`;
+    const editAvailable = rights.can_edit && ['draft', 'revision_requested'].includes(iv.status);
+    const reviewDateReady = b.organization.synthetic || !iv.review_date || rights.today >= iv.review_date;
+    const tasksPending = !detail.tasks.length || detail.tasks.some((task) => !task.done);
+    const todayLaunch = b.organization.synthetic || rights.today === iv.start_date;
+    const todayComplete = b.organization.synthetic || rights.today >= iv.end_date;
+    const jump = (id) => {
+        const target = document.getElementById(id);
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: 'start' });
+    };
+    const decision = () => jump('intervention-decision');
+    const tasks = () => jump('intervention-tasks');
+    const stageByStatus = { draft: 0, revision_requested: 0, submitted: 1, under_review: 1, approved: 2, active: 2, completed: 3, evaluated: 4, closed: approvedLesson || !observed ? workflowStages.length : 5 };
+    const stage = stageByStatus[iv.status];
+    const directions = {
+        draft: { title: 'Submit the draft for approval', owner: coordinator, instruction: 'Check the evidence, add an execution task, and enter your decision reason. Select Submit for approval when ready.', canAct: rights.transitions.includes('submitted'), action: decision, label: 'Go to submission' },
+        revision_requested: { title: 'Address the reviewer’s requested changes', owner: `${proposer} or an administrator edits the draft`, instruction: 'Read the review reason below and save the changes. Then enter a decision reason, select Return to draft, and submit the updated version for independent review.', canAct: editAvailable || rights.transitions.includes('draft'), action: editAvailable ? onEdit : decision, label: editAvailable ? 'Start editing the revision' : 'Go to return decision' },
+        submitted: { title: 'Begin independent review', owner: approvalOwner, instruction: 'Open this record in the approver’s account. Enter a review reason and select Begin review. Approval becomes available once review starts.', canAct: rights.transitions.includes('under_review'), action: decision, label: 'Go to review' },
+        under_review: { title: 'Record an approval decision', owner: approvalOwner, instruction: 'Check the evidence, success metric and safeguards. Enter your rationale, then approve, request a revision, or reject.', canAct: rights.transitions.includes('approved'), action: decision, label: 'Go to approval decision' },
+        approved: rights.current_approval ?
+            { title: 'Launch the approved intervention', owner: coordinator, instruction: todayLaunch ? 'Enter a launch reason and select Activate intervention. Then confirm delivery tasks and record progress.' : `Launch on the approved start date, ${iv.start_date}.`, canAct: todayLaunch && rights.transitions.includes('active'), action: decision, label: 'Go to launch' } :
+            { title: 'Request a fresh approval', owner: approvalOwner, instruction: 'This version has no recorded independent approval for launch. Request a revision so the proposer can return it to draft and resubmit.', canAct: rights.transitions.includes('revision_requested'), action: decision, label: 'Go to request revision' },
+        active: { title: tasksPending ? 'Confirm delivery tasks' : 'Record completion', owner: coordinator, instruction: tasksPending ? 'Add at least one delivery task and confirm every task. Record a check-in and any change that could affect the evaluation.' : todayComplete ? 'Enter implementation fidelity, completion evidence and a decision reason. Select Confirm completed.' : `Confirm completion after the approved implementation window ends on ${iv.end_date}.`, canAct: rights.can_coordinate && (tasksPending || todayComplete), action: tasksPending ? tasks : decision, label: tasksPending ? 'Go to execution tasks' : 'Go to completion' },
+        completed: { title: 'Run the planned evaluation', owner: 'Analyst, HR partner, or administrator', instruction: reviewDateReady ? 'Calculate the planned outcome and review the baseline, follow-up and limitations in Impact & learning.' : 'The evaluation opens on the approved review date, ' + iv.review_date + '.', canAct: rights.can_evaluate && reviewDateReady, action: onEvaluate, label: 'Evaluate this intervention' },
+        evaluated: evaluation ?
+            { title: 'Record the final disposition', owner: approvalOwner, instruction: evaluation.result.status === 'calculated' ? 'Review the evaluation, choose Continue, Adapt, Stop, or Inconclusive, and record your rationale.' : 'The comparison was withheld. Review why, choose Inconclusive, and record your rationale.', canAct: rights.transitions.includes('closed'), action: decision, label: 'Go to final decision' } :
+            { title: 'Make the evaluation available for review', owner: 'Analyst, HR partner, or administrator with the full evaluation scope', instruction: rights.evaluation_access_limited ? 'Ask a reviewer with access to the evaluation teams to open the existing result.' : 'Run the planned evaluation to record the result before closing.', canAct: !rights.evaluation_access_limited && rights.can_evaluate && reviewDateReady, action: onEvaluate, label: 'Evaluate this intervention' },
+        closed: { title: final?.disposition ? `Decision recorded: ${human(final.disposition)}` : 'Intervention closed', instruction: final?.disposition ? 'Read the decision and the observed outcome. Use the learning handoff below to carry the result into future decisions.' : 'This record is closed. The timeline shows any decision recorded for it.' },
+        rejected: { title: 'Proposal rejected', instruction: 'This proposal ended at review. The reviewer’s reason is recorded below. A new proposal can use that feedback.' },
+    };
+    const next = directions[iv.status];
+    if (!next)
+        return null;
+    const url = new URL('/sign-in', window.location.origin === 'null' ? 'http://localhost:8080' : window.location.origin);
+    url.searchParams.set('intervention', iv.id);
+    const lessonOwner = pendingLesson?.own ? 'A reviewer other than the lesson author' : 'A separate reviewer';
+    const canShare = !!next.owner || iv.status === 'closed' && observed && !approvedLesson;
+    return React.createElement("section", { className: "intervention-workflow", "aria-label": "Close the loop" },
+        React.createElement("div", { className: "workflow-top" },
+            React.createElement("h3", null, "Close the loop"),
+            React.createElement(Badge, null, next.canAct ? 'Your next step' : next.owner ? 'Handoff' : 'Outcome')),
+        stage !== undefined && React.createElement("ol", { className: "workflow-stages", "aria-label": "Intervention stages" }, workflowStages.map(([label], index) => React.createElement("li", { key: label, "aria-current": stage === index ? 'step' : undefined, "data-complete": index < stage }, label))),
+        React.createElement("h4", null, next.title),
+        next.owner && React.createElement("p", null,
+            React.createElement("strong", null, "Who acts"),
+            " ",
+            next.owner),
+        React.createElement("p", null, next.instruction),
+        next.owner && !next.canAct && rights.is_proposer && ['submitted', 'under_review', 'evaluated'].includes(iv.status) && React.createElement("p", null, "You proposed this intervention. Use a separate authorized reviewer for the decision."),
+        next.owner && !next.canAct && !rights.is_proposer && !rights.can_review && ['submitted', 'under_review', 'evaluated'].includes(iv.status) && React.createElement("p", null, "This account can read the record. An independent reviewer records the decision."),
+        ['revision_requested', 'rejected'].includes(iv.status) && feedback && React.createElement("p", null,
+            React.createElement("strong", null, feedback.actor_name ? 'Review reason from ' + feedback.actor_name : 'Review reason'),
+            " ",
+            feedback.reason),
+        final && React.createElement("p", null,
+            React.createElement("strong", null,
+                "Final rationale",
+                final.actor_name ? ' · ' + final.actor_name : ''),
+            " ",
+            final.reason),
+        evaluation && React.createElement("div", { className: "workflow-outcome" },
+            React.createElement("strong", null, observed ? 'Observed team outcome' : 'Comparison withheld'),
+            React.createElement("p", null, observed ? React.createElement(React.Fragment, null,
+                b.metrics[evaluation.outcome]?.label ?? human(evaluation.outcome),
+                " changed ",
+                outcomeValue(evaluation.result.observed_change, b.metrics[evaluation.outcome]?.unit ?? '', true),
+                " over the planned evaluation window. This is a descriptive result for the target team.") : (evaluation.result.interpretation ?? 'The available data did not support a comparison.')),
+            React.createElement(Button, { secondary: true, onClick: () => openInterventionResult(evaluation.id) }, "Open evaluation in Impact & learning"),
+            iv.status === 'closed' && observed && React.createElement("div", { className: "workflow-learning" },
+                React.createElement("p", null,
+                    React.createElement("strong", null, "Learning handoff"),
+                    " ",
+                    approvedLesson ? 'The independently approved lesson is ready to reuse.' : pendingLesson?.can_review ? 'You can review the lesson independently.' : pendingLesson ? `${lessonOwner} can review the submitted lesson.` : 'An analyst can write a lesson about delivery, the observed result and what remains uncertain.'),
+                React.createElement(Button, { secondary: true, onClick: () => openInterventionResult(evaluation.id, !!(approvedLesson || pendingLesson)) }, approvedLesson ? 'Open approved learning' : pendingLesson ? 'Open lesson review' : rights.can_evaluate ? 'Open evaluation and capture a lesson' : 'Open supporting evaluation')),
+            iv.status === 'closed' && !observed && React.createElement("p", null, "Use the recorded Inconclusive decision to explain what remains unknown. A reusable lesson requires a calculated evaluation.")),
+        React.createElement("div", { className: "button-row" },
+            next.canAct && next.action && React.createElement(Button, { onClick: next.action }, next.label),
+            canShare && React.createElement(Button, { secondary: true, onClick: async () => {
+                    try {
+                        await navigator.clipboard.writeText(url.href);
+                        toast('Handoff link copied. Share it with the person taking the next step.');
+                    }
+                    catch {
+                        const input = document.getElementById('intervention-handoff-link');
+                        const sharing = input?.closest('details');
+                        if (sharing)
+                            sharing.open = true;
+                        jump('intervention-handoff-link');
+                    }
+                } }, "Copy handoff link")),
+        canShare && React.createElement("details", null,
+            React.createElement("summary", null, "Share the intervention"),
+            React.createElement("label", null,
+                "Link to this record",
+                React.createElement("input", { id: "intervention-handoff-link", readOnly: true, value: url.href, onFocus: (event) => event.currentTarget.select() })),
+            React.createElement("p", null, "Open the link in a separate browser profile and sign in with the account taking the next step.")),
+        React.createElement("details", null,
+            React.createElement("summary", null, "Who does what at each stage?"),
+            React.createElement("ol", { className: "workflow-roles" }, workflowStages.map(([label, owner, instruction]) => React.createElement("li", { key: label },
+                React.createElement("strong", null,
+                    label,
+                    " \u00B7 ",
+                    owner),
+                React.createElement("p", null, instruction))))));
+}
 function ActionTimeline({ detail }) {
     const iv = detail.intervention;
     const insight = detail.insight;
@@ -1790,7 +2096,7 @@ function ActionTimeline({ detail }) {
                     event.actor_name),
                 React.createElement(QuestionTime, { value: event.created_at })),
             event.text && React.createElement("p", null, event.text),
-            event.evaluation_id && detail.evaluations.some((e) => e.id === event.evaluation_id) && React.createElement("button", { type: "button", className: "link", onClick: () => setState({ view: 'impact', selectedEvaluation: event.evaluation_id }) }, "View evaluation")))));
+            event.evaluation_id && detail.evaluations.some((e) => e.id === event.evaluation_id) && React.createElement("button", { type: "button", className: "link", onClick: () => openInterventionResult(event.evaluation_id) }, "View evaluation")))));
 }
 function ConcurrentEventForm({ intervention }) {
     const [date, setDate] = React.useState(intervention.start_date), [note, setNote] = React.useState('');
@@ -1867,11 +2173,11 @@ function InterventionPlan({ intervention, b }) {
                 React.createElement("dd", null, plan.assumptions))));
 }
 function Interventions({ b }) {
-    const s = useStore(), list = useQuery('/interventions', s.refreshTick), [status, setStatus] = React.useState('all'), [search, setSearch] = React.useState('');
+    const s = useStore(), list = useQuery('/interventions', s.refreshTick, workflowRefreshInterval), [status, setStatus] = React.useState('all'), [search, setSearch] = React.useState('');
     const [removing, setRemoving] = React.useState(null), [removed, setRemoved] = React.useState([]);
-    const detail = useQuery(s.selectedIntervention ? '/interventions/' + s.selectedIntervention : null, s.refreshTick);
+    const detail = useQuery(s.selectedIntervention ? '/interventions/' + s.selectedIntervention : null, s.refreshTick, workflowRefreshInterval);
     const rows = (list.data ?? []).filter(i => !removed.includes(i.id) && (status === 'all' || i.status === status) && inSelectedScope(b, s.context, i.team_id) && i.title.toLowerCase().includes(search.toLowerCase()));
-    function select(i) { setState({ selectedIntervention: i.id }); filters({ intervention_id: i.id }); }
+    function select(i) { openIntervention(i.id); }
     async function removeDraft(draft) {
         if (removing || !window.confirm(`Delete the draft “${draft.title}” and its draft tasks?`))
             return;
@@ -1899,10 +2205,10 @@ function Interventions({ b }) {
             React.createElement("div", null,
                 React.createElement("h2", null, "Accountability, from proposal to impact."),
                 React.createElement("p", null, "Evidence-linked decisions, independent approvals and recorded execution.")),
-            editorRoles.includes(b.user.role) && React.createElement(Button, { onClick: () => askQuestion('What intervention should we prioritize for this team?') },
+            editorRoles.includes(b.user.role) && React.createElement(Button, { onClick: () => askQuestion('What intervention should we prioritize for this team?', true) },
                 React.createElement(Icon, { name: "spark" }),
                 " Suggest a new intervention")),
-        (analystRoles.includes(b.user.role) || reviewerRoles.includes(b.user.role)) && React.createElement(VerifiedInsightRegister, { b: b }),
+        (analystRoles.includes(b.user.role) || reviewerRoles.includes(b.user.role)) && React.createElement(VerifiedInsightRegister, { b: b, interventions: list.data ?? [] }),
         React.createElement("div", { className: "intervention-layout" },
             React.createElement(Panel, { title: "Intervention portfolio", action: React.createElement(Badge, null,
                     rows.length,
@@ -1935,23 +2241,42 @@ function Interventions({ b }) {
                 React.createElement(Empty, { title: "The complete decision trail lives here." }, "Review its source evidence, evaluation plan, approval decisions, tasks and progress.")))));
 }
 function InterventionDetail({ detail, b }) {
-    const iv = detail.intervention, editor = editorRoles.includes(b.user.role), reviewer = reviewerRoles.includes(b.user.role), [reason, setReason] = React.useState(''), [fidelity, setFidelity] = React.useState(iv.fidelity ?? 0), [completion, setCompletion] = React.useState(''), [edit, setEdit] = React.useState(false), [task, setTask] = React.useState({ title: '', owner: iv.owner, due_date: iv.end_date }), [progress, setProgress] = React.useState(''), [disposition, setDisposition] = React.useState('');
+    const iv = detail.intervention, rights = detail.workflow, editor = rights.can_coordinate, [reason, setReason] = React.useState(''), [fidelity, setFidelity] = React.useState(iv.fidelity ?? 0), [completion, setCompletion] = React.useState(''), [edit, setEdit] = React.useState(false), [task, setTask] = React.useState({ title: '', owner: iv.owner, due_date: iv.end_date }), [progress, setProgress] = React.useState(''), [disposition, setDisposition] = React.useState('');
     const evaluation = detail.latest_evaluation;
-    const approval = detail.decisions.find((decision) => decision.to_status === 'approved');
+    const approval = [...detail.decisions].reverse().find((decision) => decision.to_status === 'approved');
     const final = detail.decisions.find((decision) => decision.to_status === 'closed');
-    const handoff = {
-        draft: 'Add a delivery task and record your rationale before submitting this draft for independent approval.',
-        submitted: 'A separate approver must begin review before recording a decision.',
-        under_review: 'Review the proposed action, evidence and safeguards before recording a decision.',
-        approved: 'The intervention can be launched with a recorded reason.',
-        active: 'Confirm delivery tasks and document implementation before marking this intervention complete.',
-    };
-    const available = { draft: editor ? ['submitted'] : [], submitted: reviewer ? ['under_review'] : [], under_review: reviewer ? ['approved', 'rejected', 'revision_requested'] : [], revision_requested: editor ? ['draft'] : [], approved: [...(editor ? ['active'] : []), ...(reviewer && iv.proposer_id !== b.user.id ? ['revision_requested'] : [])], active: editor ? ['completed'] : [], evaluated: reviewer && evaluation ? ['closed'] : [] };
+    const decisionsForStage = ['draft', 'submitted', 'under_review', 'approved', 'active', 'completed', 'revision_requested', 'rejected', 'closed'];
+    const available = decisionsForStage.filter(state => rights.transitions.includes(state));
+    const reviewDateReady = b.organization.synthetic || !iv.review_date || rights.today >= iv.review_date;
+    const canRunEvaluation = rights.can_evaluate && reviewDateReady && ['completed', 'evaluated'].includes(iv.status);
+    function runEvaluation() {
+        return act(async () => {
+            const record = await post(`/interventions/${iv.id}/evaluate`);
+            openInterventionResult(record.id);
+        }, 'Evaluation review recorded.');
+    }
+    function decisionReady(state) {
+        if (reason.trim().length < 10)
+            return false;
+        if (state === 'closed')
+            return !!disposition;
+        if (state === 'active')
+            return rights.current_approval && (b.organization.synthetic || rights.today === iv.start_date);
+        if (state === 'completed')
+            return detail.tasks.length > 0 && detail.tasks.every((task) => task.done)
+                && completion.trim().length >= 15 && fidelity >= 0 && fidelity <= 100 && (b.organization.synthetic || rights.today >= iv.end_date);
+        return true;
+    }
     async function transition(status) { await post(`/interventions/${iv.id}/transition`, { status, version: iv.version, reason, fidelity: status === 'completed' ? fidelity : null, completion_evidence: status === 'completed' ? completion : null, ...(status === 'closed' ? { disposition, evaluation_id: evaluation.id } : {}) }); }
+    function askEvaluation() {
+        const period = [...iv.evaluation_plan.followup_periods].sort().at(-1) ?? getState().context.period;
+        filters({ period, team_ids: [iv.team_id], department_id: null, unit_id: null, intervention_id: iv.id });
+        askQuestion('What did this intervention evaluation find?', true);
+    }
     const fields = ['team_id', 'title', 'problem', 'mechanism', 'owner', 'start_date', 'end_date', 'review_date', 'safeguards', 'insight_id', 'costs', 'evidence_ids', 'evaluation_plan', 'risks'];
     return React.createElement(Panel, { title: iv.title, action: React.createElement(Status, { value: iv.status }) },
         b.organization.synthetic && React.createElement(Badge, null, "Fictional demonstration"),
-        handoff[iv.status] && React.createElement("p", { className: "intervention-handoff" }, handoff[iv.status]),
+        React.createElement(InterventionWorkflow, { detail: detail, b: b, onEdit: () => setEdit(true), onEvaluate: runEvaluation }),
         React.createElement("dl", { className: "document-facts intervention-facts" },
             React.createElement("div", null,
                 React.createElement("dt", null, "Target group"),
@@ -1982,7 +2307,9 @@ function InterventionDetail({ detail, b }) {
                 React.createElement("dd", null, final?.disposition ? human(final.disposition) : 'No disposition recorded'))),
         React.createElement("div", { className: "intervention-jumps" },
             React.createElement("a", { href: "#action-timeline" }, "Jump to action timeline"),
-            evaluation && React.createElement("button", { type: "button", className: "link", onClick: () => setState({ view: 'impact', selectedEvaluation: evaluation.id }) }, "Open evaluation")),
+            evaluation && React.createElement(React.Fragment, null,
+                React.createElement("button", { type: "button", className: "link", onClick: () => openInterventionResult(evaluation.id) }, "Open evaluation"),
+                React.createElement("button", { type: "button", className: "link", onClick: askEvaluation }, "Ask ActionLoop about this evaluation"))),
         React.createElement("p", null, iv.problem),
         detail.insight && React.createElement("p", null,
             React.createElement("strong", null, "Linked verified insight"),
@@ -1997,11 +2324,11 @@ function InterventionDetail({ detail, b }) {
             "Evidence ",
             i + 1))),
         React.createElement(InterventionPlan, { intervention: iv, b: b }),
-        editor && ['draft', 'revision_requested'].includes(iv.status) && React.createElement(Button, { secondary: true, onClick: () => setEdit(true) }, "Edit current draft"),
+        rights.can_edit && ['draft', 'revision_requested'].includes(iv.status) && React.createElement(Button, { secondary: true, onClick: () => setEdit(true) }, "Edit current draft"),
         edit && React.createElement(Modal, { title: "Edit intervention draft", wide: true, onClose: () => setEdit(false) },
             React.createElement(ProposalForm, { initial: Object.fromEntries(fields.map(k => [k, iv[k]])), b: b, onSave: async (p) => { await api(`/interventions/${iv.id}?version=${iv.version}`, { method: 'PUT', body: JSON.stringify(p) }); setEdit(false); refresh(); toast('Proposal updated with a new version.'); } })),
-        (available[iv.status] ?? []).length > 0 && React.createElement("div", { className: "action-section" },
-            React.createElement("h3", null, "Next authorized decision"),
+        available.length > 0 && React.createElement("div", { className: "action-section" },
+            React.createElement("h3", { id: "intervention-decision", tabIndex: -1 }, "Next authorized decision"),
             React.createElement("label", null,
                 "Decision reason",
                 React.createElement("textarea", { "aria-label": "Decision reason", value: reason, minLength: 10, onChange: (e) => setReason(e.target.value), placeholder: "Record the evidence, rationale and limitations (at least 10 characters)." })),
@@ -2017,11 +2344,11 @@ function InterventionDetail({ detail, b }) {
                 React.createElement("select", { "aria-label": "Final disposition", value: disposition, onChange: (e) => setDisposition(e.target.value) },
                     React.createElement("option", { value: "" }, "Choose a disposition"),
                     (evaluation.result.status === 'calculated' ? dispositionChoices : ['inconclusive']).map(value => React.createElement("option", { key: value, value: value }, human(value))))),
-            React.createElement("div", { className: "button-row" }, available[iv.status].map(st => React.createElement(Button, { key: st, secondary: ['rejected', 'revision_requested'].includes(st), disabled: reason.trim().length < 10 || (st === 'closed' && !disposition), onClick: () => act(() => transition(st), 'Decision recorded: ' + human(st)) }, { submitted: 'Submit for approval', under_review: 'Begin review', approved: 'Approve proposal', rejected: 'Reject proposal', revision_requested: 'Request revision', draft: 'Return to draft', active: 'Activate intervention', completed: 'Confirm completed', closed: 'Record final disposition' }[st]))),
+            React.createElement("div", { className: "button-row" }, available.map(st => React.createElement(Button, { key: st, secondary: ['rejected', 'revision_requested'].includes(st), disabled: !decisionReady(st), onClick: () => act(() => transition(st), 'Decision recorded: ' + human(st)) }, { submitted: 'Submit for approval', under_review: 'Begin review', approved: 'Approve proposal', rejected: 'Reject proposal', revision_requested: 'Request revision', draft: 'Return to draft', active: 'Activate intervention', completed: 'Confirm completed', closed: 'Record final disposition' }[st]))),
             React.createElement("p", { className: "source-note" }, "The proposer cannot approve their own intervention. Stale versions and invalid transitions are rejected.")),
-        analystRoles.includes(b.user.role) && ['completed', 'evaluated'].includes(iv.status) && React.createElement(Button, { onClick: () => act(async () => { const record = await post(`/interventions/${iv.id}/evaluate`); setState({ view: 'impact', selectedEvaluation: record.id }); }, 'Evaluation review recorded.') }, "Run planned evaluation"),
+        canRunEvaluation && React.createElement(Button, { onClick: runEvaluation }, "Run planned evaluation"),
         React.createElement("div", { className: "action-section" },
-            React.createElement("h3", null, "Execution tasks"),
+            React.createElement("h3", { id: "intervention-tasks", tabIndex: -1 }, "Execution tasks"),
             detail.tasks.length ? detail.tasks.map((t) => React.createElement("div", { className: "task-row", key: t.id },
                 React.createElement("div", null,
                     React.createElement("strong", null,
@@ -2111,24 +2438,32 @@ function EvaluationComparison({ result, b }) {
                 React.createElement("dd", null, outcomeValue(result.model.slope_change, unit, true)))));
 }
 function Impact({ b }) {
-    const s = useStore(), evaluations = useQuery('/evaluations', s.refreshTick), lessons = useQuery('/lessons', s.refreshTick), [tab, setTab] = React.useState('evaluation'), [lesson, setLesson] = React.useState('');
-    const rows = (evaluations.data ?? []).filter(e => inSelectedScope(b, s.context, e.team_id));
-    const setSelected = (id) => setState({ selectedEvaluation: id });
-    const chosen = rows.find(e => e.id === s.selectedEvaluation) ?? rows.find(e => e.intervention_id === s.context.intervention_id) ?? rows[0], result = chosen?.result;
+    const s = useStore(), evaluations = useQuery('/evaluations', s.refreshTick, workflowRefreshInterval), lessons = useQuery('/lessons', s.refreshTick, workflowRefreshInterval);
+    const [tab, setTab] = React.useState(s.learningEvaluation ? 'learning' : 'evaluation'), [lesson, setLesson] = React.useState('');
+    const records = evaluations.data ?? [];
+    const requested = records.find(e => e.id === s.selectedEvaluation);
+    const rows = records.filter(e => e.id === s.selectedEvaluation || inSelectedScope(b, s.context, e.team_id));
+    const setSelected = (id) => setState({ selectedEvaluation: id, learningEvaluation: null });
+    const chosen = s.selectedEvaluation ? requested : s.context.intervention_id ? rows.find(e => e.intervention_id === s.context.intervention_id) : rows[0];
+    const result = chosen?.result;
     const followupLabel = result?.followup_label ?? (result?.followup_periods?.some((p) => b.periods.some(row => row.id === p && row.start_date <= chosen?.intervention_end)) ? 'Observed during implementation or later' : 'Follow-up');
-    const reviewed = (lessons.data ?? []).filter(l => rows.some(e => e.id === l.evaluation_id));
+    const reviewed = (lessons.data ?? []).filter(l => s.learningEvaluation ? l.evaluation_id === s.learningEvaluation : rows.some(e => e.id === l.evaluation_id));
+    React.useEffect(() => { if (s.learningEvaluation)
+        setTab('learning'); }, [s.learningEvaluation]);
     return React.createElement(React.Fragment, null,
         React.createElement("div", { className: "section-intro" },
             React.createElement("div", null,
                 React.createElement("h2", null, "Measure change. Challenge attribution."),
                 React.createElement("p", null, "Observed outcomes, estimated effects and financial scenarios are deliberately kept separate.")),
             b.organization.synthetic && React.createElement(Badge, { tone: "amber" }, "Fictional demonstration outcomes")),
-        React.createElement("div", { className: "tabs" }, [['evaluation', 'Evaluation results'], ['learning', 'Reviewed learning'], ['roi', 'Financial scenarios'], ['trials', 'Multi-team trials'], ['benefits', 'Finance reconciliation']].map(([id, label]) => React.createElement("button", { key: id, className: tab === id ? 'active' : '', onClick: () => setTab(id) }, label))),
+        React.createElement("div", { className: "tabs" }, [['evaluation', 'Evaluation results'], ['learning', 'Reviewed learning'], ['roi', 'Financial scenarios'], ['trials', 'Multi-team trials'], ['benefits', 'Finance reconciliation']].map(([id, label]) => React.createElement("button", { key: id, className: tab === id ? 'active' : '', onClick: () => { setState({ learningEvaluation: null }); setTab(id); } }, label))),
         tab === 'trials' && React.createElement(TrialWorkbench, { b: b }),
         " ",
         tab === 'benefits' && React.createElement(BenefitLedger, { b: b }),
         " ",
-        tab === 'evaluation' && React.createElement(React.Fragment, null, evaluations.loading ? React.createElement(Loading, null) : evaluations.error ? React.createElement(ErrorBox, { message: evaluations.error }) : !chosen ? React.createElement(Empty, { title: "No evaluation in this scope" }, "Complete an approved intervention and run its evaluation from the intervention workspace.") : React.createElement(React.Fragment, null,
+        tab === 'evaluation' && React.createElement(React.Fragment, null, evaluations.loading ? React.createElement(Loading, null) : evaluations.error ? React.createElement(ErrorBox, { message: evaluations.error }) : !chosen ? React.createElement(React.Fragment, null,
+            React.createElement(Empty, { title: "No evaluation in this scope" }, s.selectedEvaluation ? 'The requested evaluation is unavailable to this account.' : 'Complete an approved intervention and run its evaluation from the intervention workspace.'),
+            s.selectedEvaluation && React.createElement(Button, { secondary: true, onClick: () => setState({ selectedEvaluation: null, learningEvaluation: null }) }, "Return to evaluations in scope")) : React.createElement(React.Fragment, null,
             React.createElement(Panel, { title: "Evaluation record", headingId: "evaluation-evidence" },
                 React.createElement("label", null,
                     "Choose an evaluated intervention",
@@ -2155,7 +2490,11 @@ function Impact({ b }) {
                     React.createElement("strong", null, outcomeValue(value, b.metrics[result.outcome]?.unit ?? '', label === 'Observed change' || label === 'Descriptive adjusted change'))))) : React.createElement("div", { className: "inline-note amber" },
                     React.createElement("strong", null, "Comparison withheld"),
                     React.createElement("p", null, result.interpretation ?? result.notice ?? 'Review the evidence before drawing a conclusion.')),
-                React.createElement(SourceNote, null, "These observational comparisons describe change. Causal impact requires a credible design and evidence.")),
+                React.createElement(SourceNote, null, "These observational comparisons describe change. Causal impact requires a credible design and evidence."),
+                React.createElement("div", { className: "action-section" },
+                    React.createElement("h3", null, "Review the decision"),
+                    React.createElement("p", null, "The intervention record shows the next authorized step, the final disposition when recorded, and the learning handoff."),
+                    React.createElement(Button, { secondary: true, onClick: () => openIntervention(chosen.intervention_id) }, "Open decision and handoff"))),
             React.createElement(Panel, { title: "Baseline, follow-up & comparison" },
                 result.status === 'calculated' && React.createElement(LineChart, { data: result.trend ?? [], series: [{ key: 'treated', label: 'Target team', unit: b.metrics[result.outcome]?.unit }, { key: 'comparison', label: 'Comparison teams', unit: b.metrics[result.outcome]?.unit }], title: `${b.metrics[result.outcome]?.label ?? human(chosen.outcome)} by reporting quarter`, scope: b.teams.find(team => team.id === chosen.team_id)?.name ?? 'Selected team', sharedScale: true }),
                 React.createElement(EvaluationCoverage, { result: result }),
@@ -2184,7 +2523,7 @@ function Impact({ b }) {
                 React.createElement("div", { className: "inline-note amber" }, result.limitations?.map((t, i) => React.createElement("p", { key: i }, t))),
                 result.status === 'calculated' && React.createElement(EvaluationComparison, { result: result, b: b }),
                 " ",
-                React.createElement(Button, { secondary: true, onClick: () => { setState({ view: 'interventions', selectedIntervention: chosen.intervention_id }); filters({ intervention_id: chosen.intervention_id }); } }, "Open intervention and execution evidence")),
+                React.createElement(Button, { secondary: true, onClick: () => { openIntervention(chosen.intervention_id); } }, "Open intervention and execution evidence")),
             result.status === 'calculated' && analystRoles.includes(b.user.role) && React.createElement(Panel, { title: "Capture a lesson for independent review" },
                 React.createElement("form", { className: "form-stack", onSubmit: (e) => { e.preventDefault(); act(async () => { await post('/lessons', { evaluation_id: chosen.id, text: lesson }); setLesson(''); setTab('learning'); }, 'Lesson submitted for independent review.'); } },
                     React.createElement("label", null,
@@ -2193,17 +2532,21 @@ function Impact({ b }) {
                     React.createElement(Button, { type: "submit" }, "Submit lesson for review"))))),
         tab === 'learning' && React.createElement(Panel, { title: "Organizational learning registry", action: React.createElement(Badge, null,
                 reviewed.length,
-                " visible records") }, lessons.error ? React.createElement(ErrorBox, { message: lessons.error }) : reviewed.length ? reviewed.map(l => React.createElement("article", { className: "lesson", key: l.id },
-            React.createElement("div", { className: "panel-heading" },
-                React.createElement(Status, { value: l.state }),
-                React.createElement("span", { className: "small muted" }, l.created_at)),
-            React.createElement("p", null, l.text),
-            React.createElement("button", { className: "link", onClick: () => { setSelected(l.evaluation_id); setTab('evaluation'); } }, "Inspect supporting evaluation \u2192"),
-            l.state === 'draft' && reviewerRoles.includes(b.user.role) && l.author_id !== b.user.id && React.createElement("div", { className: "button-row" }, [true, false].map(approve => React.createElement(Button, { key: String(approve), secondary: !approve, onClick: () => { const note = window.prompt('Record your independent review rationale (at least 10 characters).'); if (note)
-                    act(() => post(`/lessons/${l.id}/review`, { approve, note }), approve ? 'Lesson approved for governed knowledge reuse.' : 'Lesson rejected.'); } }, approve ? 'Approve lesson' : 'Reject lesson'))),
-            l.review_note && React.createElement("p", { className: "source-note" },
-                "Review: ",
-                l.review_note))) : React.createElement(Empty, { title: "No lessons in this scope" }, "Lessons must be tied to a calculated evaluation. Only independently reviewed lessons are available for assistant reuse.")),
+                " visible records") },
+            s.learningEvaluation && React.createElement("p", null,
+                "Showing lessons linked to this evaluation. ",
+                React.createElement("button", { type: "button", className: "link", onClick: () => setState({ learningEvaluation: null }) }, "Show all learning in scope")),
+            lessons.loading ? React.createElement(Loading, null) : lessons.error ? React.createElement(ErrorBox, { message: lessons.error }) : reviewed.length ? reviewed.map(l => React.createElement("article", { className: "lesson", key: l.id },
+                React.createElement("div", { className: "panel-heading" },
+                    React.createElement(Status, { value: l.state }),
+                    React.createElement("span", { className: "small muted" }, l.created_at)),
+                React.createElement("p", null, l.text),
+                React.createElement("button", { className: "link", onClick: () => { setSelected(l.evaluation_id); setTab('evaluation'); } }, "Inspect supporting evaluation \u2192"),
+                l.state === 'draft' && reviewerRoles.includes(b.user.role) && l.author_id !== b.user.id && React.createElement("div", { className: "button-row" }, [true, false].map(approve => React.createElement(Button, { key: String(approve), secondary: !approve, onClick: () => { const note = window.prompt('Record your independent review rationale (at least 10 characters).'); if (note)
+                        act(() => post(`/lessons/${l.id}/review`, { approve, note }), approve ? 'Lesson approved for governed knowledge reuse.' : 'Lesson rejected.'); } }, approve ? 'Approve lesson' : 'Reject lesson'))),
+                l.review_note && React.createElement("p", { className: "source-note" },
+                    "Review: ",
+                    l.review_note))) : React.createElement(Empty, { title: "No lessons in this scope" }, "Lessons must be tied to a calculated evaluation. Only independently reviewed lessons are available for assistant reuse.")),
         tab === 'roi' && React.createElement(ROIScenarios, null));
 }
 function ROIScenarios() { const [costs, setCosts] = React.useState({ software: 500, implementation: 500, integration: 0, training: 300, management_time: 600, evaluation: 400, delivery: 500 }), [unit, setUnit] = React.useState('absence_hours'), [units, setUnits] = React.useState(100), [value, setValue] = React.useState(40), [attribution, setAttribution] = React.useState(.5), [assumptions, setAssumptions] = React.useState('Illustrative assumptions only: monetization and attribution must be independently justified.'), [result, setResult] = React.useState(null), [err, setErr] = React.useState(''); return React.createElement(Panel, { title: "What-if financial scenarios" },
@@ -2521,7 +2864,7 @@ function AdminSettings({ b, d }) {
                     React.createElement(Button, { type: "submit" }, "Create authorized account")))));
 }
 function Operations() { const s = useStore(), ops = useQuery('/operations', s.refreshTick); return React.createElement(React.Fragment, null,
-    React.createElement(Panel, { title: "Local operations & integration status" }, ops.loading ? React.createElement(Loading, null) : ops.error ? React.createElement(ErrorBox, { message: ops.error }) : ops.data && React.createElement(React.Fragment, null,
+    React.createElement(Panel, { title: "Service and data status" }, ops.loading ? React.createElement(Loading, null) : ops.error ? React.createElement(ErrorBox, { message: ops.error }) : ops.data && React.createElement(React.Fragment, null,
         React.createElement("div", { className: "definition-grid" }, Object.entries(ops.data).filter(([k]) => k !== 'jobs').map(([k, v]) => React.createElement("div", { key: k },
             React.createElement("span", null, human(k)),
             React.createElement(ReadableValue, { value: v })))),
@@ -2602,7 +2945,7 @@ function WorkspaceDivider({ width, maximum, onResize, onReset }) {
         React.createElement("span", { "aria-hidden": "true" }));
 }
 function Workspace({ user, onLogout }) {
-    const s = useStore(), bootstrap = useQuery('/bootstrap', s.refreshTick), d = useQuery(bootstrap.data ? '/dashboard?' + query(s.context) : null, s.refreshTick), notifications = useQuery('/notifications', s.refreshTick), [profile, setProfile] = React.useState(false), [showNotifications, setShowNotifications] = React.useState(false);
+    const s = useStore(), bootstrap = useQuery('/bootstrap', s.refreshTick), d = useQuery(bootstrap.data ? '/dashboard?' + query(s.context) : null, s.refreshTick), notifications = useQuery('/notifications', s.refreshTick, workflowRefreshInterval), [profile, setProfile] = React.useState(false), [showNotifications, setShowNotifications] = React.useState(false);
     const initialized = React.useRef(false);
     React.useEffect(() => { if (bootstrap.data && !initialized.current) {
         initialized.current = true;
@@ -2621,9 +2964,14 @@ function Workspace({ user, onLogout }) {
         return () => observer.disconnect();
     }, [ready]);
     React.useEffect(() => {
-        if (!s.questionRequest)
+        const request = s.questionRequest;
+        if (!request)
             return;
         const narrow = window.matchMedia('(max-width: 900px)').matches;
+        if (narrow && ('dashboard' in request || 'draft' in request && request.draft)) {
+            setLayout('assistant');
+            return;
+        }
         setLayout(current => current === 'dashboard' ? (narrow ? 'assistant' : 'split') : current);
     }, [s.questionRequest]);
     const maximum = Math.max(minimumAssistantWidth, workspaceWidth - minimumDashboardWidth - dividerWidth);
@@ -2745,11 +3093,18 @@ function App() {
             setUser(principal());
         setChecking(false);
     } }); return () => { live = false; }; }, []);
+    React.useEffect(() => {
+        const id = new URLSearchParams(window.location.search).get('intervention');
+        if (user && id && /^[A-Za-z0-9_-]{1,100}$/.test(id))
+            openIntervention(id);
+    }, [user?.id, user?.org_id]);
     React.useEffect(() => { if (!s.toast)
         return; const t = setTimeout(() => setState({ toast: null }), 8000); return () => clearTimeout(t); }, [s.toast]);
     function showScreen(next) {
-        if (['http:', 'https:'].includes(window.location.protocol))
-            window.history.replaceState(null, '', next === 'login' ? '/sign-in' : '/');
+        if (['http:', 'https:'].includes(window.location.protocol)) {
+            const path = next === 'login' ? '/sign-in' : '/';
+            window.history.replaceState(null, '', path + window.location.search);
+        }
         setScreen(next);
     }
     async function logout() {
@@ -2777,7 +3132,7 @@ function App() {
     return React.createElement(React.Fragment, null,
         checking ? React.createElement("div", { className: "app-loading" },
             React.createElement(Brand, { dark: true }),
-            React.createElement(Loading, { label: "Opening your local workspace\u2026" })) : user ? React.createElement(Workspace, { user: user, onLogout: logout }) : screen === 'login' ? React.createElement(Login, { onSuccess: u => { rememberLiveMode(null); clearStore(); setUser(u); }, onBack: () => showScreen('landing') }) : React.createElement(Landing, { onEnter: () => showScreen('login') }),
+            React.createElement(Loading, { label: "Opening your workspace\u2026" })) : user ? React.createElement(Workspace, { user: user, onLogout: logout }) : screen === 'login' ? React.createElement(Login, { onSuccess: u => { rememberLiveMode(null); clearStore(); setUser(u); }, onBack: () => showScreen('landing') }) : React.createElement(Landing, { onEnter: () => showScreen('login') }),
         " ",
         s.toast && React.createElement("div", { className: "toast", role: "status" },
             React.createElement("span", null, s.toast),

@@ -1,6 +1,6 @@
 # Presenter guide
 
-Sign in as **Analyst**. Keep a separate browser profile or private window for **Approver**. Use each account’s existing local password. On **Dashboard**, select **2026-Q3** and click **Reset filters**. Use local analytics mode. All observations, guidance and delivery records in this replay are fictional. [Open the local prototype](http://localhost:8080/sign-in)
+Sign in as **Analyst**. Keep a separate browser profile or private window for **Approver**. Use the credentials issued for the workspace you’re opening. On **Dashboard**, select **2026-Q3** and click **Reset filters**. Use local analytics mode. All observations, guidance and delivery records in this replay are fictional. [Hosted sign-in guide](HOSTED_PROTOTYPE.md) · [Open the local prototype](http://localhost:8080/sign-in)
 
 ## Question and evidence
 

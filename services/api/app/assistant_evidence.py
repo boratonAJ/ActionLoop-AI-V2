@@ -25,6 +25,7 @@ WHY = 'Why did this metric change?'
 CONTRIBUTION = 'Which team contributed most to this result?'
 NEXT = 'What should I investigate next?'
 LIMITS = 'What are the limitations of this comparison?'
+COVERAGE = 'Which observations are missing from this comparison?'
 
 DEFINITIONS = {
     'attention': ('Team review priority', 'Weighted screening score using engagement deterioration, persistence, operational signals, survey dimensions and response coverage.'),
@@ -178,6 +179,8 @@ class DashboardReading:
 
 def question_kind(question):
     text = normalized(question)
+    if re.search(r'\b(?:coverage|missing observations|observations are missing|eligible observations)\b', text):
+        return 'coverage'
     if re.search(r'\b(contribut\w*|which team.*dr\w+)\b', text):
         return 'contribution'
     if re.search(r'\b(limit\w*|caveats?|comparab\w*|how reliable)\b', text):
@@ -190,6 +193,8 @@ def question_kind(question):
 
 
 def follow_ups(kind, association_view):
+    if kind == 'next':
+        return [COVERAGE, LIMITS]
     options = [NEXT, LIMITS, 'What does this result mean?'] if association_view else [WHY, CONTRIBUTION, NEXT, LIMITS]
     current = {'change': 'What does this result mean?' if association_view else WHY,
                'contribution': CONTRIBUTION, 'limitations': LIMITS, 'next': NEXT}.get(kind)
@@ -244,13 +249,17 @@ def dashboard_reading(db, user, context, anchor, catalog, question, label):
         elif kind == 'limitations':
             summary = 'Shared timing, repeated measures and unmeasured differences can affect these associations.'
         elif kind == 'next':
-            summary = f"Start with measurement coverage and timing for {lead['dimension']}, then test other explanations."
+            summary = f"Check how many comparable pairs were available for {lead['dimension']} before interpreting the association."
+        elif kind == 'coverage':
+            summary = f"{lead['dimension']} has {lead['n']} eligible team-quarter pairs across {lead['teams']} teams."
         else:
             summary = f"{lead['dimension']} has the strongest released Spearman association with {label} in this chart."
         observations = [f"Spearman ρ = {lead['spearman']:.2f} for {lead['dimension']}."] if lead else []
         steps = (['Add comparable, released engagement and outcome observations across eligible teams.'] if not lead else
-                 ['Review missing pairs and whether measurement timing or team composition changed.'])
-        return DashboardReading(metadata, result, summary, observations, steps, prompts)
+                 ['Check that the survey and outcome were measured at compatible times. Compare the number of eligible pairs across dimensions before drawing conclusions.'])
+        if kind == 'coverage' and lead:
+            observations.append('Missing and protected pairs are excluded. Pair counts can differ by dimension.')
+        return DashboardReading(metadata, {**result, 'investigation_step': kind}, summary, observations, steps, prompts)
 
     result = metric_analysis(db, user, context, anchor.metric, include_contributions=True)
     metadata = metric_card(scope, context, result, [
@@ -286,10 +295,21 @@ def dashboard_reading(db, user, context, anchor, catalog, question, label):
         elif kind == 'limitations':
             summary = 'This is a comparison of released aggregates. Coverage and the mix of teams can change between quarters.'
         elif kind == 'next':
-            summary = 'Start by checking data coverage and team weights in both quarters.'
+            summary = (f"Check which teams had eligible {label.lower()} observations in {baseline} and {context.period}. "
+                       'A change in coverage can affect the comparison.')
         else:
             summary = f'The dashboard measures a change in {label.lower()} from {baseline} to {context.period}.'
         if leader and abs(leader['contribution']) > 0 and kind in ('contribution', 'change', 'next'):
             observations.append(f"Largest absolute contribution: {leader['team']}, {leader['contribution']:+,.2f} {change_unit}.")
             metadata.limitations.append('Contributions subtract each team’s weighted aggregate term across quarters. They explain the arithmetic, including changes in coverage and weights.')
-    return DashboardReading(metadata, result, summary, observations, steps, prompts)
+    if kind == 'coverage':
+        current = result['coverage']
+        summary = (f"{context.period} has {current['eligible']} eligible observations, {current['missing']} with missing data "
+                   f"and {current['protected']} protected observations excluded for {label.lower()}.")
+        if baseline:
+            previous = result['baseline_coverage']
+            observations.append(f"{baseline}: {previous['eligible']} eligible, {previous['missing']} missing and "
+                                f"{previous['protected']} protected.")
+        if value is not None and change is not None:
+            steps = ['Compare eligible observations in both quarters. If coverage differs, check team weights and metric definitions before acting on the change.']
+    return DashboardReading(metadata, {**result, 'investigation_step': kind}, summary, observations, steps, prompts)

@@ -104,6 +104,83 @@ def detail(client, iid):
     return response.json()
 
 
+def test_typed_manager_case_reaches_an_evidence_linked_decision(actors):
+    analyst, approver = actors['analyst'], actors['approver']
+
+    def ask(question, previous=None):
+        request = {'question': question, 'context': CONTEXT}
+        if previous:
+            context = previous['visualization_plan']['filters']
+            request.update(conversation_id=previous['conversation_id'], reply_to=previous['turn_id'],
+                           context={**context, 'revision': context['revision'] + (not previous['clarification'])})
+        return post(analyst, '/agent/ask', request)
+
+    pending = ask('Do engagement and performance move together?')
+    assert pending['clarification']['type'] == 'association_outcome' and not pending['evidence_ids']
+    attendance = ask('Missing work is what I care about', pending)
+    assert attendance['clarification'] is None and attendance['data']['outcome'] == 'absence_rate'
+    assert attendance['analytical_evidence']['period'] == '2026-Q3' and attendance['evidence_ids']
+    previous_quarter = ask('What about the previous quarter?', attendance)
+    assert previous_quarter['intent'] == 'association' and previous_quarter['data']['outcome'] == 'absence_rate'
+    assert previous_quarter['context']['period'] == '2026-Q2'
+
+    priority = ask('If we can help just one team in 2026-Q3, where should we start?', previous_quarter)
+    assert priority['intent'] == 'attention' and priority['context']['period'] == '2026-Q3'
+    team = priority['visualization_plan']['highlighted_team_ids'][0]
+    proposal = ask('What could we try first?', priority)
+    assert proposal['intent'] == 'recommendation' and proposal['context']['team_ids'] == [team]
+    assert proposal['proposal']['team_id'] == team and len(proposal['action_basis']['options']) >= 2
+    assert proposal['citations'] and proposal['evidence_ids']
+    insight = post(analyst, '/insights', {'turn_id': proposal['turn_id'], 'verification_note': REASON})
+    plan = {**draft(proposal), 'insight_id': insight['id'], 'title': 'Shift review pilot case'}
+
+    intervention = execute(analyst, approver, plan, record_event=True)
+    iid = intervention['id']
+    assert detail(analyst, iid)['workflow']['can_evaluate'] is True
+    assert detail(approver, iid)['workflow']['can_evaluate'] is False
+    evaluation = post(analyst, f'/interventions/{iid}/evaluate')
+    assert evaluation['result']['status'] == 'calculated'
+    assert evaluation['result']['concurrent_events'] and not evaluation['result']['validated_attributable_impact']
+    summary = ask('Did the Shift review pilot case make a difference?', proposal)
+    assert summary['intent'] == 'evaluation' and summary['data']['intervention_id'] == iid and summary['evidence_ids']
+    reviewed = detail(approver, iid)
+    assert reviewed['workflow']['transitions'] == ['closed']
+    assert detail(analyst, iid)['workflow']['transitions'] == []
+    transition(approver, reviewed['intervention'], 'closed', disposition='adapt', evaluation_id=evaluation['id'])
+    recorded = detail(analyst, iid)
+    assert recorded['insight']['id'] == insight['id'] and recorded['decisions'][-1]['disposition'] == 'adapt'
+    assert recorded['decisions'][-1]['evaluation_id'] == evaluation['id']
+    assert recorded['workflow']['transitions'] == []
+    lesson = post(analyst, '/lessons', {'evaluation_id': evaluation['id'],
+                  'text': 'The fictional scheduling change and delivery check informed the decision to adapt.'})
+    assert detail(analyst, iid)['lessons'] == [{'id': lesson['id'], 'state': 'draft', 'own': True, 'can_review': False}]
+    assert detail(approver, iid)['lessons'][0]['can_review'] is True
+    post(approver, f"/lessons/{lesson['id']}/review", {'approve': True, 'note': REASON})
+    assert detail(analyst, iid)['lessons'][0]['state'] == 'approved'
+
+
+def test_revision_handoff_and_independent_reviewer_permissions(actors):
+    admin, approver, analyst = actors['admin'], actors['approver'], actors['analyst']
+    plan = draft(recommendation(admin))
+    intervention = post(admin, '/interventions', plan)
+    iid = intervention['id']
+    assert detail(admin, iid)['workflow']['transitions'] == ['submitted']
+    assert not detail(analyst, iid)['workflow']['can_edit']
+    intervention = transition(admin, intervention, 'submitted')
+    assert detail(admin, iid)['workflow']['is_proposer']
+    assert detail(admin, iid)['workflow']['transitions'] == []
+    transition(admin, intervention, 'under_review', 403)
+    assert detail(approver, iid)['workflow']['transitions'] == ['under_review']
+    intervention = transition(approver, intervention, 'under_review')
+    returned = transition(approver, intervention, 'revision_requested')
+    handoff = detail(admin, iid)
+    assert handoff['workflow']['transitions'] == ['draft'] and handoff['workflow']['can_edit']
+    assert handoff['decisions'][-1]['reason'] == REASON
+    revised = transition(admin, returned, 'draft')
+    resubmitted = transition(admin, revised, 'submitted')
+    assert resubmitted['status'] == 'submitted' and not detail(approver, iid)['workflow']['current_approval']
+
+
 def test_verified_insight_is_independent_and_recommendation_has_two_options(actors, db):
     analyst, approver = actors['analyst'], actors['approver']
     result = recommendation(analyst)

@@ -5,7 +5,7 @@ The suite exercises the native assistant API using fictional Meridian Works and 
 
 ## Measured results
 
-The final run covered **95 scenarios across 14 categories** on November 28, 2026. It completed **93 scenarios**.
+The November 28, 2026 run covered **95 scenarios across 14 categories** and completed **93 scenarios**. An offline rerun on December 8 completed **95 of 95** after both paraphrases were fixed. All 63 scenarios with numerical checks passed in the rerun. These are fixed English scenarios on fictional data.
 
 | Measure | Result |
 | --- | --- |
@@ -75,7 +75,7 @@ Regression tests cover the conflicting filters, invalid quarter and recovery, da
 
 ## Highest competition risks
 
-1. **Free-form language coverage.** Two paraphrases miss the intended route. Judges using unfamiliar wording may need to specify the registered measure or select a dashboard card.
+1. **Free-form language coverage.** Unfamiliar wording may still require a clarification. Exercise the [workload case](WORKLOAD_CASE.md) using your own phrasing and check the interpreted question before relying on the result.
 2. **Evidence interpretation.** The demonstrations verify calculations and source handling against fictional data. An association or descriptive intervention estimate can still be overread. A judge walkthrough should point out the displayed baseline, sample, and causal limitation.
 3. **Live provider acceptance.** The timeout and refusal scenarios use mocks. Provider access, billing, network latency, and a selected live model's compatibility remain part of the separate Phase 7 verification. [Controlled live test runbook](PHASE_7_LIVE_MODEL.md)
 

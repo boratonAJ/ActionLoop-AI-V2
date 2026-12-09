@@ -71,8 +71,8 @@ def validate() -> None:
                 raise RuntimeError('Hosted application origins must be explicit HTTPS origins.')
     if AI_PROVIDER_MODE not in (*EXTERNAL_AI_MODES, 'mock'):
         raise RuntimeError('Unknown AI provider mode.')
-    if AI_PROVIDER_MODE in ('azure', 'mock') and ENVIRONMENT not in ('local', 'test'):
-        raise RuntimeError('Classroom Azure and mock model modes are available in local and test environments.')
+    if AI_PROVIDER_MODE == 'mock' and ENVIRONMENT not in ('local', 'test'):
+        raise RuntimeError('Mock model mode is available in local and test environments.')
     if LIVE_AI and AI_PROVIDER_MODE == 'openai' and not openai_configured():
         raise RuntimeError('Live AI requires a server key, a model ID, finite positive rates and a spending allowance.')
 
@@ -98,7 +98,8 @@ def openai_configured():
 
 
 def azure_configured():
-    return bool(ENVIRONMENT in ('local', 'test')
+    hosted_demo = ENVIRONMENT in ('staging', 'production') and DATA_MODE == 'synthetic' and AI_APPROVED
+    return bool((ENVIRONMENT in ('local', 'test') or hosted_demo)
                 and re.fullmatch(r'gw-sb-[a-z0-9]{2,25}', AZURE_RESOURCE)
                 and re.fullmatch(r'[A-Za-z0-9._-]+', AZURE_KEY)
                 and model_credentials_configured(AZURE_KEY, AZURE_DEPLOYMENT)
