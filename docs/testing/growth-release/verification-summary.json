@@ -1,0 +1,80 @@
+{
+  "release": "2.2.0",
+  "release_name": "ActionLoop AI Growth Measurement Upgrade",
+  "prepared_on": "2026-12-03",
+  "timezone": "America/New_York",
+  "baseline_release": "2.1.0",
+  "baseline_archive_sha256": "5e19ddb8a1eeedb104d818a3fc999c2f2420a496a46be257a0e263e3c50ef902",
+  "migration_head": "0006_growth_measurement",
+  "backend_and_helpers": {
+    "passed": 484,
+    "api": 475,
+    "script_helpers": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "baseline_passed": 433
+  },
+  "functional_ui": {
+    "growth": 12,
+    "reporting": 12,
+    "original_lifecycle": 12,
+    "total_grouped_checks": 36,
+    "latest_growth_api_calls": 358,
+    "transport": "Compiled growth release React in jsdom + real FastAPI TestClient over local pipes",
+    "native_browser": false
+  },
+  "assistant": {
+    "completed": 95,
+    "scenarios": 95,
+    "requests": 112,
+    "paid_requests": 0,
+    "unsupported_claims_flagged": 0
+  },
+  "real_http_checks": 10,
+  "fresh_native_launcher_checks": 7,
+  "launcher_scope": "Fresh extracted synthetic source archive; existing installed .venv explicitly reused; no first-time dependency download or native browser claim.",
+  "compatibility": {
+    "original_http_operations": 105,
+    "current_http_operations": 130,
+    "retained_original_http_operations": 105,
+    "new_http_operations": 25,
+    "original_public_python_declarations": 485,
+    "current_public_python_declarations": 612,
+    "removed_public_python_declarations": 0,
+    "incompatible_callable_shapes": 0,
+    "original_test_files_byte_identical": 21,
+    "added_tables": 6,
+    "new_existing_table_columns": 3,
+    "original_migrations_unchanged": true
+  },
+  "build": {
+    "production": "passed",
+    "typescript": "passed",
+    "pip_check": "passed"
+  },
+  "tour": {
+    "growth_captures": 15,
+    "preserved_captures": 11,
+    "total": 26,
+    "format": "Actual styled static DOM, not native screenshots"
+  },
+  "native_browser_status": "blocked",
+  "organizational_effectiveness_established": false,
+  "external_ai_called": false,
+  "live_email_sent": false,
+  "evidence": [
+    "api-and-script-results.xml",
+    "baseline-api-and-script-results.xml",
+    "assistant-benchmark.json",
+    "dom/growth-dom-results.json",
+    "reporting-dom/reporting-dom-results.json",
+    "lifecycle-dom/final-release-dom-results.json",
+    "http/final-release-http-results.json",
+    "native-launcher-results.json",
+    "code-compatibility.json",
+    "build-and-dependencies.json",
+    "environment-limits.json",
+    "browser/growth-browser-results.json"
+  ]
+}

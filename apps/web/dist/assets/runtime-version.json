@@ -1,0 +1,5 @@
+{
+  "react": "19.3.1",
+  "react_dom": "19.3.1",
+  "build": "npm production bundle"
+}

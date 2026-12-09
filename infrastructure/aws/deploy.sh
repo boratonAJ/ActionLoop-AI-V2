@@ -14,20 +14,21 @@ flock -n 9 || { echo 'Another deployment is running.' >&2; exit 1; }
 
 state=/opt/actionloop/state
 release=/opt/actionloop/releases/$revision
-install -d -m 700 "$state" "$state/.local" "$state/models" "$release"
+install -d -m 700 "$state" "$state/.local" "$state/models" "$state/config" "$release"
 # These paths must never be supplied by a source archive.
-for name in .env .env.connectors .local models credentials.local.txt; do
+for name in .env .env.connectors .local models credentials.local.txt config/email.env; do
     if [[ -e "$bundle/source/$name" || -L "$bundle/source/$name" ]]; then
         echo "Release contains forbidden state path: $name" >&2
         exit 1
     fi
 done
 cp -a "$bundle/source/." "$release/"
-for name in .env .env.connectors .local models credentials.local.txt; do
+install -d -m 700 "$release/config"
+for name in .env .env.connectors .local models credentials.local.txt config/email.env; do
     ln -sfn "$state/$name" "$release/$name"
 done
 python3 "$release/scripts/setup.py"
-chmod 600 "$state/.env" "$state/.env.connectors" "$state/credentials.local.txt" "$state/.local/credentials.json"
+chmod 600 "$state/.env" "$state/.env.connectors" "$state/credentials.local.txt" "$state/.local/credentials.json" "$state/config/email.env"
 if ! grep -qx 'ENVIRONMENT=local' "$state/.env" ||
    ! grep -qx 'DATA_MODE=synthetic' "$state/.env" ||
    ! grep -qx 'ENABLE_LIVE_AI=false' "$state/.env"; then

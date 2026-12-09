@@ -5,6 +5,7 @@ higher-level totals, preventing reconstruction by subtracting released totals.
 """
 from __future__ import annotations
 import hashlib, json, math
+from decimal import Decimal
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -14,7 +15,7 @@ from fastapi import HTTPException
 from .models import Observation, Team, Department, Unit, Period, Dimension, Theme, Intervention, Organization, Evidence
 from .schemas import Context
 from .security import scope
-from .registry import METRICS, DIMENSIONS, ATTENTION_WEIGHTS
+from .registry import ANALYSIS_METRICS, ASSOCIATION_OUTCOMES, METRICS, DIMENSIONS, ATTENTION_WEIGHTS, METRIC_INPUTS, REQUIRED_OBSERVATION_COUNTS
 from .config import MIN_CELL
 
 
@@ -32,11 +33,15 @@ def authorized_ids(db, user, ctx: Context):
     if ctx.department_id:
         dep=db.get(Department,ctx.department_id)
         if not dep or dep.org_id!=user.org_id: raise HTTPException(404,'Department not found.')
+        if ctx.unit_id and dep.unit_id != ctx.unit_id:
+            raise HTTPException(422, 'The selected department and business unit conflict.')
         ids=list(db.scalars(select(Team.id).where(Team.id.in_(ids),Team.department_id==dep.id)))
     if ctx.unit_id:
         unit=db.get(Unit,ctx.unit_id)
         if not unit or unit.org_id!=user.org_id: raise HTTPException(404,'Business unit not found.')
         ids=list(db.scalars(select(Team.id).join(Department).where(Team.id.in_(ids),Department.unit_id==unit.id)))
+    if ctx.team_ids and set(ids) != set(ctx.team_ids):
+        raise HTTPException(422, 'The selected teams conflict with the department or business unit.')
     return ids
 
 def frame(db: Session,user,ctx: Context, include_suppressed=False):
@@ -48,8 +53,12 @@ def frame(db: Session,user,ctx: Context, include_suppressed=False):
         r.update(team=team,department_id=dep_id,department=dep,unit_id=unit_id,unit=unit)
         r['suppressed']=o.responses<MIN_CELL or o.headcount<MIN_CELL
         r['participation']=100*o.responses/o.headcount if o.headcount else None
-        r['turnover_rate']=100*o.leavers/o.headcount if o.headcount else None
-        r['absence_rate']=100*o.absence_days/o.scheduled_days if o.scheduled_days else None
+        for field in o.context.get('unavailable_fields', ()):
+            if field in REQUIRED_OBSERVATION_COUNTS:
+                r[field] = None
+        r['turnover_rate'] = 100 * r['leavers'] / o.headcount if o.headcount and r['leavers'] is not None else None
+        r['absence_rate'] = (100 * r['absence_days'] / r['scheduled_days']
+                             if r['scheduled_days'] and r['absence_days'] is not None else None)
         if include_suppressed or not r['suppressed']: rows.append(r)
     return pd.DataFrame(rows)
 
@@ -64,11 +73,15 @@ def previous_period(db, period, offset=1):
 
 def aggregate(df):
     if df.empty: return {k:None for k in ['engagement','participation','turnover_rate','absence_rate','productivity','quality','customer_satisfaction','safety_incidents','headcount','responses','teams']}
-    head=float(df.headcount.sum()); scheduled=float(df.scheduled_days.sum())
+    head = float(df.headcount.sum())
+    turnover = df[df.turnover_rate.notna()]
+    attendance = df[df.absence_rate.notna()]
+    incidents = df.safety_incidents.dropna()
     return clean(dict(engagement=weighted(df,'engagement','responses') if df.instrument_id.nunique()==1 else None,participation=100*df.responses.sum()/head if head else None,
-        turnover_rate=100*df.leavers.sum()/head if head else None,absence_rate=100*df.absence_days.sum()/scheduled if scheduled else None,
+        turnover_rate=100*turnover.leavers.sum()/turnover.headcount.sum() if not turnover.empty else None,
+        absence_rate=100*attendance.absence_days.sum()/attendance.scheduled_days.sum() if not attendance.empty else None,
         productivity=weighted(df,'productivity','headcount'),quality=weighted(df,'quality','headcount'),
-        customer_satisfaction=weighted(df,'customer_satisfaction','headcount'),safety_incidents=int(df.safety_incidents.sum()),
+        customer_satisfaction=weighted(df,'customer_satisfaction','headcount'),safety_incidents=int(incidents.sum()) if len(incidents) else None,
         headcount=int(head),responses=int(df.responses.sum()),teams=int(df.team_id.nunique())))
 
 def dimensions_frame(db, user, df):
@@ -111,8 +124,9 @@ def attention(db,user,df,dims,period):
         p=old.get(r.team_id)
         valid=p is not None and p['instrument_id']==r.instrument_id and pd.notna(r.engagement) and pd.notna(p['engagement'])
         delta=float(r.engagement-p['engagement']) if valid else None
-        adelta=float(r.absence_rate-p['absence_rate']) if valid else None
-        tdelta=float(r.turnover_rate-p['turnover_rate']) if valid else None
+        adelta = float(r.absence_rate - p['absence_rate']) if valid and pd.notna(r.absence_rate) and pd.notna(p['absence_rate']) else None
+        tdelta = float(r.turnover_rate - p['turnover_rate']) if valid and pd.notna(r.turnover_rate) and pd.notna(p['turnover_rate']) else None
+        rankable = adelta is not None and tdelta is not None
         history=df[(df.team_id==r.team_id)&(df.instrument_id==r.instrument_id)].set_index('period').reindex(history_periods)
         diffs=history.engagement.diff().dropna()
         persistence=float((diffs<0).sum()/max(1,len(diffs)))
@@ -122,7 +136,7 @@ def attention(db,user,df,dims,period):
         raw={'deterioration':float(np.clip(-(delta or 0)/15,0,1)),'persistence':persistence,
              'operational':float(np.clip(max(adelta or 0,tdelta or 0)/3,0,1)),'dimensions':concern}
         reliability=float(np.clip(r.participation/80,.25,1))
-        score=100*sum(raw[k]*weights[k] for k in raw)*reliability if valid else None
+        score=100*sum(raw[k]*weights[k] for k in raw)*reliability if rankable else None
         components={k:round(raw[k]*weights[k]*100*reliability,2) for k in raw}
         rows.append(clean(dict(team_id=r.team_id,team=r.team,department=r.department,department_id=r.department_id,unit=r.unit,
             engagement=r.engagement,delta=delta,absence_rate=r.absence_rate,absence_delta=adelta,
@@ -130,15 +144,31 @@ def attention(db,user,df,dims,period):
             productivity_delta=float(r.productivity-p['productivity']) if valid and pd.notna(r.productivity) and pd.notna(p['productivity']) else None,
             quality=r.quality,customer_satisfaction=r.customer_satisfaction,safety_incidents=r.safety_incidents,
             participation=r.participation,headcount=r.headcount,responses=r.responses,score=score,components=components,
-            weakest_dimensions=weakest[['name','score']].to_dict('records'),context=r.context,rankable=valid,
+            weakest_dimensions=weakest[['name','score']].to_dict('records'),context=r.context,rankable=rankable,
             warning='Low response coverage; interpret cautiously.' if r.participation<60 else None)))
     return sorted(rows,key=lambda x:x['score'] if x['score'] is not None else -1,reverse=True)
 
-def distribution(values,bins=10):
+def distribution(values,bins=10,*,discrete=False):
     v=np.asarray([x for x in values if x is not None and np.isfinite(x)],dtype=float)
     if not len(v): return []
-    count,edges=np.histogram(v,bins=bins)
-    return [dict(low=round(float(edges[i]),2),high=round(float(edges[i+1]),2),count=int(c)) for i,c in enumerate(count)]
+    low, high = float(v.min()), float(v.max())
+    if low == high:
+        return [{'low':low, 'high':high, 'count':len(v)}]
+    if discrete:
+        width = math.ceil((high - low + 1) / bins)
+        edges = np.arange(int(low), int(high) + width + 1, width)
+        counts, _ = np.histogram(v, bins=edges)
+        return [{'low':int(edges[i]), 'high':min(int(high), int(edges[i+1])-1), 'count':int(count)}
+                for i, count in enumerate(counts)]
+    # Use the same decimal boundaries for bucketing and display. The final bin includes its upper edge.
+    span_per_bin = (high - low) / bins
+    scale = Decimal(10) ** math.floor(math.log10(span_per_bin))
+    step = max(Decimal('0.0001'), next(scale * n for n in (1,2,5,10) if float(scale * n) >= span_per_bin))
+    first = math.floor(Decimal(str(low)) / step)
+    last = math.ceil(Decimal(str(high)) / step)
+    edges = [float(step * i) for i in range(first, last + 1)]
+    counts, _ = np.histogram(v, bins=edges)
+    return [{'low':edges[i], 'high':edges[i+1], 'count':int(count)} for i, count in enumerate(counts)]
 
 def dashboard(db,user,ctx):
     all_df=frame(db,user,ctx,include_suppressed=True)
@@ -151,13 +181,16 @@ def dashboard(db,user,ctx):
     yearago=previous_period(db,ctx.period,4)
     cur=df[df.period==ctx.period]; prior=df[df.period==prev]; yy=df[df.period==yearago]
     current=aggregate(cur); previous=aggregate(prior); yoy=aggregate(yy)
+    org = db.get(Organization, user.org_id)
+    classification = 'Synthetic demonstration; ' if org.synthetic else ''
     compatible_current=cur.instrument_id.nunique()==1
     comparable=compatible_current and prior.instrument_id.nunique()==1 and set(cur.instrument_id)==set(prior.instrument_id)
     ranked=attention(db,user,df,dims,ctx.period)
     ids=authorized_ids(db,user,ctx)
     interventions=list(db.scalars(select(Intervention).where(Intervention.org_id==user.org_id,Intervention.team_id.in_(ids))))
     statuses={s:sum(i.status==s for i in interventions) for s in ['draft','submitted','under_review','approved','active','completed','evaluated','closed','rejected','revision_requested']}
-    current['teams_attention']=sum((r['score'] or 0)>=35 for r in ranked)
+    rankable = [row for row in ranked if row['rankable']]
+    current['teams_attention'] = sum(row['score'] >= 35 for row in rankable) if rankable else None
     current['active_interventions']=statuses['active']
     den=sum(statuses[k] for k in ['approved','active','completed','evaluated','closed'])
     current['completion_rate']=100*sum(statuses[k] for k in ['completed','evaluated','closed'])/den if den else None
@@ -170,12 +203,12 @@ def dashboard(db,user,ctx):
             year_ago=yoy.get(k),target=(db.get(Organization,user.org_id).settings or {}).get('targets',{}).get(k),
             period=ctx.period if k not in ['active_interventions','completion_rate'] else 'current workflow state',
             denominator_value=(float(cur.loc[cur.engagement.notna(),'responses'].sum()) if k=='engagement' and compatible_current else
-                None if k=='engagement' else float(cur.scheduled_days.sum()) if k=='absence_rate' else
-                float(cur.loc[cur[k].notna(),'headcount'].sum()) if k in ['productivity','quality','customer_satisfaction'] else
-                len(cur) if k=='safety_incidents' else sum(r['score'] is not None for r in ranked) if k=='teams_attention' else
+                None if k=='engagement' else float(cur.loc[cur.absence_rate.notna(), 'scheduled_days'].sum()) if k=='absence_rate' else
+                float(cur.loc[cur[k].notna(),'headcount'].sum()) if k in ['turnover_rate','productivity','quality','customer_satisfaction'] else
+                int(cur.safety_incidents.notna().sum()) if k=='safety_incidents' else sum(r['score'] is not None for r in ranked) if k=='teams_attention' else
                 len(interventions) if k=='active_interventions' else den if k=='completion_rate' else current.get('headcount')),
             refreshed_at=str(cur.created_at.max()) if len(cur) else None,
-            warning=('Incompatible instrument versions: pooled engagement withheld. ' if not compatible_current else '')+'Synthetic demonstration; excludes suppressed cells. Composition can change between quarters. Survey confidence intervals unavailable: respondent-level variance is not stored.'))
+            warning=('Incompatible instrument versions: pooled engagement withheld. ' if not compatible_current else '')+classification+'Excludes suppressed cells. Composition can change between quarters. Survey confidence intervals unavailable: respondent-level variance is not stored.'))
     trend=[dict(period=p,**aggregate(g)) for p,g in df.groupby('period')]
     departments=[dict(id=k,department=g.department.iloc[0],unit=g.unit.iloc[0],**aggregate(g)) for k,g in cur.groupby('department_id')]
     dimrows=[]; heatmap=[]
@@ -188,29 +221,161 @@ def dashboard(db,user,ctx):
         for tid,g in dc.groupby('team_id'):
             heatmap.append({'team_id':tid,'team':names[tid],'scores':{r['name']:r['score'] for r in g.to_dict('records')}})
     themes,theme_trend=theme_summary(db,user,df,ctx.period)
-    tenure={k:0 for k in ['Under 1 year','1–3 years','3–5 years','5+ years']}
+    tenure = {}
     for counts in cur.tenure_counts:
-        if all(v==0 or v>=MIN_CELL for v in counts.values()):
-            for k,v in counts.items(): tenure[k]+=v
+        if counts and all(v == 0 or v >= MIN_CELL for v in counts.values()):
+            for key, value in counts.items():
+                tenure[key] = tenure.get(key, 0) + value
     measures=['engagement','participation','turnover_rate','absence_rate','productivity','quality','customer_satisfaction','safety_incidents']
     missing={k:int(df[k].isna().sum()) for k in measures}
     q={'total_authorized_rows':int(len(all_df)),'released_rows':int(len(df)),'suppressed_rows':int(all_df.suppressed.sum()),
        'missing_values':missing,'current_eligible_teams':int(len(cur)),'current_suppressed_teams':int(((all_df.period==ctx.period)&all_df.suppressed).sum()),
-       'instrument_comparable':comparable,'mixed_current_instruments':not compatible_current,'data_basis':'new reproducible fictional fixture, not historical project files',
+       'instrument_comparable':comparable,'mixed_current_instruments':not compatible_current,'data_basis':'Fictional demonstration observations' if org.synthetic else 'Released team-quarter aggregates',
        'coverage_rule':'Fixed team-quarter cells with <10 responses or <10 headcount excluded from EVERY rollup; no hidden contribution in organization totals.'}
     return clean(dict(empty=False,period=ctx.period,previous_period=prev,kpis=kpis,trend=trend,teams=ranked,departments=departments,
         dimensions=dimrows,heatmap=heatmap,feedback=themes,theme_trend=theme_trend,
-        distributions={k:distribution(cur[k].dropna().tolist()) for k in measures},
+        distributions={k:distribution(cur[k].dropna().tolist(),discrete=k=='safety_incidents') for k in measures},
         tenure=[dict(label=k,count=v) for k,v in tenure.items()],portfolio=statuses,quality=q,
         weights=(db.get(Organization,user.org_id).settings or {}).get('attention_weights',ATTENTION_WEIGHTS),
-        projection=None,financial_impact=None,notice='All observations are synthetic. Relationships are not causal effects; no verified financial savings.'))
+        projection=None,financial_impact=None,notice=classification+'Observational relationships alone cannot establish causal effects.'))
+
+METRIC_WEIGHTS = {
+    'engagement': 'responses', 'participation': 'headcount', 'turnover_rate': 'headcount',
+    'absence_rate': 'scheduled_days', 'productivity': 'headcount', 'quality': 'headcount',
+    'customer_satisfaction': 'headcount',
+}
+
+
+def metric_rows(rows, metric):
+    weight = METRIC_WEIGHTS.get(metric)
+    values = rows[rows[metric].notna()]
+    return values[values[weight] > 0] if weight else values
+
+
+def metric_coverage(data, period, metric):
+    if data.empty or period is None:
+        return {'eligible': 0, 'missing': 0, 'protected': 0}
+    observed = data[data.period == period]
+    released = observed[~observed.suppressed]
+    eligible = len(metric_rows(released, metric))
+    return {'eligible': eligible, 'missing': len(released) - eligible,
+            'protected': len(observed) - len(released)}
+
+
+def metric_contributions(current, previous, metric):
+    def terms(rows):
+        available = metric_rows(rows, metric)
+        weight = METRIC_WEIGHTS.get(metric)
+        values = available[metric]
+        if weight and not available.empty:
+            values = values * available[weight] / available[weight].sum()
+        return dict(zip(available.team_id, values))
+
+    current_values, previous_values = terms(current), terms(previous)
+    names = dict(zip(previous.team_id, previous.team)) | dict(zip(current.team_id, current.team))
+    return sorted(
+        [{'team_id': team, 'team': names[team],
+          'contribution': current_values.get(team, 0.) - previous_values.get(team, 0.)}
+         for team in current_values.keys() | previous_values.keys()],
+        key=lambda row: (-abs(row['contribution']), row['team_id']))
+
+
+def metric_analysis(db, user, ctx, metric, comparison_period=None, by_team=False, ascending=False,
+                    rank_changes=False, include_contributions=False):
+    if metric not in ANALYSIS_METRICS:
+        raise HTTPException(422, 'Unsupported metric.')
+    baseline = comparison_period or previous_period(db, ctx.period)
+    if baseline and (not db.get(Period, baseline) or baseline >= ctx.period):
+        raise HTTPException(422, 'The comparison must be a registered quarter before the reporting quarter.')
+    all_data = frame(db, user, ctx, include_suppressed=True)
+    result = {'metric': metric, 'period': ctx.period, 'comparison_period': baseline,
+              'value': None, 'comparison': None, 'change': None, 'trend': [], 'teams': [],
+              'coverage': metric_coverage(all_data, ctx.period, metric),
+              'baseline_coverage': metric_coverage(all_data, baseline, metric)}
+    if all_data.empty:
+        return {**result, 'limitation': 'This metric needs released team-quarter data with ' + METRIC_INPUTS[metric] + '.'}
+    data = all_data[~all_data.suppressed]
+    current, previous = data[data.period == ctx.period], data[data.period == baseline]
+    result['value'] = aggregate(current)[metric]
+    result['comparison'] = aggregate(previous)[metric]
+    if result['value'] is None and not result['coverage']['eligible']:
+        result['limitation'] = 'This metric needs released team-quarter data with ' + METRIC_INPUTS[metric] + '.'
+    comparable = metric != 'engagement' or (
+        current.instrument_id.nunique() == 1 and set(current.instrument_id) == set(previous.instrument_id))
+    if comparable and result['value'] is not None and result['comparison'] is not None:
+        result['change'] = result['value'] - result['comparison']
+        if include_contributions:
+            result['contributions'] = metric_contributions(current, previous, metric)
+    result['trend'] = [{'period': period, 'value': aggregate(rows)[metric]}
+                       for period, rows in data.groupby('period')]
+    if by_team:
+        compare_teams = bool(comparison_period or rank_changes)
+        old_teams = {team_id: (aggregate(rows)[metric], rows.instrument_id.iloc[0])
+                     for team_id, rows in previous.groupby('team_id')} if compare_teams else {}
+        teams = [{'team_id': team_id, 'team': rows.team.iloc[0], 'value': aggregate(rows)[metric],
+                  'instrument': rows.instrument_id.iloc[0]} for team_id, rows in current.groupby('team_id')]
+        teams = [team for team in teams if team['value'] is not None]
+        if metric == 'engagement' and len({team['instrument'] for team in teams}) > 1:
+            result['limitation'] = 'Engagement comparisons require the same survey instrument across teams.'
+        else:
+            for team in teams:
+                prior, old_instrument = old_teams.get(team['team_id'], (None, None))
+                instrument = team.pop('instrument')
+                if compare_teams:
+                    team['change'] = (team['value'] - prior if prior is not None and
+                                      (metric != 'engagement' or instrument == old_instrument) else None)
+            order_by = 'change' if rank_changes else 'value'
+            if rank_changes:
+                teams = [team for team in teams if team['change'] is not None]
+            result['teams'] = sorted(teams, key=lambda team: (
+                team[order_by] if ascending else -team[order_by], team['team']))
+    return clean(result)
+
+
+def dimension_signals(db, user, ctx, snapshot, comparison_period=None):
+    if comparison_period and comparison_period != snapshot['previous_period']:
+        survey = frame(db, user, ctx)
+        if survey.empty:
+            return []
+        current = survey[survey.period == ctx.period]
+        prior = survey[survey.period == comparison_period]
+        dimensions = dimensions_frame(db, user, survey)
+        comparable = current.instrument_id.nunique() == 1 and set(current.instrument_id) == set(prior.instrument_id)
+        now = dimensions[dimensions.period == ctx.period]
+        before = dimensions[dimensions.period == comparison_period]
+        rows = []
+        if current.instrument_id.nunique() == 1:
+            for name, values in now.groupby('name'):
+                score = weighted(values, 'score', 'n')
+                old = weighted(before[before.name == name], 'score', 'n') if comparable else None
+                rows.append({'name': name, 'score': score, 'previous': old,
+                             'delta': score - old if score is not None and old is not None else None})
+    else:
+        rows = snapshot['dimensions']
+    rows = [row for row in rows if row['score'] is not None]
+    comparable = [row for row in rows if row['delta'] is not None]
+    return clean(sorted(comparable, key=lambda row: (-abs(row['delta']), row['name']))
+                 if comparable else sorted(rows, key=lambda row: (row['score'], row['name'])))
+
+
+def increasing_themes(snapshot, comparison_period=None):
+    previous = comparison_period or snapshot['previous_period']
+    baseline = {row['theme']: row['prevalence'] for row in snapshot['theme_trend'] if row['period'] == previous}
+    changes = [dict(row, previous_prevalence=baseline[row['theme']],
+                    change=row['prevalence'] - baseline[row['theme']])
+               for row in snapshot['feedback'] if row['theme'] in baseline
+               and row['prevalence'] > baseline[row['theme']]]
+    return clean(sorted(changes, key=lambda row: (-row['change'], row['theme'])))
+
 
 def association(db,user,ctx,outcome='turnover_rate',lag=0,method='correlation'):
-    if outcome not in ['turnover_rate','absence_rate','productivity','quality']: raise HTTPException(422,'Unsupported outcome.')
+    if outcome not in ASSOCIATION_OUTCOMES: raise HTTPException(422,'Unsupported outcome.')
     if lag not in [0,1,2,3,4]: raise HTTPException(422,'Lag must be 0–4 quarters.')
+    base = {'rows': [], 'outcome': outcome, 'lag': lag, 'method': method}
     df=frame(db,user,ctx)
-    if df.empty: return {'rows':[],'limitation':'No eligible observations.'}
-    if df.instrument_id.nunique()>1: return {'rows':[],'limitation':'Incompatible instrument versions: select a compatible cohort/time window; cross-version associations require approved harmonization.'}
+    if df.empty or not df[outcome].notna().any():
+        return {**base, 'limitation': 'This association needs released team-quarter data with ' + METRIC_INPUTS[outcome] + '.'}
+    if df.instrument_id.nunique()>1: return {**base,'limitation':'Incompatible instrument versions: select a compatible cohort/time window; cross-version associations require approved harmonization.'}
     dims=dimensions_frame(db,user,df)
     rows=[]
     periods={p.id:p.ordinal for p in db.scalars(select(Period))}
@@ -231,17 +396,22 @@ def association(db,user,ctx,outcome='turnover_rate',lag=0,method='correlation'):
                 ci=fit.conf_int().loc['score'].tolist()
                 row.update(coefficient=float(fit.params['score']),ci_low=float(ci[0]),ci_high=float(ci[1]),model_status='team/quarter fixed effects; team-clustered standard errors')
         rows.append(row)
+    source = 'synthetic associations' if db.get(Organization, user.org_id).synthetic else 'associations'
     return clean({'rows':sorted(rows,key=lambda r:abs(r['spearman']),reverse=True),'outcome':outcome,'lag':lag,'method':method,
-        'limitation':'Exploratory synthetic associations; repeated team-quarter observations are not independent. Correlations have no naive p-values. Fixed effects do not eliminate unmeasured confounding; multiple comparisons and selection remain. No employee risk predictions.'})
+        'limitation':f'Exploratory {source}; repeated team-quarter observations are not independent. Correlations have no naive p-values. Fixed effects do not eliminate unmeasured confounding; multiple comparisons and selection remain. No employee risk predictions.'})
 
 def evidence(db,user,team_ids,period,metric,value):
     scope(db,user,team_ids)
-    payload=json.dumps(clean(value),sort_keys=True,separators=(',',':'))
+    from .growth_presentations import finite_snapshot
+    exact = metric in ('growth','custom_growth_development','registered_growth') or (metric=='evaluation' and value.get('outcome') in ('custom_growth_development','registered_growth'))
+    captured = finite_snapshot(value) if exact else clean(value)
+    payload=json.dumps(captured,sort_keys=True,separators=(',',':'))
     fingerprint=hashlib.sha256(payload.encode()).hexdigest()
     eid='ev_'+hashlib.sha256((user.org_id+period+metric+','.join(sorted(team_ids))+fingerprint).encode()).hexdigest()[:28]
     if not db.get(Evidence,eid):
-        db.add(Evidence(id=eid,org_id=user.org_id,team_ids=team_ids,period=period,metric=metric,value=clean(value),
-            definition=METRICS.get(metric,{}).get('definition','Authorized aggregate analytical snapshot; synthetic, not causal proof.'),
-            source='Persisted synthetic observations / server analytics v1',dataset_fingerprint=fingerprint))
+        db.add(Evidence(id=eid,org_id=user.org_id,team_ids=team_ids,period=period,metric=metric,value=captured,
+            definition=METRICS.get(metric,{}).get('definition','Authorized aggregate analytical snapshot. Observed relationships do not establish causes.'),
+            source=('Persisted synthetic observations' if db.get(Organization, user.org_id).synthetic else
+                    'Persisted authorized observations'),dataset_fingerprint=fingerprint))
         db.flush()
     return eid

@@ -1,0 +1,8 @@
+{
+  "status": "passed",
+  "checks": [
+    "Negative trial values render inside chart bounds on a shared scale",
+    "Placebo effect, confidence interval, p-value and limitation render from the API object",
+    "Baseline-slope and complete calculation diagnostics remain accessible"
+  ]
+}

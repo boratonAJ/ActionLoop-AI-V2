@@ -7,10 +7,11 @@ Reading status never contacts a provider or reserves a request budget.
 from __future__ import annotations
 import uuid
 from sqlalchemy import select
-from .models import Audit, now
-from .provider import enabled
-from .live_diagnostics import ADVICE, FIELDS, STAGES, safe_id
-from .live_claim_policy import RULES
+from . import config as C
+from .models import Audit, Organization, now
+from .provider import enabled, organization_enabled
+from .live_diagnostics import ADVICE, FIELDS, STAGES, VERSION as DIAGNOSTICS_VERSION, safe_id
+from .live_claim_policy import RULES, VERSION as CLAIM_POLICY_VERSION
 
 VERSION = 'hybrid-assistant-1'
 ACTIONS = {
@@ -42,8 +43,8 @@ def safe_issue(raw: dict | None) -> dict:
         'contract_field': FIELDS | {'unknown'},
         'contract_rule': RULES | {'unknown'},
         'provider_status': {'completed', 'incomplete', 'failed', 'cancelled', 'in_progress', 'queued'},
-        'diagnostic_version': {'live-diagnostics-1', 'live-diagnostics-2'},
-        'evidence_contract_version': {'live-claims-2'},
+        'diagnostic_version': {'live-diagnostics-1', 'live-diagnostics-2', DIAGNOSTICS_VERSION},
+        'evidence_contract_version': {'live-claims-2', 'live-claims-3', CLAIM_POLICY_VERSION},
     }.items():
         value = raw.get(field)
         if isinstance(value, str) and value in choices:
@@ -80,6 +81,7 @@ def record_attempt(db, user, state: str, *, issue=None, metadata=None) -> dict:
                'no_action_executed': True,
                'issue': safe_issue(issue) if issue is not None else None}
     if state == 'success':
+        details['model_mode'] = C.AI_PROVIDER_MODE
         # Provider ID is useful for troubleshooting but does not contain answer text.
         rid = safe_id((metadata or {}).get('response_id'), 'resp_')
         if rid:
@@ -105,6 +107,8 @@ def read_status(db, user) -> dict:
         result = {'id': row.id, 'state': state, 'checked_at': row.created_at,
                   'no_action_executed': True,
                   'issue': safe_issue(raw['issue']) if isinstance(raw.get('issue'), dict) else None}
+        if raw.get('model_mode') in (*C.EXTERNAL_AI_MODES, 'mock'):
+            result['model_mode'] = raw['model_mode']
         rid = safe_id(raw.get('provider_response_id'), 'resp_')
         if rid:
             result['provider_response_id'] = rid
@@ -113,7 +117,7 @@ def read_status(db, user) -> dict:
     attempts = [public(r) for r in db.scalars(ordered.limit(20))]
     failure = db.scalar(ordered.where(Audit.action.in_([ACTIONS['failed'], ACTIONS['blocked']])).limit(1))
     success = db.scalar(ordered.where(Audit.action == ACTIONS['success']).limit(1))
-    return {'version': VERSION, 'configured': enabled(),
+    return {'version': VERSION, 'configured': organization_enabled(db.get(Organization, user.org_id)), 'model_mode': C.AI_PROVIDER_MODE,
             'last_attempt': attempts[0] if attempts else None,
             'last_failure': public(failure), 'last_success': public(success), 'attempts': attempts,
             'provider_call_made': False,

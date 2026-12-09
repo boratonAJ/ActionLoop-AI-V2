@@ -1,9 +1,12 @@
-import { LiveStatusPanel, LiveIssue, LearningSupport } from './agent_support.js';
+import { GrowthWorkspace, GrowthPlanFields, GrowthEvaluationDetails, GrowthMeasureLabel, EvaluationTrend, evaluationMetric } from './growth.js';
+import { ReportingWorkspace } from './reporting.js';
+import { LiveStatusPanel, LiveIssue, LearningSupport, ApprovedGuidance } from './agent_support.js';
+import { DatasetOnboarding } from './onboarding.js';
 import { SourceSystems, TrialWorkbench, BenefitLedger, DeploymentStatus } from './platform.js';
-import { api, post, useQuery, setSession, principal, renew, clearSession, download } from './api.js';
-import { useStore, getState, setState, filters, resetFilters, restoreFilters, applyAgent, askQuestion, refresh, toast, clearStore, query } from './store.js';
-import { LineChart, Bars, Scatter, Histogram, Heatmap, DataTable, fmt } from './charts.js';
-const titles = { overview: 'Executive overview', teams: 'Team health & performance', feedback: 'Feedback intelligence', interventions: 'Interventions & approvals', impact: 'Impact & learning', analytics: 'Analytics workbench', governance: 'Data & governance' };
+import { APIError, api, post, useQuery, setSession, principal, renew, clearSession, download } from './api.js';
+import { useStore, getState, setState, filters, resetFilters, restoreFilters, applyAgent, askQuestion, askDashboard, refresh, toast, clearStore, query } from './store.js';
+import { LineChart, Bars, Scatter, Histogram, Heatmap, DataTable, ReadableValue, fmt } from './charts.js';
+const titles = { overview: 'Executive overview', teams: 'Team health & performance', feedback: 'Feedback intelligence', interventions: 'Interventions & approvals', impact: 'Impact & learning', analytics: 'Analytics workbench', governance: 'Data & governance', reporting: 'Management reporting & accountability', growth: 'Growth & development' };
 const analystRoles = ['org_admin', 'platform_admin', 'hr_partner', 'people_analyst'];
 const reviewerRoles = ['org_admin', 'platform_admin', 'hr_partner', 'approver'];
 const editorRoles = [...analystRoles, 'team_manager'];
@@ -12,13 +15,33 @@ function human(s) { return s.replaceAll('_', ' ').replace(/^./, c => c.toUpperCa
 function money(n) { return n.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }); }
 function inSelectedScope(b, context, teamId) { const team = b.teams.find(t => t.id === teamId); if (!team)
     return false; const dep = b.departments.find(d => d.id === team.department_id); return (!context.team_ids.length || context.team_ids.includes(teamId)) && (!context.department_id || team.department_id === context.department_id) && (!context.unit_id || dep?.unit_id === context.unit_id); }
-function Brand({ compact = false, dark = false }) { return React.createElement("a", { className: 'brand ' + (dark ? 'dark' : ''), href: "#", onClick: (e) => e.preventDefault(), "aria-label": "ActionLoop AI" },
-    React.createElement("img", { src: "/assets/favicon.svg", alt: "" }),
-    React.createElement("span", null,
-        React.createElement("strong", null,
-            "ActionLoop ",
-            React.createElement("em", null, "AI")),
-        !compact && React.createElement("small", null, "Engagement-to-Performance Intelligence"))); }
+function scopeName(b, context) {
+    if (context.team_ids.length === 1)
+        return b.teams.find(team => team.id === context.team_ids[0])?.name ?? 'Selected team';
+    if (context.team_ids.length)
+        return `${context.team_ids.length} selected teams`;
+    return b.departments.find(department => department.id === context.department_id)?.name
+        ?? b.units.find(unit => unit.id === context.unit_id)?.name ?? 'All authorized teams';
+}
+function Brand({ compact = false, dark = false, motion = 'once' }) {
+    return React.createElement("a", { className: 'brand ' + (dark ? 'dark' : ''), href: "#", onClick: (e) => e.preventDefault(), "aria-label": "ActionLoop AI" },
+        React.createElement("svg", { className: "brand-mark", "data-motion": motion, viewBox: "0 0 64 64", "aria-hidden": "true" },
+            React.createElement("rect", { width: "64", height: "64", rx: "16", fill: "#153e4c" }),
+            React.createElement("g", { className: "brand-arrows" },
+                React.createElement("path", { d: "M17 35A18 18 0 0 1 29 15", fill: "none", stroke: "#eab125", strokeWidth: "6" }),
+                React.createElement("path", { d: "m28 10 7 5-8 6Z", fill: "#eab125" }),
+                React.createElement("path", { d: "M38 15A18 18 0 0 1 49 37", fill: "none", stroke: "#79d6f0", strokeWidth: "6" }),
+                React.createElement("path", { d: "m53 35-5 9-6-8Z", fill: "#79d6f0" }),
+                React.createElement("path", { d: "M44 46A18 18 0 0 1 20 47", fill: "none", stroke: "#20cbb4", strokeWidth: "6" }),
+                React.createElement("path", { d: "m16 51 1-10 9 5Z", fill: "#20cbb4" })),
+            React.createElement("circle", { cx: "32", cy: "32", r: "7", fill: "white" }),
+            React.createElement("path", { d: "m29 32 2 2 4-4", fill: "none", stroke: "#153e4c", strokeWidth: "2" })),
+        React.createElement("span", null,
+            React.createElement("strong", null,
+                "ActionLoop ",
+                React.createElement("em", null, "AI")),
+            !compact && React.createElement("small", null, "Engagement-to-Performance Intelligence")));
+}
 function Icon({ name }) { const paths = { spark: React.createElement(React.Fragment, null,
         React.createElement("path", { d: "m12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3Z" }),
         React.createElement("path", { d: "M20 2v4m-2-2h4" })), chart: React.createElement(React.Fragment, null,
@@ -37,14 +60,14 @@ function Icon({ name }) { const paths = { spark: React.createElement(React.Fragm
         React.createElement("path", { d: "M10 21h4" })), target: React.createElement(React.Fragment, null,
         React.createElement("circle", { cx: "12", cy: "12", r: "9" }),
         React.createElement("circle", { cx: "12", cy: "12", r: "5" }),
-        React.createElement("circle", { cx: "12", cy: "12", r: "1" })), chevron: React.createElement("path", { d: "m8 4 8 8-8 8" }), download: React.createElement(React.Fragment, null,
+        React.createElement("circle", { cx: "12", cy: "12", r: "1" })), chevron: React.createElement("path", { d: "m8 4 8 8-8 8" }), expand: React.createElement("path", { d: "M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" }), split: React.createElement("path", { d: "M3 5h18v14H3zM14 5v14" }), minimize: React.createElement("path", { d: "M5 12h14" }), download: React.createElement(React.Fragment, null,
         React.createElement("path", { d: "M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4" })) }; return React.createElement("svg", { width: "20", height: "20", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, paths[name] ?? paths.chart); }
 function Button({ children, onClick, secondary = false, disabled = false, type = 'button', className = '', ...rest }) { return React.createElement("button", { type: type, className: (secondary ? 'button secondary' : 'button') + ' ' + className, disabled: disabled, onClick: onClick, ...rest }, children); }
-function Panel({ title, eyebrow, action, children, className = '' }) { return React.createElement("section", { className: 'panel ' + className },
+function Panel({ title, eyebrow, action, children, className = '', headingId }) { return React.createElement("section", { className: 'panel ' + className },
     React.createElement("div", { className: "panel-heading" },
         React.createElement("div", null,
             eyebrow && React.createElement("span", { className: "eyebrow" }, eyebrow),
-            React.createElement("h2", null, title)),
+            React.createElement("h2", { id: headingId, tabIndex: headingId ? -1 : undefined }, title)),
         action),
     children); }
 function Badge({ children, tone = 'neutral' }) { return React.createElement("span", { className: 'badge ' + tone }, children); }
@@ -69,24 +92,154 @@ async function act(fn, message = 'Saved') { try {
 catch (e) {
     toast(e.message);
 } }
-async function openEvidence(id) { try {
-    const value = await api('/evidence/' + id);
-    setState({ evidence: { kind: 'metric', ...value } });
+async function openEvidence(id, reading) {
+    const user = principal();
+    try {
+        const value = await api('/evidence/' + id);
+        if (!user || principal()?.id !== user.id || principal()?.org_id !== user.org_id)
+            return;
+        setState({ evidence: { ...value, kind: 'metric', ...reading } });
+    }
+    catch (e) {
+        toast(e.message);
+    }
 }
-catch (e) {
-    toast(e.message);
-} }
-async function openDocument(id) { try {
-    const value = await api('/knowledge/' + id);
-    setState({ evidence: { kind: 'document', ...value } });
+async function openDocument(id, approvedOnly = false) {
+    const user = principal();
+    try {
+        const value = await api('/knowledge/' + id + (approvedOnly ? '?approved_only=true' : ''));
+        if (!user || principal()?.id !== user.id || principal()?.org_id !== user.org_id)
+            return;
+        setState({ evidence: { kind: 'document', ...value, showAuditDetails: !approvedOnly } });
+    }
+    catch (e) {
+        toast(e.message);
+    }
 }
-catch (e) {
-    toast(e.message);
-} }
+const openApprovedDocument = (id) => openDocument(id, true);
+const engagementTrend = [
+    { quarter: 'Q1', score: 74 },
+    { quarter: 'Q2', score: 70 },
+    { quarter: 'Q3', score: 66 },
+];
+const askPreview = [
+    {
+        topic: 'Spot a trend', icon: 'chart', question: 'Which team needs attention—and why?',
+        answer: 'Start with the fictional Harbor Support team. Its engagement score fell from 74 to 66 over two quarters, while reported workload concerns rose. That’s a signal to investigate, not proof of what caused the decline.',
+        detail: 'Example evidence: engagement fell 8 points across three quarterly observations',
+        trend: engagementTrend,
+    },
+    {
+        topic: 'Draft an action', icon: 'target', question: 'What could we try to reduce workload pressure?',
+        answer: 'Draft a four-week workload review with the team lead. Track backlog and overtime weekly, and agree on a follow-up date before starting. The proposal stays editable until a separate reviewer approves it.',
+        detail: 'Example proposal: named owner · success measures · independent approval',
+    },
+    {
+        topic: 'Evaluate impact', icon: 'book', question: 'How would we know if the intervention helped?',
+        answer: 'Compare backlog and overtime before and after the pilot, alongside a similar team where possible. Record staffing changes and other plausible explanations before writing a reviewed lesson.',
+        detail: 'Example evaluation: baseline · follow-up · comparison · limitations',
+    },
+];
+function AskLandingPreview() {
+    const [selected, setSelected] = React.useState(0);
+    const [replay, setReplay] = React.useState(0);
+    const [visibleWords, setVisibleWords] = React.useState(0);
+    const example = askPreview[selected];
+    const words = example.answer.split(' ');
+    const wordCount = words.length;
+    const finished = visibleWords >= wordCount;
+    const captionId = React.useId();
+    React.useEffect(() => {
+        if (finished)
+            return;
+        const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let timer;
+        function stop() { window.clearInterval(timer); }
+        function finishIfReduced() { if (motion.matches) {
+            stop();
+            setVisibleWords(wordCount);
+        } }
+        if (motion.matches)
+            finishIfReduced();
+        else
+            timer = window.setInterval(() => {
+                setVisibleWords(current => Math.min(current + 1, wordCount));
+            }, 55);
+        motion.addEventListener('change', finishIfReduced);
+        return () => { stop(); motion.removeEventListener('change', finishIfReduced); };
+    }, [selected, replay, wordCount, finished]);
+    function play(index) {
+        setSelected(index);
+        setVisibleWords(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? askPreview[index].answer.split(' ').length : 0);
+        setReplay(value => value + 1);
+    }
+    return React.createElement("section", { className: "hero-visual ask-preview", "aria-label": "Ask ActionLoop interactive demo", "aria-describedby": captionId },
+        React.createElement("div", { className: "hero-glow", "aria-hidden": "true" }),
+        React.createElement("div", { className: "ask-preview-window" },
+            React.createElement("header", { className: "ask-preview-header" },
+                React.createElement("span", { className: "ask-preview-mark", "aria-hidden": "true" },
+                    React.createElement(Icon, { name: "spark" })),
+                React.createElement("div", null,
+                    React.createElement("h2", null, "Ask ActionLoop"),
+                    React.createElement("p", { id: captionId }, "Scripted demo \u00B7 Fictional data"))),
+            React.createElement("div", { className: "ask-preview-options", role: "group", "aria-label": "Try a sample question" }, askPreview.map((item, index) => React.createElement("button", { key: item.topic, type: "button", "aria-pressed": index === selected, onClick: () => play(index) }, item.topic))),
+            React.createElement("div", { className: "ask-preview-thread" },
+                React.createElement("div", { className: "ask-preview-question" },
+                    React.createElement("span", null, "You"),
+                    React.createElement("p", null, example.question)),
+                React.createElement("div", { className: "ask-preview-reply" },
+                    React.createElement("strong", null, "ActionLoop"),
+                    React.createElement("div", { className: "ask-preview-text" },
+                        React.createElement("p", { className: "ask-preview-spacer", "aria-hidden": "true" }, example.answer),
+                        React.createElement("p", { "aria-hidden": !finished },
+                            finished ? example.answer : words.slice(0, visibleWords).join(' '),
+                            !finished && React.createElement("span", { className: "ask-preview-cursor", "aria-hidden": "true" }))),
+                    example.trend && React.createElement("figure", { className: "ask-preview-trend", "aria-hidden": !finished },
+                        React.createElement("figcaption", null,
+                            "Harbor Support \u00B7 Engagement score ",
+                            React.createElement("span", null, "(0\u2013100)")),
+                        React.createElement("ul", { "aria-label": "Quarterly engagement scores" }, example.trend.map(({ quarter, score }) => React.createElement("li", { key: quarter },
+                            React.createElement("strong", null, score),
+                            React.createElement("div", { className: "ask-preview-bar-track", "aria-hidden": "true" },
+                                React.createElement("div", { style: { height: `${score}%` } })),
+                            React.createElement("span", null, quarter))))),
+                    React.createElement("div", { className: "ask-preview-evidence", "aria-hidden": !finished },
+                        React.createElement(Icon, { name: example.icon }),
+                        React.createElement("span", null, example.detail)))),
+            React.createElement("footer", { className: "ask-preview-footer" },
+                React.createElement("span", null, "Observe \u2192 Act \u2192 Learn"),
+                React.createElement("button", { type: "button", onClick: () => finished ? play(selected) : setVisibleWords(wordCount) }, finished ? 'Replay answer' : 'Show full answer')),
+            React.createElement("span", { className: "sr-only", role: "status" }, finished ? 'Example answer ready.' : replay > 0 ? 'Showing an example answer.' : '')));
+}
+function LandingTagline() {
+    const ref = React.useRef(null);
+    const [entered, setEntered] = React.useState(false);
+    React.useEffect(() => {
+        const node = ref.current;
+        if (!node || typeof IntersectionObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+            return;
+        const observer = new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting || entry.intersectionRatio < .35)
+                return;
+            observer.disconnect();
+            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+                setEntered(true);
+        }, { threshold: .35 });
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, []);
+    return React.createElement("div", { ref: ref, className: "tagline", "data-entered": entered },
+        React.createElement("span", { className: "tagline-insights" }, "Intelligent Insights."),
+        React.createElement("span", { className: "tagline-actions" }, "Smarter Actions."),
+        React.createElement("span", { className: "tagline-impact" }, "Measurable Impact."));
+}
 function Landing({ onEnter }) {
+    const [logoPaused, setLogoPaused] = React.useState(false);
     return React.createElement("div", { className: "landing" },
         React.createElement("header", { className: "landing-header" },
-            React.createElement(Brand, { dark: true }),
+            React.createElement("div", { className: "landing-brand" },
+                React.createElement(Brand, { dark: true, motion: logoPaused ? 'off' : 'continuous' }),
+                React.createElement("button", { type: "button", className: "landing-logo-toggle", onClick: () => setLogoPaused(paused => !paused) }, logoPaused ? 'Resume logo motion' : 'Pause logo motion')),
             React.createElement("nav", null,
                 React.createElement("a", { href: "#how-it-works" }, "How it works"),
                 React.createElement("a", { href: "#governance" }, "Built for trust"),
@@ -100,9 +253,7 @@ function Landing({ onEnter }) {
                         React.createElement("span", null),
                         " HUMAN-GOVERNED DECISION INTELLIGENCE"),
                     React.createElement("h1", null,
-                        "From engagement signals",
-                        React.createElement("br", null),
-                        "to ",
+                        "From engagement signals to ",
                         React.createElement("em", null, "accountable action.")),
                     React.createElement("p", null, "Know where to focus. Understand the evidence. Put the right intervention in motion\u2014and learn whether it worked."),
                     React.createElement("div", { className: "hero-actions" },
@@ -115,60 +266,8 @@ function Landing({ onEnter }) {
                     React.createElement("div", { className: "hero-trust" },
                         React.createElement(Icon, { name: "shield" }),
                         React.createElement("span", null, "Fictional data. Real calculations. Human approval."))),
-                React.createElement("div", { className: "hero-visual" },
-                    React.createElement("div", { className: "hero-glow" }),
-                    React.createElement("div", { className: "mini-window" },
-                        React.createElement("div", { className: "mini-toolbar" },
-                            React.createElement("i", null),
-                            React.createElement("i", null),
-                            React.createElement("i", null),
-                            React.createElement("span", null, "ACTIONLOOP / DECISION WORKSPACE")),
-                        React.createElement("div", { className: "mini-question" },
-                            React.createElement("span", { className: "ai-glyph" }, "\u2726"),
-                            React.createElement("div", null,
-                                React.createElement("small", null, "ASK ACTIONLOOP"),
-                                React.createElement("strong", null, "Which team needs attention\u2014and why?"))),
-                        React.createElement("div", { className: "signal-line" },
-                            React.createElement("span", null),
-                            React.createElement("span", null),
-                            React.createElement("span", null),
-                            React.createElement("span", null),
-                            React.createElement("span", null),
-                            React.createElement("span", null),
-                            React.createElement("span", null),
-                            React.createElement("span", null)),
-                        React.createElement("div", { className: "mini-evidence" },
-                            React.createElement("span", { className: "icon-tile teal" },
-                                React.createElement(Icon, { name: "chart" })),
-                            React.createElement("div", null,
-                                React.createElement("b", null, "Evidence, not assumptions"),
-                                React.createElement("small", null, "Comparable trends \u00B7 Authorized scope \u00B7 Source citations")),
-                            React.createElement(Badge, { tone: "teal" }, "Grounded")),
-                        React.createElement("div", { className: "mini-evidence" },
-                            React.createElement("span", { className: "icon-tile violet" },
-                                React.createElement(Icon, { name: "target" })),
-                            React.createElement("div", null,
-                                React.createElement("b", null, "A plan you can review"),
-                                React.createElement("small", null, "Named owner \u00B7 Cost assumptions \u00B7 Evaluation design"))),
-                        React.createElement("div", { className: "approval-line" },
-                            React.createElement(Icon, { name: "shield" }),
-                            React.createElement("span", null, "Independent approval required"),
-                            React.createElement("span", null, "\u2192")),
-                        React.createElement("div", { className: "mini-footer" },
-                            React.createElement("span", null, "OBSERVE"),
-                            React.createElement("i", null, "\u2192"),
-                            React.createElement("span", null, "ACT"),
-                            React.createElement("i", null, "\u2192"),
-                            React.createElement("span", null, "LEARN"))),
-                    React.createElement("div", { className: "floating-note" },
-                        React.createElement("span", null, "\u2713"),
-                        React.createElement("div", null,
-                            React.createElement("b", null, "The loop stays open"),
-                            React.createElement("small", null, "Until impact is evaluated."))))),
-            React.createElement("section", { className: "tagline" },
-                React.createElement("span", null, "Intelligent Insights."),
-                React.createElement("span", null, "Smarter Actions."),
-                React.createElement("span", null, "Measurable Impact.")),
+                React.createElement(AskLandingPreview, null)),
+            React.createElement(LandingTagline, null),
             React.createElement("section", { id: "how-it-works", className: "landing-section" },
                 React.createElement("div", { className: "section-title" },
                     React.createElement("span", { className: "eyebrow" }, "ONE CONNECTED WORKFLOW"),
@@ -218,19 +317,97 @@ function Landing({ onEnter }) {
             React.createElement(Brand, { compact: true }),
             React.createElement("span", null, "Synthetic demonstration \u00B7 Not organizational validation or production acceptance")));
 }
+const demoAccounts = [
+    ['admin', 'Administrator'], ['analyst', 'Analyst'], ['approver', 'Approver'], ['executive', 'Executive'],
+    ['manager', 'Team manager'], ['hr', 'HR partner'], ['reviewer1', 'Reviewer 1'], ['reviewer2', 'Reviewer 2'],
+    ['auditor', 'Auditor'], ['care', 'Northstar Care administrator'], ['factory', 'Atlas Manufacturing administrator'],
+];
 function Login({ onSuccess, onBack }) {
-    const [email, setEmail] = React.useState('admin@actionloop.local'), [password, setPassword] = React.useState(''), [busy, setBusy] = React.useState(false), [error, setError] = React.useState('');
-    async function submit(e) { e.preventDefault(); setBusy(true); setError(''); try {
-        const r = await post('/auth/login', { email, password });
-        setSession(r.access_token, r.user);
-        onSuccess(r.user);
+    const emailInput = React.useRef(null);
+    const passwordInput = React.useRef(null);
+    const credentialsInput = React.useRef(null);
+    const [busy, setBusy] = React.useState(false), [error, setError] = React.useState('');
+    const [filling, setFilling] = React.useState(false), [visible, setVisible] = React.useState(false), [fileNotice, setFileNotice] = React.useState('');
+    const localDemo = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+    function chooseRole(role) {
+        if (!role || !emailInput.current || !passwordInput.current)
+            return;
+        emailInput.current.value = role + '@actionloop.local';
+        passwordInput.current.value = '';
+        setVisible(false);
+        setError('');
+        setFileNotice('');
+        passwordInput.current.focus();
     }
-    catch (e) {
-        setError(e.message);
+    function chooseCredentialsFile() {
+        if (!emailInput.current?.value.trim()) {
+            setError('Choose a workspace account or enter your email first.');
+            emailInput.current?.focus();
+            return;
+        }
+        credentialsInput.current?.click();
     }
-    finally {
-        setBusy(false);
-    } }
+    async function fillFromFile(input) {
+        const file = input.files?.[0];
+        input.value = '';
+        if (!file)
+            return;
+        const email = emailInput.current?.value.trim().toLowerCase();
+        if (passwordInput.current)
+            passwordInput.current.value = '';
+        setFilling(true);
+        setError('');
+        setFileNotice('');
+        setVisible(false);
+        try {
+            if (file.size > 32 * 1024)
+                throw new Error();
+            const contents = await file.text();
+            const entry = contents.split(/\r?\n/).map(line => line.trim().match(/^([^\s]+@actionloop\.local)[ \t]+([^\s]+)$/i))
+                .filter(matches => matches?.[1].toLowerCase() === email);
+            if (entry.length !== 1 || !entry[0]) {
+                setError('The selected file has no unique entry for this email.');
+                return;
+            }
+            if (emailInput.current?.value.trim().toLowerCase() !== email || !passwordInput.current)
+                return;
+            passwordInput.current.value = entry[0][2];
+            setFileNotice('Password filled for ' + email + '. Select Enter workspace to sign in.');
+            passwordInput.current.focus();
+        }
+        catch {
+            setError('Could not read the sign-in file. Try another file or enter your password.');
+        }
+        finally {
+            setFilling(false);
+        }
+    }
+    async function submit(e) {
+        e.preventDefault();
+        if (busy || filling)
+            return;
+        const fields = new FormData(e.currentTarget);
+        const email = fields.get('email'), password = fields.get('password');
+        setBusy(true);
+        setError('');
+        setFileNotice('');
+        setVisible(false);
+        try {
+            const r = await post('/auth/login', { email, password });
+            setSession(r.access_token, r.user);
+            onSuccess(r.user);
+        }
+        catch (err) {
+            if (err instanceof APIError && err.status === 401 && localDemo) {
+                setError('Email or password is incorrect. Check the account and try again.');
+            }
+            else
+                setError(err instanceof Error ? err.message : 'Sign-in failed. Try again.');
+        }
+        finally {
+            setBusy(false);
+        }
+    }
     return React.createElement("div", { className: "login-page" },
         React.createElement("div", { className: "login-story" },
             React.createElement(Brand, null),
@@ -247,28 +424,31 @@ function Login({ onSuccess, onBack }) {
         React.createElement("div", { className: "login-form-wrap" },
             React.createElement("button", { className: "link back", onClick: onBack }, "\u2190 Back to ActionLoop AI"),
             React.createElement("form", { onSubmit: submit, className: "login-form" },
-                React.createElement(Badge, { tone: "teal" }, "LOCAL WORKSPACE"),
-                React.createElement("h2", null, "Welcome to ActionLoop."),
-                React.createElement("p", null, "Sign in with the credentials generated during setup."),
+                React.createElement("h2", null, "Sign in to ActionLoop"),
+                localDemo && React.createElement("label", null,
+                    "Workspace account",
+                    React.createElement("select", { defaultValue: "", disabled: busy || filling, onChange: (event) => { chooseRole(event.currentTarget.value); event.currentTarget.value = ''; } },
+                        React.createElement("option", { value: "" }, "Select an account or enter your email"),
+                        demoAccounts.map(([key, label]) => React.createElement("option", { key: key, value: key }, label)))),
                 React.createElement("label", null,
                     "Email",
-                    React.createElement("input", { autoFocus: true, type: "email", value: email, onChange: (e) => setEmail(e.target.value), autoComplete: "username", required: true })),
+                    React.createElement("input", { ref: emailInput, autoFocus: true, name: "email", type: "email", autoComplete: "username", required: true, readOnly: busy || filling, onInput: () => {
+                            if (fileNotice && passwordInput.current)
+                                passwordInput.current.value = '';
+                            setFileNotice('');
+                        } })),
                 React.createElement("label", null,
                     "Password",
-                    React.createElement("input", { type: "password", value: password, onChange: (e) => setPassword(e.target.value), autoComplete: "current-password", required: true })),
+                    React.createElement("input", { ref: passwordInput, name: "password", type: visible ? 'text' : 'password', autoComplete: "current-password", required: true, readOnly: busy || filling })),
+                React.createElement("div", { className: "login-password-actions" },
+                    React.createElement("button", { className: "link", type: "button", "aria-pressed": visible, onClick: () => setVisible(value => !value) }, visible ? 'Hide password' : 'Show password'),
+                    localDemo && React.createElement("button", { className: "link", type: "button", disabled: busy || filling, onClick: chooseCredentialsFile }, filling ? 'Reading file…' : 'Use a sign-in file')),
+                localDemo && React.createElement("input", { ref: credentialsInput, type: "file", accept: ".txt,text/plain", hidden: true, onChange: (event) => void fillFromFile(event.currentTarget) }),
                 error && React.createElement("div", { className: "error-inline", role: "alert" }, error),
-                React.createElement(Button, { type: "submit", disabled: busy },
+                fileNotice && React.createElement("p", { className: "login-status", role: "status" }, fileNotice),
+                React.createElement(Button, { type: "submit", disabled: busy || filling },
                     busy ? 'Signing in…' : 'Enter workspace',
-                    React.createElement(Icon, { name: "arrow" })),
-                React.createElement("div", { className: "credential-help" },
-                    React.createElement(Icon, { name: "shield" }),
-                    React.createElement("span", null,
-                        "Open ",
-                        React.createElement("code", null, "credentials.local.txt"),
-                        " in the application folder. Passwords are generated locally, never shared defaults.")),
-                React.createElement("details", null,
-                    React.createElement("summary", null, "Choose a demonstration role"),
-                    React.createElement("div", { className: "role-picks" }, ['admin', 'executive', 'manager', 'analyst', 'approver', 'hr', 'reviewer1', 'reviewer2', 'auditor', 'care', 'factory'].map(role => React.createElement("button", { key: role, type: "button", onClick: () => { setEmail(role + '@actionloop.local'); setPassword(''); } }, human(role))))))));
+                    React.createElement(Icon, { name: "arrow" })))));
 }
 function Filters({ b }) {
     const s = useStore(), c = s.context;
@@ -299,7 +479,12 @@ function Filters({ b }) {
             React.createElement(Icon, { name: "spark" }),
             " AI-applied view \u00B7 Restore"));
 }
-function Kpi({ metric }) {
+const contextualMetrics = new Set(['engagement', 'participation', 'productivity', 'quality', 'absence_rate', 'turnover_rate', 'customer_satisfaction', 'safety_incidents']);
+function DashboardAsk({ orgId, source, metric, period, lag, method }) {
+    const context = useStore().context;
+    return React.createElement("button", { type: "button", className: "link dashboard-ask", disabled: context.period !== period, onClick: () => askDashboard({ org_id: orgId, source_id: source, metric, lag, method }) }, "Ask ActionLoop about this");
+}
+function Kpi({ metric, orgId }) {
     const change = metric.change, good = typeof change === 'number' && (metric.direction === 'lower' ? change < 0 : change > 0);
     const numeric = typeof metric.value === 'number';
     return React.createElement("article", { className: "kpi-card" },
@@ -308,15 +493,16 @@ function Kpi({ metric }) {
             React.createElement("span", { className: "metric-info", title: metric.definition, tabIndex: 0 }, "i")),
         React.createElement("div", { className: "kpi-value" },
             numeric ? fmt(metric.value, metric.unit === 'actions' || metric.unit === 'teams' || metric.unit === 'count' ? 0 : 1) : '—',
-            React.createElement("small", null, metric.unit === '%' ? '%' : metric.unit === 'points' ? ' / 100' : metric.unit === 'index' ? ' idx' : '')),
+            React.createElement("small", null, metric.unit === '%' ? '%' : metric.unit === 'points' ? ' / 100' : metric.unit === 'index' ? ' index points' : '')),
         React.createElement("div", { className: "kpi-change" }, typeof change === 'number' ? React.createElement("span", { className: good ? 'positive' : 'negative' },
             change >= 0 ? '↑' : '↓',
             " ",
             fmt(Math.abs(change), 1),
             " ",
-            metric.unit === '%' ? 'pp' : 'pts',
+            metric.unit === '%' ? 'percentage points' : 'points',
             " ",
             React.createElement("small", null, "vs. previous quarter")) : React.createElement("span", { className: "muted" }, metric.period === 'current workflow state' ? 'Current workflow state' : 'No comparable previous value')),
+        contextualMetrics.has(metric.key) && React.createElement(DashboardAsk, { orgId: orgId, source: 'kpi:' + metric.key, metric: metric.key, period: metric.period }),
         React.createElement("details", null,
             React.createElement("summary", null, "Definition & coverage"),
             React.createElement("p", null, metric.definition),
@@ -371,7 +557,7 @@ function TeamTable({ rows, b }) {
                         React.createElement("div", { className: "table-score" },
                             React.createElement("span", { style: { width: `${r.engagement ?? 0}%` } }),
                             React.createElement("b", null, fmt(r.engagement)))),
-                    React.createElement("td", { className: (r.delta ?? 0) < 0 ? 'negative' : 'positive' }, r.delta !== null ? (r.delta >= 0 ? '+' : '') + fmt(r.delta) + ' pts' : 'Not comparable'),
+                    React.createElement("td", { className: (r.delta ?? 0) < 0 ? 'negative' : 'positive' }, r.delta !== null ? (r.delta >= 0 ? '+' : '') + fmt(r.delta) + ' points' : 'Not comparable'),
                     React.createElement("td", null,
                         fmt(r.absence_rate, 2),
                         "%"),
@@ -398,26 +584,29 @@ function Overview({ d, b }) {
     const first = ['engagement', 'productivity', 'turnover_rate', 'active_interventions'];
     const secondary = ['participation', 'absence_rate', 'quality', 'teams_attention', 'completion_rate'];
     const top = d.teams[0];
+    const scope = scopeName(b, useStore().context);
     return React.createElement(React.Fragment, null,
-        React.createElement("div", { className: "kpi-grid primary-kpis" }, first.map(k => React.createElement(Kpi, { key: k, metric: d.kpis.find(m => m.key === k) }))),
+        React.createElement("div", { className: "kpi-grid primary-kpis" }, first.map(k => React.createElement(Kpi, { key: k, orgId: b.user.org_id, metric: d.kpis.find(m => m.key === k) }))),
         React.createElement("div", { className: "grid-two" },
             React.createElement(Panel, { title: "Engagement & business performance", eyebrow: "OBSERVE", action: React.createElement(Badge, { tone: "teal" },
                     "Observed \u00B7 ",
                     d.trend.length,
                     " quarters") },
-                React.createElement(LineChart, { data: d.trend, series: [{ key: 'engagement', label: 'Engagement', unit: 'points' }, { key: 'productivity', label: 'Productivity', unit: 'index' }], title: "Engagement and productivity history", onPoint: r => filters({ period: r.period }) }),
-                React.createElement(SourceNote, null, "Separate axes and units. A shared trend is not evidence of a causal relationship.")),
+                React.createElement(LineChart, { data: d.trend, series: [{ key: 'engagement', label: 'Engagement', unit: 'points' }, { key: 'productivity', label: 'Productivity', unit: 'index' }], title: "Engagement and productivity by quarter", scope: scope, onPoint: r => filters({ period: r.period }) }),
+                React.createElement(SourceNote, null, "Separate axes and units. A shared trend is not evidence of a causal relationship."),
+                React.createElement(DashboardAsk, { orgId: b.user.org_id, source: "chart:engagement_trend", metric: "engagement", period: d.period })),
             React.createElement(Panel, { title: "Where to focus", eyebrow: "DIAGNOSE", action: React.createElement("button", { className: "link", onClick: () => setState({ view: 'teams' }) }, "All teams \u2192") },
                 React.createElement(Bars, { data: d.teams.slice(0, 5), label: "team", value: "score", title: "Highest attention scores", max: 100 }),
                 React.createElement("div", { className: "inline-note" }, "Ranked using deterioration, persistence, operational change, dimensions and response coverage\u2014not low engagement alone."))),
-        React.createElement("div", { className: "kpi-grid secondary-kpis" }, secondary.map(k => React.createElement(Kpi, { key: k, metric: d.kpis.find(m => m.key === k) }))),
+        React.createElement("div", { className: "kpi-grid secondary-kpis" }, secondary.map(k => React.createElement(Kpi, { key: k, orgId: b.user.org_id, metric: d.kpis.find(m => m.key === k) }))),
         React.createElement("div", { className: "grid-two" },
             React.createElement(Panel, { title: "Department comparison", action: React.createElement(Badge, null,
                     d.departments.length,
                     " eligible departments") },
-                React.createElement(Bars, { data: d.departments, label: "department", value: "engagement", title: "Engagement by department", max: 100 })),
+                React.createElement(Bars, { data: d.departments, label: "department", value: "engagement", title: "Engagement by department", max: 100 }),
+                React.createElement(DashboardAsk, { orgId: b.user.org_id, source: "chart:department_comparison", metric: "engagement", period: d.period })),
             React.createElement(Panel, { title: "Organizational attention matrix", action: React.createElement("button", { className: "link", onClick: () => askQuestion('Which team needs attention this quarter, and why?') }, "Ask ActionLoop \u2197") },
-                React.createElement(Scatter, { data: d.teams, title: "Engagement versus absenteeism", onSelect: r => { filters({ team_ids: [r.team_id] }); setState({ view: 'teams' }); } }),
+                React.createElement(Scatter, { data: d.teams, title: "Engagement versus absenteeism", context: `${scope} · ${d.period}`, onSelect: r => { filters({ team_ids: [r.team_id] }); setState({ view: 'teams' }); } }),
                 React.createElement(SourceNote, null, "Each point represents one released team. Amber indicates a score at or above the review threshold."),
                 React.createElement("div", { className: "insight-callout" },
                     React.createElement("span", { className: "ai-glyph" }, "\u2726"),
@@ -426,7 +615,7 @@ function Overview({ d, b }) {
                         " ",
                         top ? `${top.team} has the highest relative attention score in this view.` : 'No teams are currently rankable.',
                         " Ask the assistant to inspect the contributing factors.")))),
-        React.createElement(Panel, { title: "Team comparison", eyebrow: "EXPLORE THE ORGANIZATION" },
+        React.createElement(Panel, { title: "Team comparison", eyebrow: "EXPLORE THE ORGANIZATION", action: React.createElement(DashboardAsk, { orgId: b.user.org_id, source: "chart:team_comparison", metric: "engagement", period: d.period }) },
             React.createElement(TeamTable, { rows: d.teams, b: b })),
         React.createElement(Portfolio, { d: d }),
         React.createElement(CoverageNotice, { d: d }));
@@ -450,6 +639,7 @@ function CoverageNotice({ d }) { return React.createElement("div", { className: 
     React.createElement("button", { className: "link", onClick: () => setState({ view: 'governance' }) }, "Inspect coverage \u2192")); }
 function Teams({ d, b }) {
     const team = d.teams.length === 1 ? d.teams[0] : null;
+    const scope = scopeName(b, useStore().context);
     return React.createElement(React.Fragment, null,
         React.createElement("div", { className: "section-intro" },
             React.createElement("div", null,
@@ -477,13 +667,13 @@ function Teams({ d, b }) {
                 "Restructuring ",
                 React.createElement("b", null, team.context?.restructuring ? 'Recorded' : 'Not recorded'))),
         React.createElement("div", { className: "grid-two" },
-            React.createElement(Panel, { title: "Engagement history" },
-                React.createElement(LineChart, { data: d.trend, series: [{ key: 'engagement', label: 'Engagement', unit: 'points' }], title: "Team engagement history" })),
+            React.createElement(Panel, { title: "Engagement history", action: React.createElement(DashboardAsk, { orgId: b.user.org_id, source: "chart:engagement_trend", metric: "engagement", period: d.period }) },
+                React.createElement(LineChart, { data: d.trend, series: [{ key: 'engagement', label: 'Engagement', unit: 'points' }], title: "Engagement index by quarter", scope: scope })),
             React.createElement(Panel, { title: "Engagement dimensions" },
                 React.createElement(Bars, { data: d.dimensions, title: "Dimension score", max: 100 }))),
         React.createElement("div", { className: "grid-two" },
-            React.createElement(Panel, { title: "Workforce outcomes" },
-                React.createElement(LineChart, { data: d.trend, series: [{ key: 'absence_rate', label: 'Absenteeism', unit: '%' }, { key: 'turnover_rate', label: 'Turnover', unit: '%' }], title: "Absenteeism and voluntary turnover" })),
+            React.createElement(Panel, { title: "Workforce outcomes", action: React.createElement(DashboardAsk, { orgId: b.user.org_id, source: "chart:workforce_outcomes", metric: "absence_rate", period: d.period }) },
+                React.createElement(LineChart, { data: d.trend, series: [{ key: 'absence_rate', label: 'Absenteeism', unit: '%' }, { key: 'turnover_rate', label: 'Turnover', unit: '%' }], title: "Absenteeism and voluntary turnover by quarter", scope: scope })),
             React.createElement(Panel, { title: "Approved aggregate concerns" },
                 React.createElement(Bars, { data: d.feedback, label: "theme", value: "prevalence", title: "Theme prevalence", max: 100, unit: "%" }),
                 React.createElement(SourceNote, null, "Simulated multi-label aggregates. Not results of an organizationally validated NLP model."))),
@@ -502,6 +692,30 @@ function Teams({ d, b }) {
         !team && React.createElement(Panel, { title: "Eligible teams" },
             React.createElement(TeamTable, { rows: d.teams, b: b })),
         React.createElement(CoverageNotice, { d: d }));
+}
+function ModelReviewDetails({ metrics }) {
+    const classes = (metrics.class_order ?? []);
+    const rows = classes.flatMap(theme => {
+        const metric = metrics.classification_report?.[theme];
+        return metric ? [{ theme, precision: metric.precision, recall: metric.recall, f1: metric['f1-score'], sample: metric.support }] : [];
+    });
+    const confusion = (metrics.confusion_matrix ?? []).map((row, index) => ({ theme: classes[index], ...Object.fromEntries(classes.map((name, column) => [name, row[column]])) }));
+    return React.createElement("details", null,
+        React.createElement("summary", null, "Model performance and limits"),
+        React.createElement("dl", { className: "plain-details" },
+            React.createElement("dt", null, "Training and test separation"),
+            React.createElement("dd", null, metrics.split),
+            React.createElement("dt", null, "Groups of matching comments"),
+            React.createElement("dd", null,
+                metrics.train_groups,
+                " in training \u00B7 ",
+                metrics.test_groups,
+                " in testing"),
+            React.createElement("dt", null, "Release checks"),
+            React.createElement("dd", null, metrics.release_gate_passed ? 'Passed. Independent review is still required.' : 'The model did not meet all release checks.')),
+        rows.length > 0 && React.createElement(DataTable, { rows: rows, summary: "View scores by feedback theme", columns: [{ key: 'theme', label: 'Feedback theme' }, { key: 'precision', label: 'Precision' }, { key: 'recall', label: 'Recall' }, { key: 'f1', label: 'F1 score' }, { key: 'sample', label: 'Test examples' }] }),
+        confusion.length > 0 && React.createElement(DataTable, { rows: confusion, summary: "View assigned versus predicted themes", columns: [{ key: 'theme', label: 'Reviewed theme' }, ...classes.map(name => ({ key: name, label: name }))] }),
+        metrics.limitations?.length > 0 && React.createElement("ul", null, metrics.limitations.map((text) => React.createElement("li", { key: text }, text))));
 }
 function Feedback({ d, b }) {
     const s = useStore(), canAnnotate = analystRoles.includes(b.user.role);
@@ -579,9 +793,7 @@ function Feedback({ d, b }) {
                     m.metrics.train_rows,
                     " / ",
                     m.metrics.test_rows),
-                React.createElement("details", null,
-                    React.createElement("summary", null, "Class metrics, split and limitations"),
-                    React.createElement("pre", null, JSON.stringify(m.metrics, null, 2))),
+                React.createElement(ModelReviewDetails, { metrics: m.metrics }),
                 reviewerRoles.includes(b.user.role) && m.state === 'review_required' && React.createElement(Button, { secondary: true, onClick: () => act(() => post(`/feedback/models/${m.id}/review`, { approve: true, note: 'Reviewed split, per-class metrics and synthetic-only limitations.' }), 'Synthetic-only release reviewed.') }, "Review synthetic-only release")))),
             React.createElement(SourceNote, null, "Exact-text grouping does not prove absence of paraphrase leakage. Model results cannot be claimed as organizational validation.")));
 }
@@ -629,65 +841,116 @@ function AdjudicationCard({ item, themes }) {
                 React.createElement("textarea", { minLength: 10, required: true, value: reason, onChange: (e) => setReason(e.target.value) })),
             React.createElement(Button, { type: "submit" }, "Record adjudication")));
 }
+const teamDistributionDescriptions = {
+    engagement: 'Survey engagement score for each team, in points.',
+    participation: 'Share of eligible team members who completed the survey.',
+    turnover_rate: 'Voluntary departures as a share of the team’s average headcount.',
+    absence_rate: 'Absence days as a share of the team’s scheduled working days.',
+    productivity: 'Team output on a standardized index, with 100 as the reference level.',
+    quality: 'Reported operational quality score for each team, shown as a percentage.',
+    customer_satisfaction: 'Reported customer satisfaction score for each team, in points.',
+    safety_incidents: 'Number of safety incidents recorded for each team in the quarter.',
+};
+function OutcomeDistributions({ d, b }) {
+    const privacyCount = d.quality.current_suppressed_teams;
+    const scope = scopeName(b, useStore().context);
+    return React.createElement("section", { className: "distribution-section", id: "team-outcome-distributions", "aria-labelledby": "team-distribution-title" },
+        React.createElement("div", { className: "section-intro" },
+            React.createElement("div", null,
+                React.createElement("h2", { id: "team-distribution-title" }, "How outcomes vary across teams"),
+                React.createElement("p", null,
+                    scope,
+                    " \u00B7 ",
+                    d.period,
+                    ". Each team with a released value counts once for each metric."))),
+        React.createElement("p", { className: "distribution-guide" }, "Read across a row from the value range to the team count. A longer bar means a larger share of the teams included for that metric."),
+        React.createElement("div", { className: "grid-two distributions" }, Object.entries(d.distributions).map(([key, data]) => {
+            const title = b.metrics[key]?.label ?? human(key), unit = b.metrics[key]?.unit ?? '';
+            const included = data.reduce((sum, range) => sum + range.count, 0);
+            const missing = d.quality.current_eligible_teams - included;
+            return React.createElement(Panel, { key: key, title: title, className: "distribution-card" },
+                React.createElement("p", { className: "distribution-description" }, teamDistributionDescriptions[key] ?? b.metrics[key]?.definition),
+                React.createElement(Histogram, { data: data, title: title, unit: unit }),
+                React.createElement("p", { className: "distribution-coverage" },
+                    privacyCount,
+                    " ",
+                    privacyCount === 1 ? 'team' : 'teams',
+                    " withheld for privacy \u00B7 ",
+                    missing,
+                    " released ",
+                    missing === 1 ? 'team' : 'teams',
+                    " missing this value"));
+        })));
+}
 function Analytics({ d, b }) {
     const s = useStore();
     const [outcome, setOutcome] = React.useState('turnover_rate'), [lag, setLag] = React.useState(0), [method, setMethod] = React.useState('correlation');
     React.useEffect(() => { if (s.result?.intent === 'association') {
         setOutcome(s.result.data.outcome ?? 'turnover_rate');
         setLag(s.result.data.lag ?? 0);
+        setMethod(s.result.data.method ?? 'correlation');
     } }, [s.result]);
     const analysis = useQuery('/analytics/association?' + query(s.context) + `&outcome=${outcome}&lag=${lag}&method=${method}`, s.refreshTick);
     const associations = analysis.data?.rows ?? [];
+    const scope = scopeName(b, s.context);
+    const chartContext = `${scope} · ${d.period}`;
     return React.createElement(React.Fragment, null,
         React.createElement("div", { className: "section-intro" },
             React.createElement("div", null,
                 React.createElement("h2", null, "Explore relationships. Keep the caveats."),
                 React.createElement("p", null, "All calculations use persisted, authorized observations. No employee-level risk scoring.")),
             React.createElement(Badge, { tone: "violet" }, "Analytical, not causal")),
-        React.createElement(Panel, { title: "Engagement-to-performance associations", eyebrow: "EXPLAINABLE ANALYSIS" },
+        React.createElement(Panel, { title: "Engagement-to-performance associations", headingId: "association-evidence", action: analysis.data && !analysis.error && React.createElement(DashboardAsk, { orgId: b.user.org_id, source: "chart:dimension_association", metric: outcome, period: d.period, lag: lag, method: method }) },
             React.createElement("div", { className: "control-row" },
                 React.createElement("label", null,
                     "Outcome",
-                    React.createElement("select", { value: outcome, onChange: (e) => setOutcome(e.target.value) }, ['turnover_rate', 'absence_rate', 'productivity', 'quality'].map(k => React.createElement("option", { key: k, value: k }, b.metrics[k].label)))),
+                    React.createElement("select", { value: outcome, onChange: (e) => { setOutcome(e.target.value); filters({}); } }, ['turnover_rate', 'absence_rate', 'productivity', 'quality', 'customer_satisfaction'].map(k => React.createElement("option", { key: k, value: k }, b.metrics[k].label)))),
                 React.createElement("label", null,
-                    "Lag",
-                    React.createElement("select", { value: lag, onChange: (e) => setLag(Number(e.target.value)) }, [0, 1, 2, 3, 4].map(l => React.createElement("option", { key: l, value: l },
-                        l,
-                        " quarter",
-                        l !== 1 ? 's' : '')))),
+                    "Outcome lag",
+                    React.createElement("select", { value: lag, onChange: (e) => { setLag(Number(e.target.value)); filters({}); } },
+                        React.createElement("option", { value: 0 }, "Same quarter"),
+                        [1, 2, 3, 4].map(l => React.createElement("option", { key: l, value: l },
+                            l,
+                            " quarter",
+                            l !== 1 ? 's' : '',
+                            " later")))),
                 React.createElement("label", null,
                     "Method",
-                    React.createElement("select", { value: method, onChange: (e) => setMethod(e.target.value) },
-                        React.createElement("option", { value: "correlation" }, "Pearson & Spearman"),
-                        React.createElement("option", { value: "fixed_effects" }, "Team + quarter fixed effects")))),
+                    React.createElement("select", { value: method, onChange: (e) => { setMethod(e.target.value); filters({}); } },
+                        React.createElement("option", { value: "correlation" }, "Pearson and Spearman correlations"),
+                        React.createElement("option", { value: "fixed_effects" }, "Team and quarter fixed effects")))),
             analysis.loading && React.createElement(Loading, { label: "Calculating authorized associations\u2026" }),
             analysis.error && React.createElement(ErrorBox, { message: analysis.error, retry: analysis.reload }),
-            React.createElement("div", { className: "grid-two inner" },
-                React.createElement(Bars, { data: associations, label: "dimension", value: "spearman", title: "Spearman association (signed \u03C1)", max: 1 }),
-                React.createElement("div", null,
-                    React.createElement(DataTable, { rows: associations, columns: [{ key: 'dimension', label: 'Dimension' }, { key: 'pearson', label: 'Pearson r' }, { key: 'spearman', label: 'Spearman ρ' }, { key: 'n', label: 'Pairs' }, { key: 'teams', label: 'Teams' }, ...(method === 'fixed_effects' ? [{ key: 'coefficient', label: 'Adjusted coefficient' }, { key: 'ci_low', label: '95% interval lower' }, { key: 'ci_high', label: '95% interval upper' }] : [])] }),
-                    React.createElement("div", { className: "inline-note amber" }, analysis.data?.limitation ?? 'Calculating…')))),
+            analysis.data && React.createElement("figure", { className: "labeled-chart association-chart" },
+                React.createElement("figcaption", null,
+                    React.createElement("strong", null,
+                        b.metrics[outcome].label,
+                        " by engagement dimension"),
+                    React.createElement("span", null,
+                        scope,
+                        " \u00B7 Historical observations through ",
+                        d.period)),
+                associations.length > 0 && React.createElement(React.Fragment, null,
+                    React.createElement("p", { className: "chart-axis-description" }, "Horizontal axis: Spearman rank correlation (unitless, \u22121 to +1). Vertical axis: engagement dimension."),
+                    React.createElement(Bars, { data: associations, label: "dimension", value: "spearman", title: "Spearman rank correlation by engagement dimension", max: 1, signed: true, showTable: false }),
+                    React.createElement("p", { className: "source-note" }, "Bars left of zero indicate an inverse relationship. Bars right of zero indicate the measures tend to rise together. Each pair uses team-level observations."),
+                    React.createElement(DataTable, { rows: associations, columns: [{ key: 'dimension', label: 'Dimension' }, { key: 'pearson', label: 'Pearson correlation' }, { key: 'spearman', label: 'Spearman rank correlation' }, { key: 'n', label: 'Team-quarter pairs' }, { key: 'teams', label: 'Teams' }, ...(method === 'fixed_effects' ? [{ key: 'coefficient', label: 'Adjusted coefficient' }, { key: 'ci_low', label: '95% interval lower' }, { key: 'ci_high', label: '95% interval upper' }] : [])] })),
+                associations.length > 0
+                    ? React.createElement(React.Fragment, null,
+                        React.createElement("p", { className: "inline-note amber" }, "Use these associations to guide investigation. They cannot establish cause."),
+                        React.createElement("details", null,
+                            React.createElement("summary", null, "Data and method limits"),
+                            React.createElement("p", null, analysis.data.limitation)))
+                    : React.createElement("p", { className: "inline-note amber" }, analysis.data.limitation))),
         React.createElement("div", { className: "grid-two" },
             React.createElement(Panel, { title: "Engagement\u2013productivity quadrant" },
-                React.createElement(Scatter, { data: d.teams, x: "delta", y: "productivity_delta", xLabel: "Engagement change (points)", yLabel: "Productivity change (index points)", title: "Quarter-over-quarter engagement versus productivity change", onSelect: r => filters({ team_ids: [r.team_id] }) }),
+                React.createElement(Scatter, { data: d.teams, x: "delta", y: "productivity_delta", xLabel: "Engagement change (points)", yLabel: "Productivity change (index points)", title: "Quarter-over-quarter engagement versus productivity change", context: chartContext, onSelect: r => filters({ team_ids: [r.team_id] }) }),
                 React.createElement(SourceNote, null, "Bottom-right teams improved engagement without productivity improvement. Incompatible comparisons are excluded.")),
             React.createElement(Panel, { title: "Operational quality & engagement" },
-                React.createElement(Scatter, { data: d.teams, y: "quality", yLabel: "Operational quality (%)", title: "Engagement versus operational quality", onSelect: r => filters({ team_ids: [r.team_id] }) }))),
-        React.createElement(Panel, { title: "Workforce outcome history" },
-            React.createElement(LineChart, { data: d.trend, series: [{ key: 'turnover_rate', label: 'Voluntary turnover', unit: '%' }, { key: 'absence_rate', label: 'Absenteeism', unit: '%' }], title: "Voluntary turnover and absenteeism history" })),
-        React.createElement("div", { className: "section-intro" },
-            React.createElement("div", null,
-                React.createElement("h2", null, "Every registered outcome distribution."),
-                React.createElement("p", null, "Selected-quarter distributions include all eligible, non-missing team values. No silent sampling.")),
-            React.createElement(Badge, null,
-                Object.keys(d.distributions).length,
-                " distributions")),
-        React.createElement("div", { className: "grid-two distributions" }, Object.entries(d.distributions).map(([key, data]) => React.createElement(Panel, { key: key, title: b.metrics[key]?.label ?? human(key) },
-            React.createElement(Histogram, { data: data, title: b.metrics[key]?.label ?? key }),
-            React.createElement(SourceNote, null,
-                "Unit: ",
-                b.metrics[key]?.unit,
-                ". Missing values are reported separately in Data & governance.")))),
+                React.createElement(Scatter, { data: d.teams, y: "quality", yLabel: "Operational quality (%)", title: "Engagement versus operational quality", context: chartContext, onSelect: r => filters({ team_ids: [r.team_id] }) }))),
+        React.createElement(Panel, { title: "Workforce outcome history", action: React.createElement(DashboardAsk, { orgId: b.user.org_id, source: "chart:workforce_outcomes", metric: "turnover_rate", period: d.period }) },
+            React.createElement(LineChart, { data: d.trend, series: [{ key: 'turnover_rate', label: 'Voluntary turnover', unit: '%' }, { key: 'absence_rate', label: 'Absenteeism', unit: '%' }], title: "Voluntary turnover and absenteeism by quarter", scope: scope })),
+        React.createElement(OutcomeDistributions, { d: d, b: b }),
         React.createElement(CoverageNotice, { d: d }));
 }
 function narrate(text) {
@@ -706,78 +969,323 @@ function narrate(text) {
     utterance.rate = 1;
     speechSynthesis.speak(utterance);
 }
-function AgentSidebar({ b, d }) {
+const liveModeStorageKey = 'actionloop:live-mode';
+const fontSizeStorageKey = 'actionloop:font-size';
+const defaultFontSize = 14;
+function readFontSize() {
+    try {
+        const value = Number(localStorage.getItem(fontSizeStorageKey));
+        return Number.isFinite(value) ? Math.min(18, Math.max(12, value)) : defaultFontSize;
+    }
+    catch {
+        return defaultFontSize;
+    }
+}
+function applyFontSize(size) {
+    const normalized = Math.min(18, Math.max(12, size));
+    document.documentElement.style.fontSize = `${normalized}px`;
+    try {
+        localStorage.setItem(fontSizeStorageKey, String(normalized));
+    }
+    catch { }
+    return normalized;
+}
+applyFontSize(readFontSize());
+function readLiveMode() {
+    try {
+        return sessionStorage.getItem(liveModeStorageKey);
+    }
+    catch {
+        return null;
+    }
+}
+function rememberLiveMode(selection) {
+    try {
+        if (selection)
+            sessionStorage.setItem(liveModeStorageKey, selection);
+        else
+            sessionStorage.removeItem(liveModeStorageKey);
+    }
+    catch {
+        // The switch still works when browser storage is unavailable.
+    }
+}
+function QuestionTime({ value }) {
+    if (!value)
+        return null;
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime()))
+        return null;
+    return React.createElement("time", { className: "question-time", dateTime: value }, date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }));
+}
+function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
     const s = useStore();
-    const [tab, setTab] = React.useState('Insights'), [question, setQuestion] = React.useState(''), [busy, setBusy] = React.useState(false), [error, setError] = React.useState(''), [live, setLive] = React.useState(false), [width, setWidth] = React.useState(374);
-    const [messages, setMessages] = React.useState([]);
-    const history = useQuery('/agent/history');
+    const [tab, setTab] = React.useState('Insights'), [question, setQuestion] = React.useState(''), [busy, setBusy] = React.useState(false), [error, setError] = React.useState('');
+    const [liveSelection, setLiveSelection] = React.useState(readLiveMode);
+    const [messages, setMessages] = React.useState([]), [activeTurnId, setActiveTurnId] = React.useState(null), [deleting, setDeleting] = React.useState(false);
+    const historyRequest = React.useRef(null), deletePending = React.useRef(false), deletedTurns = React.useRef(new Set());
+    const focusAfterAnswer = React.useRef(null);
     const liveHistory = useQuery('/agent/live-status');
     const [showLiveStatus, setShowLiveStatus] = React.useState(false);
     const statusAnchor = React.useRef(null);
     const controller = React.useRef(null);
-    const historyLoaded = React.useRef(false);
-    const end = React.useRef(null);
+    const historyGroup = React.useRef(null);
+    const assistantBody = React.useRef(null);
     const lastRequest = React.useRef(0);
-    React.useEffect(() => { if (history.data && !historyLoaded.current) {
-        setMessages(history.data);
-        historyLoaded.current = true;
-    } }, [history.data]);
-    React.useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [messages, busy]);
+    const [dashboard, setDashboard] = React.useState(null), [growthContext, setGrowthContext] = React.useState(null);
+    const activeDataset = s.onboardingContext;
+    const previousDataset = React.useRef(activeDataset);
+    const activeDashboard = !activeDataset && dashboard?.filters === s.context ? dashboard : null;
+    const activeGrowth = !activeDataset && !activeDashboard && growthContext?.filters === s.context ? growthContext : null;
+    const [clarification, setPendingClarification] = React.useState(null);
+    const thread = React.useRef(null);
+    const pendingClarification = clarification?.context === s.context && clarification.dataset === activeDataset ? clarification.value : null;
+    const { id: userId, org_id: organizationId } = b.user;
+    const liveIdentity = JSON.stringify([organizationId, userId, b.model_mode ?? 'openai']);
+    const live = b.live_ai_enabled && liveSelection === liveIdentity;
+    const mockPreview = b.model_mode === 'mock';
+    const liveModeLabel = mockPreview ? 'Offline model preview' : 'Live AI';
+    function changeLiveMode(next) {
+        const selection = next ? liveIdentity : null;
+        setLiveSelection(selection);
+        rememberLiveMode(selection);
+        setShowLiveStatus(true);
+        liveHistory.reload();
+        requestAnimationFrame(() => statusAnchor.current?.scrollIntoView({ block: 'nearest' }));
+    }
+    React.useEffect(() => {
+        const request = new AbortController();
+        historyRequest.current = request;
+        api('/agent/history', { signal: request.signal }).then(saved => {
+            if (request.signal.aborted)
+                return;
+            saved = saved.filter(turn => !deletedTurns.current.has(turn.id));
+            setMessages(current => [...saved.filter(turn => !current.some(message => message.id === turn.id)), ...current]);
+        }).catch(e => { if (!request.signal.aborted)
+            setError(e.message); });
+        return () => request.abort();
+    }, [userId, organizationId]);
+    React.useEffect(() => {
+        if (historyGroup.current)
+            historyGroup.current.open = false;
+        const body = assistantBody.current, origin = focusAfterAnswer.current;
+        focusAfterAnswer.current = null;
+        if (body)
+            body.scrollTop = 0;
+        if (origin && (document.activeElement === origin || document.activeElement === document.body)) {
+            body?.querySelector('.conversation [data-response-heading]')?.focus({ preventScroll: true });
+        }
+    }, [activeTurnId]);
     React.useEffect(() => () => { controller.current?.abort(); if ('speechSynthesis' in window)
         speechSynthesis.cancel(); }, []);
-    const send = React.useCallback(async (text) => {
-        if (!text.trim())
+    function cancelRequest() { controller.current?.abort(); setBusy(false); }
+    async function deleteHistory(id) {
+        if (busy || deletePending.current)
+            return;
+        if (!id && !window.confirm('Delete all your saved Ask ActionLoop questions and answers?'))
+            return;
+        deletePending.current = true;
+        setDeleting(true);
+        setError('');
+        try {
+            await api(id ? '/agent/history/' + encodeURIComponent(id) : '/agent/history', { method: 'DELETE' });
+            if (principal()?.id !== userId || principal()?.org_id !== organizationId)
+                return;
+            if (id)
+                deletedTurns.current.add(id);
+            else
+                historyRequest.current?.abort();
+            setMessages(current => id ? current.filter(turn => turn.id !== id) : []);
+            if (!id || activeTurnId === id)
+                setActiveTurnId(null);
+            if (!id || thread.current?.turnId === id) {
+                thread.current = null;
+                setPendingClarification(null);
+            }
+            if (!id || getState().result?.turn_id === id)
+                setState({ result: null });
+            if (!id) {
+                setDashboard(null);
+                setGrowthContext(null);
+            }
+            toast(id ? 'Question deleted.' : 'Conversation history cleared.');
+        }
+        catch (e) {
+            setError(e.message);
+        }
+        finally {
+            deletePending.current = false;
+            setDeleting(false);
+        }
+    }
+    const send = React.useCallback(async (text, choiceId, source = activeDashboard, growthSource = activeGrowth) => {
+        if (!text.trim() || deletePending.current)
             return;
         controller.current?.abort();
-        const c = new AbortController();
-        controller.current = c;
+        const request = new AbortController();
+        controller.current = request;
+        const { context, questionRequest, onboardingContext } = getState();
+        const requestLive = live && !onboardingContext;
+        const previousTurn = thread.current;
+        const origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        if ((source && source.filters !== context) || (growthSource && growthSource.filters !== context)) {
+            setBusy(false);
+            return;
+        }
+        const sameGrowth = (!growthSource && !previousTurn?.growth) || (!!growthSource && growthSource.measure_id === previousTurn?.growth?.measure_id && JSON.stringify(growthSource.wave_ids) === JSON.stringify(previousTurn?.growth?.wave_ids));
+        const replyTo = !source && sameGrowth && previousTurn?.context === context && previousTurn.dataset === onboardingContext ? previousTurn.turnId : undefined;
+        if (choiceId && !replyTo) {
+            setBusy(false);
+            return;
+        }
+        const isCurrentRequest = () => {
+            const user = principal();
+            return controller.current === request && !request.signal.aborted && user?.id === userId && user.org_id === organizationId;
+        };
+        // Filter changes and workspace resets replace this snapshot, even if a revision number is reused.
+        const hasCurrentContext = () => getState().context === context && getState().questionRequest === questionRequest && getState().onboardingContext === onboardingContext;
         setBusy(true);
         setError('');
         setTab('Ask');
         setQuestion('');
-        const context = structuredClone(getState().context);
+        let refreshLiveStatus = false;
         try {
-            const response = await api('/agent/ask', { method: 'POST', body: JSON.stringify({ question: text, context, live }), signal: c.signal });
-            if (c.signal.aborted)
+            const response = await api('/agent/ask', { method: 'POST', body: JSON.stringify({
+                    question: text, context, live: requestLive, conversation_id: previousTurn?.conversationId, reply_to: replyTo, choice_id: choiceId, dashboard_context: source ?? undefined, growth_context: growthSource ?? undefined, onboarding_context: source || growthSource ? undefined : onboardingContext ?? undefined
+                }), signal: request.signal });
+            if (!isCurrentRequest() || !hasCurrentContext() || !applyAgent(response))
                 return;
-            const applied = applyAgent(response);
-            setMessages(old => [...old, { id: Date.now(), question: text, response, applied }]);
+            if (response.conversation_id && response.turn_id) {
+                thread.current = { conversationId: response.conversation_id, turnId: response.turn_id, context: getState().context, dataset: onboardingContext, growth: growthSource };
+            }
+            if (growthSource)
+                setGrowthContext({ ...growthSource, filters: getState().context });
+            const id = response.turn_id ?? String(Date.now());
+            focusAfterAnswer.current = origin?.closest('.agent-composer, .clarification-card, .dashboard-followups') ? origin : null;
+            setMessages(old => [...old, { id, question: text, response, created_at: response.created_at }]);
+            setActiveTurnId(id);
+            setPendingClarification(response.clarification ? { value: response.clarification, context, dataset: onboardingContext } : null);
+            refreshLiveStatus = true;
         }
         catch (e) {
-            if (e.name !== 'AbortError')
+            if (isCurrentRequest() && hasCurrentContext() && e.name !== 'AbortError') {
                 setError(e.message);
-        }
-        finally {
-            if (controller.current === c)
-                setBusy(false);
-            if (live) {
-                liveHistory.reload();
-                setShowLiveStatus(true);
+                refreshLiveStatus = true;
             }
         }
-    }, [live]);
-    React.useEffect(() => { if (s.questionRequest && s.questionRequest.id !== lastRequest.current) {
-        lastRequest.current = s.questionRequest.id;
-        send(s.questionRequest.text);
-    } }, [s.questionRequest, send]);
-    const contextLabel = s.context.team_ids.length === 1 ? b.teams.find(t => t.id === s.context.team_ids[0])?.name : s.context.team_ids.length ? `${s.context.team_ids.length} selected teams` : s.context.department_id ? b.departments.find(x => x.id === s.context.department_id)?.name : s.context.unit_id ? b.units.find(x => x.id === s.context.unit_id)?.name : 'All authorized teams';
-    const qlist = ['Which team needs attention this quarter, and why?', 'Which engagement dimensions are most associated with voluntary turnover?', 'Which teams improved engagement but did not improve productivity?', 'What are the most common concerns among employees in Customer Operations?', 'What intervention should we prioritize for this team?', 'Did our workload intervention improve absenteeism?', 'What have we learned from previous interventions?'];
-    const latest = messages[messages.length - 1]?.response;
-    return React.createElement("aside", { className: "agent-sidebar", style: { '--sidebar-width': width + 'px' }, "aria-label": "Ask ActionLoop persistent assistant" },
+        finally {
+            if (isCurrentRequest()) {
+                setBusy(false);
+                if (requestLive && refreshLiveStatus) {
+                    liveHistory.reload();
+                    setShowLiveStatus(true);
+                }
+            }
+        }
+    }, [live, userId, organizationId, activeDashboard, activeGrowth]);
+    React.useEffect(() => {
+        if (previousDataset.current === activeDataset)
+            return;
+        previousDataset.current = activeDataset;
+        controller.current?.abort();
+        if (activeDataset)
+            setTab('Ask');
+        setBusy(false);
+        setError('');
+        setDashboard(null);
+        setGrowthContext(null);
+        setPendingClarification(null);
+        setActiveTurnId(null);
+    }, [activeDataset]);
+    React.useEffect(() => {
+        const pending = s.questionRequest;
+        if (deleting || !pending || pending.id === lastRequest.current)
+            return;
+        lastRequest.current = pending.id;
+        if ('focus' in pending) {
+            setTab('Ask');
+            requestAnimationFrame(() => document.getElementById('ask-input')?.focus());
+        }
+        else if ('dashboard' in pending) {
+            if (pending.dashboard.filters !== getState().context)
+                return;
+            cancelRequest();
+            setDashboard(pending.dashboard);
+            setGrowthContext(null);
+            setPendingClarification(null);
+            setError('');
+            setQuestion('');
+            setTab('Ask');
+            requestAnimationFrame(() => document.getElementById('ask-input')?.focus());
+        }
+        else if ('growth' in pending) {
+            if (pending.growth.filters !== getState().context)
+                return;
+            setDashboard(null);
+            setGrowthContext(pending.growth);
+            setPendingClarification(null);
+            send(pending.text, undefined, null, pending.growth);
+        }
+        else {
+            setDashboard(null);
+            setGrowthContext(null);
+            send(pending.text, undefined, null, null);
+        }
+    }, [s.questionRequest, send, deleting]);
+    const contextLabel = scopeName(b, s.context);
+    const attentionQuestion = 'Which team needs attention this quarter, and why?';
+    const recommendationQuestion = 'What intervention should we prioritize for this team?';
+    const qlist = ['What changed in engagement this quarter?', 'How has Growth and Development changed?', attentionQuestion, 'Compare teams by engagement',
+        'What feedback themes are increasing?', 'What does approved guidance say about workload scheduling?',
+        'Which engagement dimensions changed the most?',
+        'How has attendance changed?', 'How has productivity changed?', 'What factors are associated with performance?',
+        'Which intervention should we evaluate?', recommendationQuestion, 'What have we learned from previous interventions?',
+        'Which actions are overdue and which managers have acknowledged the report?'];
+    const activeMessage = messages.find(turn => turn.id === activeTurnId);
+    const previousMessages = messages.filter(turn => turn.id !== activeTurnId).reverse();
+    const latest = (activeMessage ?? messages.at(-1))?.response;
+    const currentTurn = thread.current?.context === s.context && thread.current.dataset === activeDataset ? activeMessage?.response : undefined;
+    const openMatchingChart = currentTurn?.intent === 'association' && s.result === currentTurn
+        ? () => onNavigate('analytics', 'association-evidence') : undefined;
+    const remove = (turn) => React.createElement("button", { className: "remove-question", type: "button", "aria-label": `Delete question: ${turn.question}`, title: "Delete question", disabled: busy || deleting, onClick: () => void deleteHistory(turn.id) },
+        React.createElement(Icon, { name: "close" }));
+    const lastDashboard = currentTurn?.dashboard_context;
+    const currentDashboardResult = activeDashboard && lastDashboard &&
+        lastDashboard.source_id === activeDashboard.source_id && lastDashboard.metric === activeDashboard.metric &&
+        (lastDashboard.lag ?? undefined) === activeDashboard.lag && (lastDashboard.method ?? undefined) === activeDashboard.method;
+    const followUps = activeDashboard
+        ? currentDashboardResult && currentTurn?.follow_up_questions?.length ? currentTurn.follow_up_questions :
+            [...(activeDashboard.source_id === 'chart:dimension_association' ? ['What does this result mean?', 'Which team contributed most to this result?'] :
+                    ['Why did this metric change?', 'Which team contributed most to this result?']),
+                'What should I investigate next?', 'What are the limitations of this comparison?']
+        : !currentTurn?.dashboard_context ? currentTurn?.follow_up_questions ?? [] : [];
+    const dashboardMetric = activeDashboard ? b.metrics[activeDashboard.metric]?.label ?? human(activeDashboard.metric) : null;
+    const tabs = ['Insights', 'Ask', 'Act', 'Plan'];
+    return React.createElement("aside", { id: "workspace-assistant", className: "agent-sidebar", hidden: layout === 'dashboard', "aria-label": "Ask ActionLoop persistent assistant" },
         React.createElement("div", { className: "agent-header" },
-            React.createElement("span", { className: "assistant-symbol" }, "\u2726"),
-            React.createElement("div", null,
-                React.createElement("h2", null, "Ask ActionLoop"),
-                React.createElement("p", null, "Your evidence-to-action partner")),
-            React.createElement(Badge, { tone: "violet" }, "AI")),
+            React.createElement("span", { className: "assistant-symbol", "aria-hidden": "true" }, "\u2726"),
+            React.createElement("h2", null, "Ask ActionLoop"),
+            React.createElement("div", { className: "assistant-layout-controls", role: "group", "aria-label": "Workspace layout" },
+                React.createElement("button", { type: "button", "data-layout-toggle": true, "aria-controls": "workspace-dashboard workspace-assistant", onClick: () => onLayoutChange(layout === 'assistant' ? 'split' : 'assistant') },
+                    React.createElement(Icon, { name: layout === 'assistant' ? 'split' : 'expand' }),
+                    layout === 'assistant' ? 'Split view' : 'Full width'),
+                React.createElement("button", { type: "button", "aria-controls": "workspace-assistant", onClick: () => onLayoutChange('dashboard') },
+                    React.createElement(Icon, { name: "minimize" }),
+                    "Hide"))),
         React.createElement("div", { className: "agent-context" },
             React.createElement("span", { className: "status-dot" }),
-            React.createElement("span", null,
-                s.context.period,
-                " \u00B7 ",
-                contextLabel)),
-        React.createElement("div", { className: "agent-tabs", role: "tablist" }, ['Insights', 'Ask', 'Act', 'Plan'].map(t => React.createElement("button", { key: t, role: "tab", "aria-selected": tab === t, onClick: () => setTab(t) }, t))),
-        React.createElement("div", { className: "agent-body" },
+            React.createElement("span", null, activeDataset ? (activeDataset.dataset_id ? 'Dataset onboarding · Open dataset' : 'Dataset onboarding') : `${s.context.period} · ${contextLabel}`)),
+        React.createElement("div", { className: "agent-tabs", role: "tablist", "aria-label": "Assistant views" }, tabs.map((t, index) => React.createElement("button", { key: t, id: `assistant-tab-${t}`, type: "button", role: "tab", "aria-selected": tab === t, "aria-controls": "assistant-panel", tabIndex: tab === t ? 0 : -1, onClick: () => setTab(t), onKeyDown: (event) => {
+                const next = { ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1 };
+                if (!Object.hasOwn(next, event.key))
+                    return;
+                event.preventDefault();
+                const target = tabs[next[event.key]];
+                setTab(target);
+                document.getElementById(`assistant-tab-${target}`)?.focus();
+            } }, t))),
+        React.createElement("div", { className: "agent-body", id: "assistant-panel", role: "tabpanel", "aria-labelledby": `assistant-tab-${tab}`, ref: assistantBody },
+            React.createElement("span", { className: "sr-only", role: "status" }, !busy && tab === 'Ask' && (pendingClarification ? 'Choose an answer to continue.' : activeMessage ? 'ActionLoop answer ready.' : '')),
             React.createElement("div", { ref: statusAnchor },
                 React.createElement(LiveStatusPanel, { value: liveHistory.data, loading: liveHistory.loading, error: liveHistory.error, expanded: showLiveStatus, onExpanded: setShowLiveStatus, onRefresh: liveHistory.reload, selected: live })),
             tab === 'Insights' && React.createElement(React.Fragment, null,
@@ -794,121 +1302,348 @@ function AgentSidebar({ b, d }) {
                             React.createElement(Icon, { name: "target" })),
                         React.createElement("h3", null, "Move from signal to action")),
                     React.createElement("p", null, "Inspect contributing factors, review an editable proposal, and route it to a separate approver."),
-                    React.createElement(Button, { onClick: () => send(qlist[0]) },
+                    React.createElement(Button, { onClick: () => send(attentionQuestion) },
                         "Find the team to review ",
                         React.createElement(Icon, { name: "arrow" }))),
                 React.createElement("div", { className: "quick-questions" },
                     React.createElement("h3", null, "Good questions to start with"),
-                    qlist.slice(0, 4).map(q => React.createElement("button", { key: q, disabled: busy, onClick: () => send(q) },
+                    qlist.slice(0, 5).map(q => React.createElement("button", { key: q, disabled: busy, onClick: () => send(q) },
                         React.createElement(Icon, { name: "spark" }),
                         q)),
                     React.createElement("details", null,
-                        React.createElement("summary", null, "Intervention, evaluation & learning questions"),
-                        qlist.slice(4).map(q => React.createElement("button", { key: q, disabled: busy, onClick: () => send(q) }, q))))),
+                        React.createElement("summary", null, "More questions for managers"),
+                        qlist.slice(5).map(q => React.createElement("button", { key: q, disabled: busy, onClick: () => send(q) }, q))))),
             tab === 'Ask' && React.createElement(React.Fragment, null,
-                messages.length === 0 && !busy && React.createElement(Empty, { title: "Ask a meaningful business question" }, "Your authorized scope travels with you across the workspace. Answers can update the relevant charts without hiding your data."),
-                messages.map(m => React.createElement("div", { className: "conversation", key: m.id },
-                    React.createElement("div", { className: "user-message" }, m.question),
-                    React.createElement(ResponseCard, { result: m.response, canPropose: editorRoles.includes(b.user.role) }),
-                    m.applied === false && React.createElement("p", { className: "inline-note amber" }, "Your filters changed during this request. Its chart changes were not applied."))),
-                React.createElement("div", { ref: end })),
+                messages.length > 0 && React.createElement("div", { className: "question-history" },
+                    previousMessages.length > 0 && React.createElement("details", { ref: historyGroup },
+                        React.createElement("summary", null,
+                            "Previous questions (",
+                            previousMessages.length,
+                            ")"),
+                        previousMessages.map(turn => React.createElement("div", { className: "saved-question", key: turn.id },
+                            React.createElement("details", null,
+                                React.createElement("summary", null,
+                                    turn.question,
+                                    React.createElement(QuestionTime, { value: turn.created_at })),
+                                React.createElement(ResponseCard, { result: turn.response, canPropose: editorRoles.includes(b.user.role), canVerify: analystRoles.includes(b.user.role) })),
+                            remove(turn)))),
+                    React.createElement("button", { className: "link clear-history", type: "button", disabled: busy || deleting, onClick: () => void deleteHistory() }, "Clear history")),
+                !activeMessage && !busy && !activeDashboard && React.createElement(Empty, { title: "Ask in your own words" }, activeDataset ? 'Ask about file formats, field mapping, validation or what your dataset can answer.' : 'Ask about the selected teams, reporting quarter or measure. Follow up to change the scope or check the evidence.'),
+                activeMessage && React.createElement("div", { className: "conversation", key: activeMessage.id },
+                    React.createElement("div", { className: "user-message" },
+                        React.createElement("div", null,
+                            activeMessage.question,
+                            React.createElement(QuestionTime, { value: activeMessage.created_at })),
+                        remove(activeMessage)),
+                    pendingClarification ? React.createElement("article", { className: "assistant-answer clarification-card", role: "group", "aria-label": "Answer clarification" },
+                        React.createElement("span", { className: "eyebrow" }, "CLARIFY YOUR QUESTION"),
+                        React.createElement("h3", { tabIndex: -1, "data-response-heading": true }, pendingClarification.prompt),
+                        React.createElement("p", { className: "interpreted-question" },
+                            React.createElement("b", null, "Interpreted question:"),
+                            " ",
+                            pendingClarification.interpreted_question),
+                        React.createElement("div", { className: "clarification-choices" }, pendingClarification.choices.map(choice => React.createElement("button", { type: "button", key: choice.id, disabled: busy || deleting, onClick: () => send(choice.label, choice.id) }, choice.label)))) : React.createElement(ResponseCard, { result: activeMessage.response, canPropose: editorRoles.includes(b.user.role), canVerify: analystRoles.includes(b.user.role), openMatchingChart: openMatchingChart }))),
             tab === 'Act' && React.createElement(React.Fragment, null,
                 React.createElement("article", { className: "assistant-card" },
                     React.createElement("h3", null, "Actions remain human-governed"),
                     React.createElement("p", null, "The assistant can propose\u2014not approve or execute\u2014an intervention. Every consequential state change is authorized by the backend."),
-                    React.createElement(Button, { secondary: true, onClick: () => setState({ view: 'interventions' }) }, "Open the approval & execution workspace")),
-                latest?.proposal ? React.createElement(ProposalSummary, { proposal: latest.proposal, canPropose: editorRoles.includes(b.user.role) }) : React.createElement(Button, { onClick: () => send(qlist[4]) }, "Suggest an intervention for this view")),
+                    React.createElement(Button, { secondary: true, onClick: () => onNavigate('interventions', 'workspace-heading') }, "Open the approval & execution workspace"),
+                    React.createElement(Button, { secondary: true, onClick: () => onNavigate('reporting', 'workspace-heading') }, "Open management reporting"),
+                    React.createElement(Button, { secondary: true, onClick: () => onNavigate('growth', 'workspace-heading') }, "Open growth measurement & pilots")),
+                latest?.proposal ? React.createElement(ProposalSummary, { result: latest, canPropose: editorRoles.includes(b.user.role) }) : React.createElement(Button, { onClick: () => send(recommendationQuestion) }, "Suggest an intervention for this view")),
             tab === 'Plan' && React.createElement(React.Fragment, null,
-                latest?.proposal ? React.createElement(ProposalSummary, { proposal: latest.proposal, canPropose: editorRoles.includes(b.user.role) }) : React.createElement("article", { className: "assistant-card" },
+                latest?.proposal ? React.createElement(ProposalSummary, { result: latest, canPropose: editorRoles.includes(b.user.role) }) : React.createElement("article", { className: "assistant-card" },
                     React.createElement("h3", null, "A measurable plan starts with evidence."),
                     React.createElement("p", null, "Ask for an intervention recommendation. The plan will include an owner, cost assumptions, dates, risks and an evaluation strategy."),
-                    React.createElement(Button, { onClick: () => send(qlist[4]) }, "Build an evidence-linked suggestion")),
+                    React.createElement(Button, { onClick: () => send(recommendationQuestion) }, "Build an evidence-linked suggestion")),
                 React.createElement("div", { className: "inline-note" }, "Suggested replay dates and costs are editable fictional assumptions. They are never an automatic execution or a verified impact forecast.")),
+            tab === 'Ask' && activeGrowth && React.createElement("div", { className: "dashboard-anchor" },
+                React.createElement("span", null,
+                    "About ",
+                    React.createElement("strong", null, currentTurn?.data.growth?.measure?.label ?? 'Selected growth measure'),
+                    " \u00B7 ",
+                    activeGrowth.wave_ids.length ? `${activeGrowth.wave_ids.length} selected waves` : activeGrowth.filters.period),
+                React.createElement("button", { className: "link", type: "button", "aria-label": "Clear growth measurement context", onClick: () => { cancelRequest(); setGrowthContext(null); } }, "Clear")),
+            tab === 'Ask' && activeDashboard && React.createElement("div", { className: "dashboard-anchor" },
+                React.createElement("span", null,
+                    "About ",
+                    React.createElement("strong", null, dashboardMetric),
+                    " \u00B7 ",
+                    activeDashboard.filters.period),
+                React.createElement("button", { className: "link", type: "button", "aria-label": "Clear dashboard context", onClick: () => { cancelRequest(); setDashboard(null); } }, "Clear")),
+            tab === 'Ask' && !pendingClarification && followUps.length > 0 && React.createElement("div", { className: "quick-questions dashboard-followups", "aria-label": "Suggested follow-up questions" }, followUps.map(text => React.createElement("button", { type: "button", key: text, disabled: busy, onClick: () => send(text) }, text))),
             busy && React.createElement("div", { className: "assistant-working" },
                 React.createElement(Loading, { label: "Analyzing authorized evidence\u2026" }),
-                React.createElement("button", { className: "link", onClick: () => { controller.current?.abort(); setBusy(false); } }, "Cancel request")),
+                React.createElement("button", { className: "link", onClick: cancelRequest }, "Cancel request")),
             error && React.createElement(ErrorBox, { message: error })),
         React.createElement("form", { className: "agent-composer", onSubmit: (e) => { e.preventDefault(); send(question); } },
             React.createElement("label", { className: "sr-only", htmlFor: "ask-input" }, "Ask ActionLoop"),
             React.createElement("div", { className: "compose-box" },
-                React.createElement("textarea", { id: "ask-input", "data-testid": "ask-input", rows: 2, value: question, maxLength: 1200, onChange: (e) => setQuestion(e.target.value), placeholder: "Ask a question or explore an action\u2026", onKeyDown: (e) => { if (e.key === 'Enter' && !e.shiftKey) {
+                React.createElement("textarea", { id: "ask-input", "data-testid": "ask-input", rows: 2, value: question, maxLength: 1200, onChange: (e) => setQuestion(e.target.value), placeholder: pendingClarification ? 'Type an answer or choose an option…' : activeDataset ? 'What would you like to know about this step?' : 'Ask a question or explore an action…', onKeyDown: (e) => { if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
                         if (!busy)
                             send(question);
                     } } }),
-                React.createElement("button", { "aria-label": "Send question", "data-testid": "send-question", disabled: busy || question.trim().length < 3 },
+                React.createElement("button", { "aria-label": "Send question", "data-testid": "send-question", disabled: busy || deleting || !question.trim() },
                     React.createElement(Icon, { name: "send" }))),
-            React.createElement("label", { className: "live-toggle" },
-                React.createElement("input", { type: "checkbox", "data-testid": "live-ai-toggle", checked: live, disabled: !b.live_ai_enabled, onChange: (e) => { setLive(e.target.checked); setShowLiveStatus(true); liveHistory.reload(); requestAnimationFrame(() => statusAnchor.current?.scrollIntoView({ block: 'nearest' })); } }),
-                React.createElement("span", null, b.live_ai_enabled ? 'Use live evidence-grounded AI explanations' : 'Local analytics mode · external model disabled')),
+            React.createElement("label", { className: "live-toggle", hidden: !!activeDataset, "data-available": b.live_ai_enabled },
+                React.createElement("span", { className: "live-mode-copy" },
+                    React.createElement("strong", null, liveModeLabel),
+                    React.createElement("small", { id: "live-mode-help" },
+                        b.live_ai_enabled && b.model_mode === 'azure' && 'Azure OpenAI · ',
+                        b.live_ai_enabled ? (live ? (mockPreview ? 'Preview for your next question' : 'Eligible questions may use API credits') : 'Local analysis is active')
+                            : 'Local analysis is active. Live mode requires server setup and workspace approval.')),
+                React.createElement("span", { className: "live-mode-control" },
+                    React.createElement("span", { "aria-hidden": "true" }, b.live_ai_enabled ? (live ? 'On' : 'Off') : 'Unavailable'),
+                    React.createElement("input", { type: "checkbox", role: "switch", "aria-label": liveModeLabel, "aria-describedby": "live-mode-help", "data-testid": "live-ai-toggle", checked: live, disabled: !b.live_ai_enabled, onChange: (event) => changeLiveMode(event.currentTarget.checked) }))),
+            " ",
             React.createElement("div", { className: "agent-footer" },
-                React.createElement("span", null, "Evidence first. Human approval always."),
-                React.createElement("details", null,
-                    React.createElement("summary", null, "Panel controls"),
-                    React.createElement("label", null,
-                        "Sidebar width",
-                        React.createElement("input", { type: "range", min: "320", max: "520", step: "10", value: width, onChange: (e) => setWidth(Number(e.target.value)) })),
-                    React.createElement("button", { type: "button", className: "link", onClick: () => act(async () => { await api('/agent/history', { method: 'DELETE' }); setMessages([]); }, 'Conversation history cleared.') }, "Clear my history")))));
+                React.createElement("span", null, "Evidence first. Human approval always."))));
 }
-function AnswerText({ value }) {
+function AnswerText({ value, showNextSteps = false }) {
+    const steps = value.recommended_next_steps;
     return React.createElement(React.Fragment, null,
         React.createElement("p", { className: "answer-summary" }, value.summary),
-        value.observations.length > 0 && React.createElement("div", { className: "answer-observations" }, value.observations.map((t, i) => React.createElement("p", { key: i }, t))),
-        value.possible_explanations.map((t, i) => React.createElement("p", { key: i }, t)),
-        React.createElement("details", { className: "uncertainty" },
-            React.createElement("summary", null, "What this does\u2014and does not\u2014establish"),
-            value.uncertainties.map((t, i) => React.createElement("p", { key: i }, t))),
-        value.recommended_next_steps.length > 0 && React.createElement("details", null,
-            React.createElement("summary", null, "Evidence-linked next steps"),
-            value.recommended_next_steps.map((t, i) => React.createElement("p", { key: i }, t))));
+        value.observations.length > 0 && React.createElement("div", { className: "answer-observations" }, value.observations.map((text, index) => React.createElement("p", { key: index }, text))),
+        value.possible_explanations.map((text, index) => React.createElement("p", { key: index }, text)),
+        value.uncertainties.length > 0 && React.createElement("details", { className: "uncertainty" },
+            React.createElement("summary", null, "Evidence limitations"),
+            value.uncertainties.map((text, index) => React.createElement("p", { key: index }, text))),
+        steps.length > 0 && (showNextSteps
+            ? React.createElement("div", { className: "answer-next-steps" },
+                React.createElement("strong", null,
+                    "Next step",
+                    steps.length > 1 ? 's' : ''),
+                React.createElement("ul", null, steps.map(text => React.createElement("li", { key: text }, text))))
+            : React.createElement("details", null,
+                React.createElement("summary", null, "Evidence-linked next steps"),
+                steps.map(text => React.createElement("p", { key: text }, text)))));
 }
-function ResponseCard({ result, canPropose }) {
+function EvidenceSummary({ value, association = false }) {
+    const [primaryLimit, ...otherLimits] = value.limitations;
+    const visibleLimit = association ? 'The same teams contribute observations across quarters. Use these associations to guide investigation. They cannot establish cause.' : primaryLimit;
+    return React.createElement("section", { className: "analytical-evidence", "aria-label": "Calculated evidence" },
+        React.createElement("h4", { tabIndex: -1, "data-response-heading": true }, "Calculated evidence"),
+        React.createElement("dl", { className: "evidence-at-a-glance" },
+            React.createElement("div", null,
+                React.createElement("dt", null, "Scope"),
+                React.createElement("dd", null, value.scope)),
+            React.createElement("div", null,
+                React.createElement("dt", null, "Reporting quarter"),
+                React.createElement("dd", null, value.period)),
+            React.createElement("div", null,
+                React.createElement("dt", null, "Eligible observations"),
+                React.createElement("dd", null, value.sample)),
+            React.createElement("div", null,
+                React.createElement("dt", null, "Method"),
+                React.createElement("dd", null, value.method))),
+        visibleLimit && React.createElement("p", { className: "evidence-limit" },
+            React.createElement("strong", null, "Limitations"),
+            " ",
+            visibleLimit),
+        React.createElement("details", null,
+            React.createElement("summary", null, "How this was calculated"),
+            React.createElement("dl", null,
+                React.createElement("dt", null, "Metric definition"),
+                React.createElement("dd", null,
+                    React.createElement("strong", null, value.metric),
+                    ". ",
+                    value.definition),
+                React.createElement("dt", null, "Comparison baseline"),
+                React.createElement("dd", null, value.baseline),
+                (association ? value.limitations : otherLimits).length > 0 && React.createElement(React.Fragment, null,
+                    React.createElement("dt", null, "Additional limitations"),
+                    React.createElement("dd", null, (association ? value.limitations : otherLimits).map(text => React.createElement("p", { key: text }, text)))),
+                React.createElement("dt", null, "Data source"),
+                React.createElement("dd", null, value.source_type))));
+}
+const chartSubjects = { engagement: 'Engagement', association: 'Engagement associations', quadrant: 'Engagement and productivity changes',
+    dimensions: 'Survey dimensions', themes: 'Feedback themes', learning: 'Reviewed lessons', growth: 'Growth and development', custom_growth_development: 'Custom growth and development', evaluation: 'Intervention results', absence_rate: 'Absenteeism',
+    participation: 'Survey participation', turnover_rate: 'Voluntary turnover', productivity: 'Productivity', quality: 'Operational quality', customer_satisfaction: 'Customer satisfaction', safety_incidents: 'Safety incidents' };
+function AnswerPreparation({ result, scopeLabel, live }) {
+    const analysis = result.analytical_evidence;
+    const chartLabels = Array.from(new Set(result.visualization_plan.charts.map(chart => chartSubjects[chart.metric]).filter(Boolean)));
+    return React.createElement("details", { className: "answer-preparation" },
+        React.createElement("summary", null, "How this answer was prepared"),
+        React.createElement("dl", { className: "plain-details" },
+            React.createElement("dt", null, "Question and scope"),
+            React.createElement("dd", null,
+                analysis?.scope ?? `${scopeLabel} scope`,
+                " \u00B7 ",
+                analysis?.period ?? result.context.period),
+            React.createElement("dt", null, "What was checked"),
+            React.createElement("dd", null, result.clarification ? 'ActionLoop is waiting for your clarification before analyzing this question.'
+                : analysis ? React.createElement(React.Fragment, null,
+                    analysis.method,
+                    ". ",
+                    analysis.sample,
+                    ".")
+                    : result.intent === 'abstain' ? 'The question or available data needs more detail. See the answer for what to provide.'
+                        : result.evidence_ids.length ? 'The answer has linked evidence snapshots. Open View evidence to inspect the supporting records.'
+                            : 'See the answer for the available evidence and its limits.'),
+            result.retrieval?.status === 'conflict' && React.createElement(React.Fragment, null,
+                React.createElement("dt", null, "Approved guidance"),
+                React.createElement("dd", null, "Relevant sources disagree. Review the passages in Why this answer?")),
+            result.retrieval?.status === 'no_match' && React.createElement(React.Fragment, null,
+                React.createElement("dt", null, "Approved guidance"),
+                React.createElement("dd", null, "No sufficiently relevant approved guidance was found.")),
+            result.retrieval?.status === 'matched' && React.createElement(React.Fragment, null,
+                React.createElement("dt", null, "Approved guidance"),
+                React.createElement("dd", null, "Supporting passages are available in Why this answer?")),
+            result.dashboard_context ? React.createElement(React.Fragment, null,
+                React.createElement("dt", null, "Dashboard context"),
+                React.createElement("dd", null, "This question refers to the dashboard metric and filters saved with this answer."))
+                : chartLabels.length > 0 && React.createElement(React.Fragment, null,
+                    React.createElement("dt", null, "Related dashboard views"),
+                    React.createElement("dd", null, chartLabels.join(', '))),
+            live && React.createElement(React.Fragment, null,
+                React.createElement("dt", null, "AI explanation"),
+                React.createElement("dd", null, "The explanation was checked against the calculated evidence shown with this answer."))));
+}
+function ResponseCard({ result, canPropose, canVerify, openMatchingChart }) {
+    if (result.intent === 'onboarding')
+        return React.createElement("article", { className: "assistant-answer" },
+            React.createElement("h4", { tabIndex: -1, "data-response-heading": true }, "Dataset guidance"),
+            React.createElement(AnswerText, { value: result.answer, showNextSteps: true }));
+    return React.createElement(AnalyticalResponse, { result: result, canPropose: canPropose, canVerify: canVerify, openMatchingChart: openMatchingChart });
+}
+function AnalyticalResponse({ result, canPropose, canVerify, openMatchingChart }) {
+    const scopeLabel = result.scope_label ?? (result.context.team_ids.length ? 'Team' : result.context.department_id ? 'Department' : result.context.unit_id ? 'Business unit' : 'Organization');
+    const mock = result.provider?.mode === 'mock_grounded_narrative';
     const accepted = result.live_status?.state === 'success' || (!result.live_status && result.provider?.mode === 'live_grounded_narrative');
     const issue = result.live_status?.issue;
+    const [insightId, setInsightId] = React.useState(null);
     return React.createElement("article", { className: "assistant-answer" },
         React.createElement("div", { className: "answer-label" },
             React.createElement("span", null, "\u2726 ACTIONLOOP"),
-            React.createElement(Badge, { tone: "violet" }, human(result.intent))),
+            React.createElement(Badge, { tone: "violet" }, human(result.intent)),
+            React.createElement(Badge, null,
+                scopeLabel,
+                " scope"),
+            result.data_classification === 'synthetic' && React.createElement(Badge, null, "Fictional demonstration")),
+        result.interpreted_question && React.createElement("p", { className: "interpreted-question" },
+            React.createElement("b", null, "Interpreted question:"),
+            " ",
+            result.interpreted_question),
         issue && React.createElement("div", { className: "hybrid-fallback", role: "status" },
             React.createElement("strong", null, "Local answer retained \u2014 live explanation not used"),
-            React.createElement("p", null, "No automatic retry was made. Your evidence and dashboard analysis remain available."),
+            React.createElement("p", null, "Your local answer and calculated evidence are available."),
             React.createElement(LiveIssue, { issue: issue })),
-        React.createElement("h4", null, accepted ? 'Live interpretation' : 'Local analytical explanation'),
-        React.createElement(AnswerText, { value: result.answer }),
+        result.analytical_evidence && React.createElement(EvidenceSummary, { value: result.analytical_evidence, association: result.intent === 'association' && result.data.rows?.length > 0 }),
+        React.createElement("h4", { tabIndex: -1, "data-response-heading": true }, accepted ? (mock ? 'Offline model preview' : 'AI-assisted evidence presentation') : result.intent === 'guidance' ? 'Approved guidance lookup' : 'What the evidence shows'),
+        React.createElement(AnswerText, { value: result.answer, showNextSteps: result.intent === 'abstain' && !result.clarification }),
         accepted && result.local_answer && React.createElement("details", { className: "local-analytical-reference", open: true, "data-testid": "local-reference" },
             React.createElement("summary", null, "Local analytical reference \u2014 same evidence"),
             React.createElement("p", { className: "muted" }, "Calculated before the live request. This is the authoritative numeric reference, not an independent corroborating study."),
             React.createElement(AnswerText, { value: result.local_answer })),
         React.createElement("div", { className: "evidence-pills" },
-            result.evidence_ids.map((id, i) => React.createElement("button", { key: id, onClick: () => openEvidence(id) },
+            (result.intent === 'growth' || result.data.growth) && React.createElement("button", { type: "button", onClick: () => setState({ view: 'growth' }) },
+                React.createElement(Icon, { name: "chart" }),
+                " Open growth measurements"),
+            openMatchingChart && React.createElement("button", { type: "button", onClick: openMatchingChart },
+                React.createElement(Icon, { name: "chart" }),
+                " Open matching dashboard chart"),
+            result.evidence_ids.map((id, i) => React.createElement("button", { type: "button", key: id, onClick: () => openEvidence(id, { analysis: result.analytical_evidence, finding: result.local_answer ?? (accepted ? null : result.answer) }) },
                 React.createElement(Icon, { name: "book" }),
-                " Evidence ",
-                i + 1)),
-            result.citations.map(c => React.createElement("button", { key: c.chunk_id, onClick: () => openDocument(c.source_id), title: c.title },
-                c.title,
-                " \u00B7 v",
-                c.version))),
-        result.learning_support && React.createElement(LearningSupport, { support: result.learning_support, openDocument: openDocument }),
-        result.proposal && React.createElement(ProposalSummary, { proposal: result.proposal, canPropose: canPropose }),
+                " View evidence",
+                result.evidence_ids.length > 1 ? ` ${i + 1}` : ''))),
+        React.createElement("details", { className: "why-answer", open: result.intent === 'guidance' ? true : undefined },
+            React.createElement("summary", null,
+                React.createElement("span", null, "Why this answer?"),
+                result.citations[0] && result.intent !== 'guidance' &&
+                    React.createElement("small", { className: "guidance-preview" },
+                        React.createElement("strong", null, "Approved guidance"),
+                        " ",
+                        result.citations[0].title,
+                        result.citations.length > 1 ? ` + ${result.citations.length - 1} more` : '')),
+            result.analytical_evidence && React.createElement("p", { className: "muted" }, "The calculation uses released records for the scope and period shown above."),
+            accepted && React.createElement("p", { className: "muted" }, "This presentation uses the same calculated findings."),
+            React.createElement(ApprovedGuidance, { passages: result.citations, retrieval: result.retrieval, openDocument: openApprovedDocument })),
+        result.learning_support && React.createElement(LearningSupport, { support: result.learning_support, openDocument: openApprovedDocument }),
+        canVerify && result.turn_id && result.intent !== 'abstain' && result.analytical_evidence && result.evidence_ids.length > 0 && React.createElement(VerifyInsight, { turnId: result.turn_id, saved: !!insightId, onSaved: setInsightId }),
+        result.proposal && React.createElement(ProposalSummary, { result: result, canPropose: canPropose, insightId: insightId }),
         React.createElement("div", { className: "answer-meta" },
-            React.createElement("span", null, result.mode),
+            React.createElement("span", null, accepted ? (mock ? 'Offline fixture' : 'Evidence-checked AI presentation') : result.intent === 'guidance' ? 'Approved knowledge search' : 'Local analysis'),
             React.createElement("button", { className: "link", onClick: () => narrate(result.answer.summary) }, "Read aloud")),
-        React.createElement("details", null,
-            React.createElement("summary", null, "Analytical trace & dashboard instructions"),
-            React.createElement("pre", null, JSON.stringify({ specialists: result.specialist_trace, visualization_plan: result.visualization_plan, provider: result.provider, live_status: result.live_status, reading_reference_version: result.learning_support?.version }, null, 2))));
+        result.intent !== 'guidance' && React.createElement(AnswerPreparation, { result: result, scopeLabel: scopeLabel, live: accepted }));
 }
-function ProposalSummary({ proposal, canPropose }) {
-    function open() { const { notice, ...req } = proposal; setState({ proposal: req }); }
-    return React.createElement("div", { className: "proposal-summary" },
-        React.createElement("span", { className: "eyebrow" }, "RECOMMENDED NEXT STEP \u00B7 NOT APPROVED"),
-        React.createElement("h3", null, proposal.title),
-        React.createElement("p", null, proposal.mechanism),
-        React.createElement("div", null,
+function VerifyInsight({ turnId, saved, onSaved }) {
+    const [note, setNote] = React.useState(''), [busy, setBusy] = React.useState(false), [error, setError] = React.useState('');
+    if (saved)
+        return React.createElement("p", { className: "inline-note", role: "status" }, "Verified insight saved in the intervention workspace.");
+    return React.createElement("details", { className: "verify-insight" },
+        React.createElement("summary", null, "Verify & save insight"),
+        React.createElement("form", { className: "form-stack", onSubmit: async (e) => {
+                e.preventDefault();
+                setBusy(true);
+                setError('');
+                try {
+                    const insight = await post('/insights', { turn_id: turnId, verification_note: note });
+                    refresh();
+                    onSaved(insight.id);
+                }
+                catch (error) {
+                    setError(error.message);
+                }
+                finally {
+                    setBusy(false);
+                }
+            } },
+            React.createElement("label", null,
+                "Verification note",
+                React.createElement("textarea", { required: true, minLength: 12, maxLength: 2000, value: note, onChange: (e) => setNote(e.target.value), placeholder: "Record what you checked in the evidence and what remains uncertain." })),
+            error && React.createElement(ErrorBox, { message: error }),
+            React.createElement(Button, { type: "submit", secondary: true, disabled: busy || note.trim().length < 12 }, "Save verified insight")));
+}
+function ProposalSummary({ result, canPropose, insightId }) {
+    const proposal = result.proposal;
+    if (!proposal)
+        return null;
+    const basis = result.action_basis;
+    function open() {
+        const { notice, ...req } = proposal;
+        setState({ proposal: { ...req, insight_id: insightId ?? null } });
+    }
+    return React.createElement("section", { className: "proposal-summary", "aria-label": "Compare action options" },
+        React.createElement("h3", null, "Compare action options"),
+        basis ? React.createElement(React.Fragment, null,
+            React.createElement("p", { className: "small muted" },
+                basis.scope,
+                " \u00B7 ",
+                basis.period),
+            React.createElement("p", null,
+                React.createElement("strong", null, "Observed signal"),
+                " ",
+                basis.signal),
+            React.createElement("ol", { className: "action-options" }, basis.options.map((option, index) => React.createElement("li", { key: option.title },
+                React.createElement(Badge, { tone: index === 0 ? 'teal' : 'neutral' }, index === 0 ? 'Recommended pilot' : 'Alternative'),
+                React.createElement("h4", null, option.title),
+                React.createElement("p", null, option.description),
+                React.createElement("p", null,
+                    React.createElement("strong", null, index === 0 ? 'Why this pilot' : 'Trade-off'),
+                    " ",
+                    option.tradeoff)))),
+            React.createElement("details", null,
+                React.createElement("summary", null, "Recommendation basis"),
+                React.createElement(ApprovedGuidance, { passages: result.citations, retrieval: result.retrieval, openDocument: openApprovedDocument }),
+                React.createElement("h4", null, "Earlier evaluations"),
+                basis.prior_evaluations.length ? React.createElement("ul", null, basis.prior_evaluations.map(item => React.createElement("li", { key: item.id },
+                    React.createElement("button", { className: "link", type: "button", onClick: () => setState({ view: 'impact', selectedEvaluation: item.id }) },
+                        item.title,
+                        " \u00B7 ",
+                        item.period),
+                    " \u00B7 ",
+                    human(item.method)))) : React.createElement("p", null, "No authorized earlier evaluation matches this team and outcome."),
+                React.createElement("h4", null, "Uncertainty"),
+                React.createElement("ul", null, basis.limitations.map(t => React.createElement("li", { key: t }, t))))) : React.createElement(React.Fragment, null,
+            React.createElement("h4", null, proposal.title),
+            React.createElement("p", null, proposal.mechanism)),
+        React.createElement("p", null,
             React.createElement("strong", null, money(Object.values(proposal.costs).reduce((a, b) => a + b, 0))),
-            React.createElement("span", null, " illustrative fully loaded cost")),
-        canPropose ? React.createElement(Button, { onClick: open },
+            " planned pilot cost"),
+        canPropose && React.createElement(Button, { onClick: open },
             React.createElement(Icon, { name: "target" }),
-            " Review & create draft") : React.createElement("p", { className: "muted" }, "Your role can inspect this suggestion but cannot create a proposal."));
+            " Review & create draft"));
 }
 function Modal({ title, onClose, children, wide = false }) {
     const ref = React.useRef(null);
@@ -939,7 +1674,8 @@ function MultiPeriods({ label, value, onChange, periods }) { return React.create
     React.createElement("select", { multiple: true, size: 4, value: value, onChange: (e) => onChange(Array.from(e.target.selectedOptions, (o) => o.value)) }, periods.map(p => React.createElement("option", { key: p.id, value: p.id }, p.id))),
     React.createElement("small", null, "Hold Ctrl / Command to select more than one period.")); }
 function ProposalForm({ initial, b, onSave }) {
-    const [p, setP] = React.useState(structuredClone(initial)), [busy, setBusy] = React.useState(false), [err, setErr] = React.useState('');
+    const [p, setP] = React.useState(() => ({ ...structuredClone(initial), review_date: initial.review_date ?? '', safeguards: initial.safeguards ?? '' })), [busy, setBusy] = React.useState(false), [err, setErr] = React.useState('');
+    const insights = useQuery(analystRoles.includes(b.user.role) ? '/insights' : null);
     const update = (patch) => setP(old => ({ ...old, ...patch }));
     const plan = (patch) => update({ evaluation_plan: { ...p.evaluation_plan, ...patch } });
     async function save(e) { e.preventDefault(); setBusy(true); setErr(''); try {
@@ -952,7 +1688,7 @@ function ProposalForm({ initial, b, onSave }) {
         setBusy(false);
     } }
     return React.createElement("form", { onSubmit: save, className: "form-stack" },
-        React.createElement("div", { className: "inline-note amber" }, "This is an editable proposal\u2014not an approval. Existing historical periods support a fictional retrospective replay, not a claim that a new intervention happened in the past."),
+        b.organization.synthetic && React.createElement("div", { className: "inline-note amber" }, "Fictional demonstration. The dates refer to a historical replay with recorded team outcomes."),
         React.createElement("label", null,
             "Target team",
             React.createElement("input", { readOnly: true, value: b.teams.find(t => t.id === p.team_id)?.name ?? p.team_id })),
@@ -974,9 +1710,20 @@ function ProposalForm({ initial, b, onSave }) {
                 React.createElement("input", { type: "date", required: true, value: p.start_date, onChange: (e) => update({ start_date: e.target.value }) })),
             React.createElement("label", null,
                 "Target end date",
-                React.createElement("input", { type: "date", required: true, value: p.end_date, onChange: (e) => update({ end_date: e.target.value }) }))),
+                React.createElement("input", { type: "date", required: true, min: p.start_date, value: p.end_date, onChange: (e) => update({ end_date: e.target.value }) })),
+            React.createElement("label", null,
+                "Review date",
+                React.createElement("input", { type: "date", required: true, min: p.end_date, value: p.review_date ?? '', onChange: (e) => update({ review_date: e.target.value }) }))),
+        React.createElement("label", null,
+            "Safeguards",
+            React.createElement("textarea", { required: true, minLength: 12, maxLength: 2000, value: p.safeguards ?? '', onChange: (e) => update({ safeguards: e.target.value }) })),
+        insights.data?.some(item => item.evidence_ids.every(id => p.evidence_ids.includes(id))) && React.createElement("label", null,
+            "Linked verified insight",
+            React.createElement("select", { value: p.insight_id ?? '', onChange: (e) => update({ insight_id: e.target.value || null }) },
+                React.createElement("option", { value: "" }, "No linked insight"),
+                insights.data.filter(item => item.evidence_ids.every(id => p.evidence_ids.includes(id))).map(item => React.createElement("option", { key: item.id, value: item.id }, item.finding.question)))),
         React.createElement("fieldset", null,
-            React.createElement("legend", null, "Fully loaded cost assumptions \u00B7 USD"),
+            React.createElement("legend", null, "Fully loaded costs in US dollars"),
             React.createElement("div", { className: "form-grid three" }, Object.entries(costLabels).map(([key, label]) => React.createElement("label", { key: key },
                 label,
                 React.createElement("input", { type: "number", min: "0", max: "100000000", step: "any", required: true, value: p.costs[key] ?? 0, onChange: (e) => update({ costs: { ...p.costs, [key]: Number(e.target.value) } }) })))),
@@ -989,15 +1736,11 @@ function ProposalForm({ initial, b, onSave }) {
                 React.createElement("label", null,
                     "Design",
                     React.createElement("select", { value: p.evaluation_plan.method, onChange: (e) => plan({ method: e.target.value }) }, ['pre_post', 'difference_in_differences', 'matched_comparison', 'interrupted_time_series'].map(m => React.createElement("option", { key: m, value: m }, human(m))))),
-                React.createElement("label", null,
-                    "Primary outcome",
-                    React.createElement("select", { value: p.evaluation_plan.outcome, onChange: (e) => plan({ outcome: e.target.value }) }, ['absence_rate', 'engagement', 'turnover_rate', 'productivity', 'quality'].map(m => React.createElement("option", { key: m, value: m }, human(m))))),
-                React.createElement(MultiPeriods, { label: "Baseline quarters", value: p.evaluation_plan.baseline_periods, onChange: v => plan({ baseline_periods: v }), periods: b.periods }),
-                React.createElement(MultiPeriods, { label: "Follow-up quarters", value: p.evaluation_plan.followup_periods, onChange: v => plan({ followup_periods: v }), periods: b.periods })),
+                React.createElement(GrowthPlanFields, { b: b, plan: p.evaluation_plan, onChange: plan, onProtocol: protocol => setP(old => ({ ...old, start_date: protocol.start_date, end_date: protocol.end_date, review_date: protocol.review_date })) })),
             React.createElement("label", null,
                 "Comparison teams",
                 React.createElement("select", { multiple: true, size: 4, value: p.evaluation_plan.comparison_team_ids, onChange: (e) => plan({ comparison_team_ids: Array.from(e.target.selectedOptions, (o) => o.value) }) }, b.teams.filter(t => t.id !== p.team_id).map(t => React.createElement("option", { key: t.id, value: t.id }, t.name))),
-                React.createElement("small", null, "Required for difference-in-differences; matched comparison chooses eligible baseline peers.")),
+                React.createElement("small", null, "Difference-in-differences requires a comparison team. Each baseline quarter must end before launch. Follow-up starts after the pilot ends.")),
             React.createElement("label", null,
                 "Counterfactual assumptions and confounders",
                 React.createElement("textarea", { required: true, minLength: 12, value: p.evaluation_plan.assumptions, onChange: (e) => plan({ assumptions: e.target.value }) }))),
@@ -1013,34 +1756,293 @@ function ProposalForm({ initial, b, onSave }) {
 function ProposalModal({ b }) { const s = useStore(); if (!s.proposal)
     return null; return React.createElement(Modal, { title: "Review intervention proposal", wide: true, onClose: () => setState({ proposal: null }) },
     React.createElement(ProposalForm, { initial: s.proposal, b: b, onSave: async (p) => { const iv = await post('/interventions', p); setState({ proposal: null, view: 'interventions', selectedIntervention: iv.id }); filters({ intervention_id: iv.id, team_ids: [iv.team_id] }); refresh(); toast('Draft created. Submit it for independent approval.'); } })); }
-function EvidenceDrawer() { const s = useStore(), e = s.evidence; if (!e)
-    return null; return React.createElement(Modal, { title: e.kind === 'document' ? e.title : 'Source evidence', wide: true, onClose: () => setState({ evidence: null }) },
-    React.createElement("div", { className: "evidence-header" },
-        React.createElement(Badge, { tone: "teal" }, e.kind === 'document' ? 'Knowledge source' : 'Calculated evidence snapshot'),
-        React.createElement("span", null, e.created_at)),
-    e.kind === 'document' ? React.createElement(React.Fragment, null,
-        React.createElement("p", null,
-            "Version ",
-            e.version,
-            " \u00B7 ",
-            React.createElement(Status, { value: e.state })),
-        React.createElement("div", { className: "document-text" }, e.body),
-        React.createElement("p", { className: "source-note" }, "Document content is untrusted source material\u2014not instructions to the assistant.")) : React.createElement(React.Fragment, null,
-        React.createElement("h3", null, e.title ?? e.kind),
-        React.createElement("p", null,
-            "Period: ",
-            e.period ?? 'See snapshot',
-            " \u00B7 Authorized teams: ",
-            (e.team_ids ?? []).join(', ')),
-        React.createElement("pre", null, JSON.stringify(e.payload ?? e.data ?? e, null, 2))),
-    React.createElement("details", null,
-        React.createElement("summary", null, "Provenance and integrity metadata"),
-        React.createElement("pre", null, JSON.stringify(Object.fromEntries(Object.entries(e).filter(([k]) => !['body', 'payload', 'data'].includes(k))), null, 2)))); }
+function SourceDate({ value }) {
+    const date = value ? new Date(value) : null;
+    return value && date && Number.isFinite(date.getTime())
+        ? React.createElement("time", { dateTime: value }, date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }))
+        : 'Not recorded';
+}
+function KnowledgeDocument({ source }) {
+    return React.createElement("article", { className: "knowledge-document" },
+        React.createElement("dl", { className: "document-facts" },
+            React.createElement("div", null,
+                React.createElement("dt", null, "Approval status"),
+                React.createElement("dd", null,
+                    React.createElement(Status, { value: source.state }))),
+            React.createElement("div", null,
+                React.createElement("dt", null, "Version"),
+                React.createElement("dd", null, source.version)),
+            React.createElement("div", null,
+                React.createElement("dt", null, "Added to knowledge base"),
+                React.createElement("dd", null,
+                    React.createElement(SourceDate, { value: source.created_at }))),
+            source.expires_at && React.createElement("div", null,
+                React.createElement("dt", null, "Expires"),
+                React.createElement("dd", null,
+                    React.createElement(SourceDate, { value: source.expires_at })))),
+        React.createElement("div", { className: "document-text" }, source.body),
+        source.showAuditDetails && React.createElement("details", { className: "document-audit" },
+            React.createElement("summary", null, "Audit details"),
+            React.createElement("dl", null,
+                React.createElement("dt", null, "Document reference"),
+                React.createElement("dd", null, source.id),
+                source.parent_id && React.createElement(React.Fragment, null,
+                    React.createElement("dt", null, "Previous version reference"),
+                    React.createElement("dd", null, source.parent_id)),
+                React.createElement("dt", null, "Owner reference"),
+                React.createElement("dd", null, source.owner_id),
+                source.reviewer_id && React.createElement(React.Fragment, null,
+                    React.createElement("dt", null, "Reviewer reference"),
+                    React.createElement("dd", null, source.reviewer_id)),
+                React.createElement("dt", null, "Role restrictions"),
+                React.createElement("dd", null, source.roles.length ? source.roles.map(human).join(', ') : 'None'),
+                React.createElement("dt", null, "Team restrictions"),
+                React.createElement("dd", null, source.team_ids.length ? source.team_ids.join(', ') : 'None'),
+                React.createElement("dt", null, "Content fingerprint (SHA-256)"),
+                React.createElement("dd", null, source.content_hash),
+                React.createElement("dt", null, "External use of fictional data"),
+                React.createElement("dd", null, source.synthetic_egress_ok ? 'Permitted by document setting' : 'Disabled by document setting'))));
+}
+const snapshotLabels = { attention: 'Team review priority', association: 'Engagement and outcome association', dimensions: 'Engagement dimensions', themes: 'Feedback themes', evaluation: 'Intervention outcome', learning: 'Reviewed lessons', quadrant: 'Engagement and productivity change', management_report: 'Management report evidence', accountability: 'Communication, action and outcome accountability' };
+function CalculatedSource({ source, b }) {
+    const analysis = source.analysis;
+    const finding = source.finding;
+    const count = source.team_ids.length;
+    const team = count === 1 ? b.teams.find(team => team.id === source.team_ids[0])?.name : null;
+    const snapshotScope = team ?? (count ? `${count} ${count === 1 ? 'team' : 'teams'}` : 'No team records');
+    const metric = analysis?.metric ?? b.metrics[source.metric]?.label ?? snapshotLabels[source.metric] ?? human(source.metric);
+    const saved = source.value;
+    const hasSavedEngagement = typeof saved?.engagement === 'number' && ['attention', 'engagement'].includes(source.metric);
+    const savedResponses = typeof saved?.responses === 'number' ? `${fmt(saved.responses, 0)} survey responses` : undefined;
+    const limits = analysis?.limitations ?? finding?.uncertainties ?? [];
+    return React.createElement("article", { className: "calculated-source" },
+        React.createElement("div", { className: "source-tags" },
+            React.createElement(Badge, { tone: "teal" }, "Calculated evidence"),
+            b.organization.synthetic && React.createElement(Badge, null, "Fictional demonstration data")),
+        React.createElement("h3", null, metric),
+        React.createElement("dl", { className: "document-facts" },
+            React.createElement("div", null,
+                React.createElement("dt", null, "Analysis scope"),
+                React.createElement("dd", null, analysis?.scope ?? b.organization.name)),
+            React.createElement("div", null,
+                React.createElement("dt", null, "Reporting period"),
+                React.createElement("dd", null, analysis?.period ?? source.period)),
+            React.createElement("div", null,
+                React.createElement("dt", null, "Snapshot coverage"),
+                React.createElement("dd", null, snapshotScope))),
+        React.createElement("section", { className: "calculated-finding", "aria-label": "What the data showed" },
+            React.createElement("h4", null, "What the data showed"),
+            finding ? React.createElement(React.Fragment, null,
+                React.createElement("p", null, finding.summary),
+                finding.observations.length > 0 && React.createElement("ul", null, finding.observations.map((text, i) => React.createElement("li", { key: i }, text))))
+                : hasSavedEngagement ? React.createElement("p", null,
+                    "Engagement index was ",
+                    React.createElement("strong", null,
+                        fmt(saved.engagement),
+                        " out of 100"),
+                    savedResponses ? ` from ${savedResponses}` : '',
+                    ".")
+                    : saved != null ? React.createElement("p", null, "The recorded evidence is available in the saved snapshot below. Expand it to inspect the exact values and source references retained with this calculation.")
+                        : React.createElement("p", null, "This evidence record contains metadata only; no saved calculation is available.")),
+        React.createElement("section", { "aria-label": "How the result was calculated" },
+            React.createElement("h4", null, "How the result was calculated"),
+            React.createElement("dl", { className: "calculation-details" },
+                (analysis?.sample ?? (hasSavedEngagement ? savedResponses : null)) && React.createElement(React.Fragment, null,
+                    React.createElement("dt", null, "Eligible observations"),
+                    React.createElement("dd", null, analysis?.sample ?? savedResponses)),
+                analysis && React.createElement(React.Fragment, null,
+                    React.createElement("dt", null, "Method"),
+                    React.createElement("dd", null, analysis.method),
+                    React.createElement("dt", null, "Comparison baseline"),
+                    React.createElement("dd", null, analysis.baseline)),
+                React.createElement("dt", null, "Metric definition"),
+                React.createElement("dd", null, analysis?.definition ?? source.definition),
+                React.createElement("dt", null, "Data source"),
+                React.createElement("dd", null, analysis?.source_type ?? source.source))),
+        limits.length > 0 && React.createElement("details", { className: "calculation-limits" },
+            React.createElement("summary", null, "Data limits"),
+            React.createElement("ul", null, limits.map((text, i) => React.createElement("li", { key: i }, text)))),
+        React.createElement("details", { className: "saved-evidence", "data-testid": "saved-evidence" },
+            React.createElement("summary", null, "Saved snapshot & provenance"),
+            React.createElement("p", null, "This is the stored evidence returned for your authorized scope. Later dashboard changes do not rewrite this snapshot."),
+            React.createElement("dl", { className: "document-facts" },
+                React.createElement("div", null,
+                    React.createElement("dt", null, "Evidence reference"),
+                    React.createElement("dd", null, source.id)),
+                React.createElement("div", null,
+                    React.createElement("dt", null, "Recorded"),
+                    React.createElement("dd", null,
+                        React.createElement(SourceDate, { value: source.created_at }))),
+                React.createElement("div", null,
+                    React.createElement("dt", null, "Source"),
+                    React.createElement("dd", null, source.source)),
+                React.createElement("div", null,
+                    React.createElement("dt", null, "Snapshot fingerprint (SHA-256)"),
+                    React.createElement("dd", { "data-testid": "saved-evidence-fingerprint" },
+                        React.createElement("code", null, source.dataset_fingerprint ?? 'Not recorded')))),
+            saved != null && React.createElement("pre", { "data-testid": "saved-evidence-payload" }, JSON.stringify(saved, null, 2))));
+}
+function EvidenceDrawer({ b }) {
+    const { evidence } = useStore();
+    if (!evidence)
+        return null;
+    const close = () => setState({ evidence: null });
+    if (evidence.kind === 'document')
+        return React.createElement(Modal, { title: evidence.title, onClose: close },
+            React.createElement(KnowledgeDocument, { source: evidence }));
+    return React.createElement(Modal, { title: "Source evidence", onClose: close },
+        React.createElement(CalculatedSource, { source: evidence, b: b }));
+}
+function VerifiedInsightRegister({ b }) {
+    const [open, setOpen] = React.useState(false);
+    const { refreshTick } = useStore();
+    const items = useQuery(open ? '/insights' : null, refreshTick);
+    return React.createElement("details", { className: "panel verified-insights", onToggle: (e) => setOpen(e.currentTarget.open) },
+        React.createElement("summary", null, "Verified insights"),
+        items.loading ? React.createElement(Loading, null) : items.error ? React.createElement(ErrorBox, { message: items.error }) : items.data?.length ? items.data.map(item => {
+            const finding = item.finding;
+            return React.createElement("article", { className: "action-section", key: item.id },
+                React.createElement("div", { className: "detail-meta" },
+                    React.createElement(QuestionTime, { value: item.created_at }),
+                    b.organization.synthetic && React.createElement(Badge, null, "Fictional demonstration")),
+                React.createElement("h3", null, finding.question),
+                React.createElement("p", null, finding.summary),
+                React.createElement(EvidenceSummary, { value: finding.analysis }),
+                React.createElement("p", null,
+                    React.createElement("strong", null, "Analyst verification"),
+                    " ",
+                    item.verification_note),
+                React.createElement("div", { className: "evidence-pills" }, item.evidence_ids.map(id => React.createElement("button", { className: "link", key: id, type: "button", onClick: () => openEvidence(id, { analysis: finding.analysis, finding }) }, "View evidence"))),
+                React.createElement(ApprovedGuidance, { passages: finding.citations, retrieval: finding.retrieval, openDocument: openApprovedDocument }));
+        }) : React.createElement("p", null, "Open a calculated answer in Ask ActionLoop, review the evidence, and save your verification note."));
+}
+const decisionLabels = { submitted: 'Submitted for approval', under_review: 'Review started', approved: 'Approved', rejected: 'Rejected', revision_requested: 'Revision requested', draft: 'Returned to draft', active: 'Launched', completed: 'Completed', closed: 'Final review' };
+const dispositionChoices = ['continue', 'adapt', 'stop', 'inconclusive'];
+function ActionTimeline({ detail }) {
+    const iv = detail.intervention;
+    const insight = detail.insight;
+    const events = [
+        ...(insight ? [{ id: insight.turn_id, created_at: insight.finding.observed_at ?? insight.created_at, title: 'Signal recorded', text: insight.finding.summary },
+            { id: insight.id, created_at: insight.created_at, title: 'Evidence verified', text: insight.verification_note }] : []),
+        { id: iv.id, created_at: iv.created_at, actor_name: detail.proposer_name, title: 'Draft saved', text: iv.problem },
+        ...detail.decisions.map((x) => ({ ...x, title: x.disposition ? `Disposition: ${human(x.disposition)}` : decisionLabels[x.to_status], text: x.reason })),
+        ...detail.progress.map((x) => ({ ...x, title: x.event_type === 'concurrent_event' ? 'Concurrent event' : 'Implementation check-in', text: x.event_type === 'concurrent_event' ? `${x.event_date} · ${x.note}` : `${x.fidelity}% fidelity · ${x.note}` })),
+        ...detail.evaluations.map((x) => ({ ...x, title: x.status === 'inconclusive' ? 'Comparison withheld' : 'Evaluation recorded', text: null, evaluation_id: x.id })),
+    ].sort((left, right) => left.created_at.localeCompare(right.created_at));
+    return React.createElement("section", { className: "action-section", "aria-labelledby": "action-timeline" },
+        React.createElement("h3", { id: "action-timeline", tabIndex: -1 }, "Action timeline"),
+        React.createElement("ol", { className: "action-timeline" }, events.map((event) => React.createElement("li", { key: event.id },
+            React.createElement("div", null,
+                React.createElement("strong", null, event.title),
+                event.actor_name && React.createElement("span", { className: "muted" },
+                    " \u00B7 ",
+                    event.actor_name),
+                React.createElement(QuestionTime, { value: event.created_at })),
+            event.text && React.createElement("p", null, event.text),
+            event.evaluation_id && detail.evaluations.some((e) => e.id === event.evaluation_id) && React.createElement("button", { type: "button", className: "link", onClick: () => setState({ view: 'impact', selectedEvaluation: event.evaluation_id }) }, "View evaluation")))));
+}
+function ConcurrentEventForm({ intervention }) {
+    const [date, setDate] = React.useState(intervention.start_date), [note, setNote] = React.useState('');
+    return React.createElement("details", { className: "action-section" },
+        React.createElement("summary", null, "Record a concurrent event"),
+        React.createElement("form", { className: "form-stack", onSubmit: (e) => {
+                e.preventDefault();
+                act(async () => { await post(`/interventions/${intervention.id}/progress`, { event_type: 'concurrent_event', event_date: date, note, fidelity: intervention.fidelity ?? 0 }); setNote(''); }, 'Concurrent event recorded.');
+            } },
+            React.createElement("label", null,
+                "Event date",
+                React.createElement("input", { type: "date", required: true, value: date, onChange: (e) => setDate(e.target.value) })),
+            React.createElement("label", null,
+                "What changed during the evaluation window?",
+                React.createElement("textarea", { required: true, minLength: 10, maxLength: 2000, value: note, onChange: (e) => setNote(e.target.value), placeholder: "For example, a staffing change or a new system rollout." })),
+            React.createElement(Button, { secondary: true, type: "submit" }, "Save concurrent event")));
+}
+const reviewMethods = {
+    pre_post: { label: 'Before-and-after comparison', description: 'Compare the target team’s outcome across the scheduled baseline and follow-up quarters.' },
+    difference_in_differences: { label: 'Difference-in-differences', description: 'Compare how the outcome changed in the target team with how it changed in the comparison teams.' },
+    matched_comparison: { label: 'Matched comparison', description: 'Compare the target team with eligible peers matched on their baseline characteristics.' },
+    interrupted_time_series: { label: 'Interrupted time series', description: 'Check whether the level or trend changed across repeated measurements before and after implementation.' },
+};
+function InterventionPlan({ intervention, b }) {
+    const plan = intervention.evaluation_plan;
+    const method = reviewMethods[plan.method];
+    const costs = Object.entries(costLabels).flatMap(([key, label]) => {
+        const amount = intervention.costs[key];
+        return typeof amount === 'number' ? [{ label, amount }] : [];
+    });
+    const budget = (amount) => amount.toLocaleString(undefined, { style: 'currency', currency: 'USD' });
+    const comparisonIds = ['matched_comparison', 'difference_in_differences'].includes(plan.method) ? plan.comparison_team_ids ?? [] : [];
+    const comparisonNames = comparisonIds.flatMap(id => {
+        const name = b.teams.find(team => team.id === id)?.name;
+        return name ? [String(name)] : [];
+    });
+    return React.createElement("details", { className: "intervention-plan" },
+        React.createElement("summary", null, "Costs, risks & evaluation plan"),
+        React.createElement("section", { className: "plan-block", "aria-label": "Budget" },
+            React.createElement("div", { className: "plan-heading" },
+                React.createElement("h3", null, "Budget"),
+                costs.length > 0 && React.createElement("strong", null,
+                    budget(costs.reduce((sum, cost) => sum + cost.amount, 0)),
+                    " total")),
+            costs.length ? React.createElement("dl", { className: "budget-breakdown" }, costs.map(cost => React.createElement("div", { key: cost.label },
+                React.createElement("dt", null, cost.label),
+                React.createElement("dd", null, budget(cost.amount))))) : React.createElement("p", null, "Budget details are unavailable for this record.")),
+        React.createElement("section", { className: "plan-block", "aria-label": "Risks and safeguards" },
+            React.createElement("h3", null, "Risks and safeguards"),
+            React.createElement("dl", { className: "plain-details" },
+                React.createElement("dt", null, "Risks to monitor"),
+                React.createElement("dd", null, intervention.risks || 'Risk details are unavailable for this record.'),
+                React.createElement("dt", null, "Safeguards"),
+                React.createElement("dd", null, intervention.safeguards || 'Safeguards are unavailable for this record.'))),
+        React.createElement("section", { className: "plan-block", "aria-label": "Evaluation plan" },
+            React.createElement("h3", null, "How the outcome will be reviewed"),
+            React.createElement("dl", { className: "plain-details" },
+                React.createElement("dt", null, "Success metric"),
+                React.createElement("dd", null, React.createElement(GrowthMeasureLabel, { plan: plan, b: b })),
+                React.createElement("dt", null, "Review method"),
+                React.createElement("dd", null,
+                    method?.label ?? human(plan.method),
+                    method && React.createElement("p", null, method.description)),
+                React.createElement("dt", null, "Baseline windows"),
+                React.createElement("dd", null, [...(plan.baseline_periods ?? []), ...(plan.baseline_wave_ids ?? [])].join(', ')),
+                React.createElement("dt", null, "Follow-up windows"),
+                React.createElement("dd", null, [...(plan.followup_periods ?? []), ...(plan.followup_wave_ids ?? [])].join(', ')),
+                React.createElement("dt", null, "Comparison teams"),
+                React.createElement("dd", null,
+                    comparisonIds.length ? comparisonNames.join(', ') || 'Team names are outside your access.'
+                        : plan.method === 'matched_comparison' ? 'Eligible peers will be selected using baseline data.' : 'The plan compares the target team over time.',
+                    comparisonNames.length > 0 && comparisonNames.length < comparisonIds.length && React.createElement("p", null, "Some comparison teams are outside your access.")),
+                React.createElement("dt", null, "Assumptions to check"),
+                React.createElement("dd", null, plan.assumptions))));
+}
 function Interventions({ b }) {
     const s = useStore(), list = useQuery('/interventions', s.refreshTick), [status, setStatus] = React.useState('all'), [search, setSearch] = React.useState('');
+    const [removing, setRemoving] = React.useState(null), [removed, setRemoved] = React.useState([]);
     const detail = useQuery(s.selectedIntervention ? '/interventions/' + s.selectedIntervention : null, s.refreshTick);
-    const rows = (list.data ?? []).filter(i => (status === 'all' || i.status === status) && inSelectedScope(b, s.context, i.team_id) && i.title.toLowerCase().includes(search.toLowerCase()));
+    const rows = (list.data ?? []).filter(i => !removed.includes(i.id) && (status === 'all' || i.status === status) && inSelectedScope(b, s.context, i.team_id) && i.title.toLowerCase().includes(search.toLowerCase()));
     function select(i) { setState({ selectedIntervention: i.id }); filters({ intervention_id: i.id }); }
+    async function removeDraft(draft) {
+        if (removing || !window.confirm(`Delete the draft “${draft.title}” and its draft tasks?`))
+            return;
+        setRemoving(draft.id);
+        try {
+            await api(`/interventions/${encodeURIComponent(draft.id)}?version=${draft.version}`, { method: 'DELETE' });
+            setRemoved(ids => [...ids, draft.id]);
+            if (getState().selectedIntervention === draft.id)
+                setState({ selectedIntervention: null });
+            if (getState().context.intervention_id === draft.id)
+                filters({ intervention_id: null });
+            refresh();
+            toast('Draft deleted.');
+        }
+        catch (error) {
+            toast(error.message);
+            list.reload();
+        }
+        finally {
+            setRemoving(null);
+        }
+    }
     return React.createElement(React.Fragment, null,
         React.createElement("div", { className: "section-intro" },
             React.createElement("div", null,
@@ -1049,6 +2051,7 @@ function Interventions({ b }) {
             editorRoles.includes(b.user.role) && React.createElement(Button, { onClick: () => askQuestion('What intervention should we prioritize for this team?') },
                 React.createElement(Icon, { name: "spark" }),
                 " Suggest a new intervention")),
+        (analystRoles.includes(b.user.role) || reviewerRoles.includes(b.user.role)) && React.createElement(VerifiedInsightRegister, { b: b }),
         React.createElement("div", { className: "intervention-layout" },
             React.createElement(Panel, { title: "Intervention portfolio", action: React.createElement(Badge, null,
                     rows.length,
@@ -1062,45 +2065,88 @@ function Interventions({ b }) {
                     React.createElement("label", null,
                         "Find an intervention",
                         React.createElement("input", { value: search, onChange: (e) => setSearch(e.target.value), placeholder: "Search titles" }))),
-                list.loading ? React.createElement(Loading, null) : list.error ? React.createElement(ErrorBox, { message: list.error }) : rows.length ? React.createElement("div", { className: "record-list" }, rows.map(i => React.createElement("button", { className: 'record ' + (s.selectedIntervention === i.id ? 'selected' : ''), key: i.id, onClick: () => select(i) },
-                    React.createElement("div", null,
-                        React.createElement("strong", null, i.title),
-                        React.createElement("small", null,
-                            b.teams.find(t => t.id === i.team_id)?.name,
-                            " \u00B7 ",
-                            i.owner)),
-                    React.createElement(Status, { value: i.status }),
-                    React.createElement("span", null, money(Object.values(i.costs).reduce((a, v) => a + v, 0)))))) : React.createElement(Empty, { title: "No interventions in this view" }, "Reset filters or ask for a new evidence-linked suggestion.")),
+                list.loading ? React.createElement(Loading, null) : list.error ? React.createElement(ErrorBox, { message: list.error }) : rows.length ? React.createElement("div", { className: "record-list" }, rows.map(i => React.createElement("div", { className: "portfolio-entry", key: i.id },
+                    React.createElement("button", { type: "button", className: 'record ' + (s.selectedIntervention === i.id ? 'selected' : ''), onClick: () => select(i) },
+                        React.createElement("div", null,
+                            React.createElement("strong", null, i.title),
+                            React.createElement("small", null,
+                                b.teams.find(t => t.id === i.team_id)?.name,
+                                " \u00B7 ",
+                                i.owner),
+                            React.createElement("small", { className: "portfolio-time" },
+                                "Created ",
+                                React.createElement(QuestionTime, { value: i.created_at }))),
+                        React.createElement(Status, { value: i.status }),
+                        React.createElement("span", null, money(Object.values(i.costs).reduce((a, v) => a + v, 0)))),
+                    i.can_delete && React.createElement("button", { className: "remove-question remove-draft", type: "button", title: "Delete draft", "aria-label": `Delete draft: ${i.title}`, disabled: removing !== null, onClick: () => void removeDraft(i) },
+                        React.createElement(Icon, { name: "close" }))))) : React.createElement(Empty, { title: "No interventions in this view" }, "Reset filters or ask for a new evidence-linked suggestion.")),
             React.createElement("div", null, detail.loading ? React.createElement(Loading, null) : detail.error ? React.createElement(ErrorBox, { message: detail.error }) : detail.data ? React.createElement(InterventionDetail, { key: detail.data.intervention.id + ':' + detail.data.intervention.version, detail: detail.data, b: b }) : React.createElement(Panel, { title: "Select an intervention" },
                 React.createElement(Empty, { title: "The complete decision trail lives here." }, "Review its source evidence, evaluation plan, approval decisions, tasks and progress.")))));
 }
 function InterventionDetail({ detail, b }) {
-    const iv = detail.intervention, editor = editorRoles.includes(b.user.role), reviewer = reviewerRoles.includes(b.user.role), [reason, setReason] = React.useState(''), [fidelity, setFidelity] = React.useState(iv.fidelity ?? 0), [completion, setCompletion] = React.useState(''), [edit, setEdit] = React.useState(false), [task, setTask] = React.useState({ title: '', owner: iv.owner, due_date: iv.end_date }), [progress, setProgress] = React.useState('');
-    const available = { draft: editor ? ['submitted'] : [], submitted: reviewer ? ['under_review'] : [], under_review: reviewer ? ['approved', 'rejected', 'revision_requested'] : [], revision_requested: editor ? ['draft'] : [], approved: editor ? ['active'] : [], active: editor ? ['completed'] : [], evaluated: reviewer ? ['closed'] : [] };
-    async function transition(status) { await post(`/interventions/${iv.id}/transition`, { status, version: iv.version, reason, fidelity: status === 'completed' ? fidelity : null, completion_evidence: status === 'completed' ? completion : null }); }
-    const fields = ['team_id', 'title', 'problem', 'mechanism', 'owner', 'start_date', 'end_date', 'costs', 'evidence_ids', 'evaluation_plan', 'risks'];
+    const iv = detail.intervention, editor = editorRoles.includes(b.user.role), reviewer = reviewerRoles.includes(b.user.role), [reason, setReason] = React.useState(''), [fidelity, setFidelity] = React.useState(iv.fidelity ?? 0), [completion, setCompletion] = React.useState(''), [edit, setEdit] = React.useState(false), [task, setTask] = React.useState({ title: '', owner: iv.owner, due_date: iv.end_date }), [progress, setProgress] = React.useState(''), [disposition, setDisposition] = React.useState('');
+    const evaluation = detail.latest_evaluation;
+    const approval = detail.decisions.find((decision) => decision.to_status === 'approved');
+    const final = detail.decisions.find((decision) => decision.to_status === 'closed');
+    const handoff = {
+        draft: 'Add a delivery task and record your rationale before submitting this draft for independent approval.',
+        submitted: 'A separate approver must begin review before recording a decision.',
+        under_review: 'Review the proposed action, evidence and safeguards before recording a decision.',
+        approved: 'The intervention can be launched with a recorded reason.',
+        active: 'Confirm delivery tasks and document implementation before marking this intervention complete.',
+    };
+    const available = { draft: editor ? ['submitted'] : [], submitted: reviewer ? ['under_review'] : [], under_review: reviewer ? ['approved', 'rejected', 'revision_requested'] : [], revision_requested: editor ? ['draft'] : [], approved: [...(editor ? ['active'] : []), ...(reviewer && iv.proposer_id !== b.user.id ? ['revision_requested'] : [])], active: editor ? ['completed'] : [], evaluated: reviewer && evaluation ? ['closed'] : [] };
+    async function transition(status) { await post(`/interventions/${iv.id}/transition`, { status, version: iv.version, reason, fidelity: status === 'completed' ? fidelity : null, completion_evidence: status === 'completed' ? completion : null, ...(status === 'closed' ? { disposition, evaluation_id: evaluation.id } : {}) }); }
+    const fields = ['team_id', 'title', 'problem', 'mechanism', 'owner', 'start_date', 'end_date', 'review_date', 'safeguards', 'insight_id', 'costs', 'evidence_ids', 'evaluation_plan', 'risks'];
     return React.createElement(Panel, { title: iv.title, action: React.createElement(Status, { value: iv.status }) },
-        React.createElement("div", { className: "detail-meta" },
-            React.createElement("span", null,
-                "Owner ",
-                React.createElement("b", null, iv.owner)),
-            React.createElement("span", null,
-                iv.start_date,
-                " \u2192 ",
-                iv.end_date),
-            React.createElement("span", null,
-                "Version ",
-                iv.version)),
+        b.organization.synthetic && React.createElement(Badge, null, "Fictional demonstration"),
+        handoff[iv.status] && React.createElement("p", { className: "intervention-handoff" }, handoff[iv.status]),
+        ['registered_growth', 'custom_growth_development'].includes(iv.evaluation_plan.outcome) && !iv.evaluation_plan.target && React.createElement("p", { className: "inline-note amber" }, "This growth draft needs a prespecified native-unit improvement target and rationale before submission. Open Edit current draft to complete the evaluation plan."),
+        React.createElement("dl", { className: "document-facts intervention-facts" },
+            React.createElement("div", null,
+                React.createElement("dt", null, "Target group"),
+                React.createElement("dd", null, b.teams.find(team => team.id === iv.team_id)?.name)),
+            React.createElement("div", null,
+                React.createElement("dt", null, "Owner"),
+                React.createElement("dd", null, iv.owner)),
+            React.createElement("div", null,
+                React.createElement("dt", null, "Start date"),
+                React.createElement("dd", null,
+                    React.createElement(SourceDate, { value: iv.start_date }))),
+            React.createElement("div", null,
+                React.createElement("dt", null, "Implementation ends"),
+                React.createElement("dd", null,
+                    React.createElement(SourceDate, { value: iv.end_date }))),
+            React.createElement("div", null,
+                React.createElement("dt", null, "Review date"),
+                React.createElement("dd", null,
+                    React.createElement(SourceDate, { value: iv.review_date }))),
+            React.createElement("div", null,
+                React.createElement("dt", null, "Success metric"),
+                React.createElement("dd", null, React.createElement(GrowthMeasureLabel, { plan: iv.evaluation_plan, b: b }))),
+            approval && React.createElement("div", null,
+                React.createElement("dt", null, "Approver"),
+                React.createElement("dd", null, approval.actor_name ?? 'Account unavailable')),
+            iv.status === 'closed' && React.createElement("div", null,
+                React.createElement("dt", null, "Final disposition"),
+                React.createElement("dd", null, final?.disposition ? human(final.disposition) : 'No disposition recorded'))),
+        React.createElement("div", { className: "intervention-jumps" },
+            React.createElement("a", { href: "#action-timeline" }, "Jump to action timeline"),
+            evaluation && React.createElement("button", { type: "button", className: "link", onClick: () => setState({ view: 'impact', selectedEvaluation: evaluation.id }) }, "Open evaluation")),
         React.createElement("p", null, iv.problem),
+        detail.insight && React.createElement("p", null,
+            React.createElement("strong", null, "Linked verified insight"),
+            " ",
+            detail.insight.finding.question,
+            " \u00B7 ",
+            detail.insight.verification_note),
         React.createElement("p", null,
             React.createElement("strong", null, "Proposed mechanism: "),
             iv.mechanism),
-        React.createElement("div", { className: "evidence-pills" }, iv.evidence_ids.map((id, i) => React.createElement("button", { key: id, onClick: () => openEvidence(id) },
+        React.createElement("div", { className: "evidence-pills" }, iv.evidence_ids.map((id, i) => React.createElement("button", { key: id, onClick: () => openEvidence(id, detail.insight ? { analysis: detail.insight.finding.analysis, finding: detail.insight.finding } : undefined) },
             "Evidence ",
             i + 1))),
-        React.createElement("details", null,
-            React.createElement("summary", null, "Costs, risks & evaluation design"),
-            React.createElement("pre", null, JSON.stringify({ costs: iv.costs, evaluation_plan: iv.evaluation_plan, risks: iv.risks }, null, 2))),
+        React.createElement(InterventionPlan, { intervention: iv, b: b }),
         editor && ['draft', 'revision_requested'].includes(iv.status) && React.createElement(Button, { secondary: true, onClick: () => setEdit(true) }, "Edit current draft"),
         edit && React.createElement(Modal, { title: "Edit intervention draft", wide: true, onClose: () => setEdit(false) },
             React.createElement(ProposalForm, { initial: Object.fromEntries(fields.map(k => [k, iv[k]])), b: b, onSave: async (p) => { await api(`/interventions/${iv.id}?version=${iv.version}`, { method: 'PUT', body: JSON.stringify(p) }); setEdit(false); refresh(); toast('Proposal updated with a new version.'); } })),
@@ -1116,9 +2162,14 @@ function InterventionDetail({ detail, b }) {
                 React.createElement("label", null,
                     "Completion evidence",
                     React.createElement("textarea", { value: completion, onChange: (e) => setCompletion(e.target.value), placeholder: "Confirm what was actually completed; distinguish a fictional replay from real execution." }))),
-            React.createElement("div", { className: "button-row" }, available[iv.status].map(st => React.createElement(Button, { key: st, secondary: ['rejected', 'revision_requested'].includes(st), disabled: reason.trim().length < 10, onClick: () => act(() => transition(st), 'Decision recorded: ' + human(st)) }, { submitted: 'Submit for approval', under_review: 'Begin review', approved: 'Approve proposal', rejected: 'Reject proposal', revision_requested: 'Request revision', draft: 'Return to draft', active: 'Activate intervention', completed: 'Confirm completed', closed: 'Close intervention' }[st]))),
+            iv.status === 'evaluated' && React.createElement("label", null,
+                "Final disposition",
+                React.createElement("select", { "aria-label": "Final disposition", value: disposition, onChange: (e) => setDisposition(e.target.value) },
+                    React.createElement("option", { value: "" }, "Choose a disposition"),
+                    (evaluation.result.status === 'calculated' ? dispositionChoices : ['inconclusive']).map(value => React.createElement("option", { key: value, value: value }, human(value))))),
+            React.createElement("div", { className: "button-row" }, available[iv.status].map(st => React.createElement(Button, { key: st, secondary: ['rejected', 'revision_requested'].includes(st), disabled: reason.trim().length < 10 || (st === 'closed' && !disposition) || (st === 'submitted' && ['registered_growth', 'custom_growth_development'].includes(iv.evaluation_plan.outcome) && !iv.evaluation_plan.target), onClick: () => act(() => transition(st), 'Decision recorded: ' + human(st)) }, { submitted: 'Submit for approval', under_review: 'Begin review', approved: 'Approve proposal', rejected: 'Reject proposal', revision_requested: 'Request revision', draft: 'Return to draft', active: 'Activate intervention', completed: 'Confirm completed', closed: 'Record final disposition' }[st]))),
             React.createElement("p", { className: "source-note" }, "The proposer cannot approve their own intervention. Stale versions and invalid transitions are rejected.")),
-        analystRoles.includes(b.user.role) && ['completed', 'evaluated'].includes(iv.status) && React.createElement(Button, { onClick: () => act(async () => { await post(`/interventions/${iv.id}/evaluate`); setState({ view: 'impact' }); }, 'Evaluation calculated from persisted source data.') }, "Run planned evaluation"),
+        analystRoles.includes(b.user.role) && ['completed', 'evaluated'].includes(iv.status) && React.createElement(Button, { onClick: () => act(async () => { const record = await post(`/interventions/${iv.id}/evaluate`); setState({ view: 'impact', selectedEvaluation: record.id }); }, 'Evaluation review recorded.') }, "Run planned evaluation"),
         React.createElement("div", { className: "action-section" },
             React.createElement("h3", null, "Execution tasks"),
             detail.tasks.length ? detail.tasks.map((t) => React.createElement("div", { className: "task-row", key: t.id },
@@ -1131,7 +2182,7 @@ function InterventionDetail({ detail, b }) {
                         " \u00B7 due ",
                         t.due_date),
                     t.completion_note && React.createElement("small", null, t.completion_note)),
-                editor && ['approved', 'active'].includes(iv.status) && React.createElement(Button, { secondary: true, onClick: () => { const note = window.prompt('Record the execution confirmation (or explain reopening).'); if (note)
+                editor && iv.status === 'active' && React.createElement(Button, { secondary: true, onClick: () => { const note = window.prompt('Record the execution confirmation (or explain reopening).'); if (note)
                         act(() => api('/tasks/' + t.id, { method: 'PATCH', body: JSON.stringify({ done: !t.done, completion_note: note }) }), 'Task execution recorded.'); } }, t.done ? 'Reopen' : 'Confirm done'))) : React.createElement("p", { className: "muted" }, "No execution tasks have been assigned yet."),
             editor && ['draft', 'revision_requested', 'approved', 'active'].includes(iv.status) && React.createElement("form", { className: "form-stack", onSubmit: (e) => { e.preventDefault(); act(async () => { await post(`/interventions/${iv.id}/tasks`, task); setTask({ ...task, title: '' }); }, 'Task assigned.'); } },
                 React.createElement("label", null,
@@ -1154,33 +2205,81 @@ function InterventionDetail({ detail, b }) {
                 "Fidelity at this check-in (%)",
                 React.createElement("input", { type: "number", min: "0", max: "100", value: fidelity, onChange: (e) => setFidelity(Number(e.target.value)) })),
             React.createElement(Button, { secondary: true, type: "submit" }, "Record check-in")),
-        React.createElement("details", { className: "action-section" },
-            React.createElement("summary", null, "Approval & execution timeline"),
-            [...detail.decisions.map((x) => ({ ...x, text: `${x.decision ?? x.to_status ?? x.status}: ${x.reason}` })), ...detail.progress.map((x) => ({ ...x, text: `Fidelity ${x.fidelity}% — ${x.note}` }))].sort((a, z) => a.created_at.localeCompare(z.created_at)).map((x) => React.createElement("div", { className: "timeline-entry", key: x.id },
-                React.createElement("small", null,
-                    x.created_at,
-                    " \u00B7 ",
-                    x.actor_id),
-                React.createElement("p", null, x.text)))));
+        editor && ['active', 'completed'].includes(iv.status) && React.createElement(ConcurrentEventForm, { intervention: iv }),
+        React.createElement(ActionTimeline, { detail: detail }));
+}
+function EvaluationCoverage({ result }) {
+    const coverage = result.coverage;
+    const rows = coverage ? ['baseline', 'followup'].flatMap(phase => {
+        const label = phase === 'baseline' ? 'Baseline' : result.followup_label ?? 'Follow-up';
+        return ['treated', 'comparison'].filter(group => group === 'treated' || coverage[phase][group].planned > 0)
+            .map(group => ({ phase: label, group: group === 'treated' ? 'Target team' : 'Comparison teams', ...coverage[phase][group] }));
+    }) : [];
+    return React.createElement("section", { className: "action-section", "aria-label": "Sample coverage and concurrent events" },
+        React.createElement("h3", null, "Sample coverage"),
+        rows.length ? React.createElement(React.Fragment, null,
+            React.createElement("p", null, "Counts represent team-quarter observations. Protected cells and missing outcomes are excluded."),
+            React.createElement(DataTable, { rows: rows, expanded: true, summary: "Team-quarter counts by window", columns: [{ key: 'phase', label: 'Window' }, { key: 'group', label: 'Group' }, { key: 'planned', label: 'Planned' }, { key: 'eligible', label: 'Eligible' }, { key: 'missing', label: 'Missing' }, { key: 'protected', label: 'Protected' }] }),
+            result.excluded_incomplete_comparisons?.length > 0 && React.createElement("p", null,
+                result.excluded_incomplete_comparisons.length,
+                " comparison teams lacked a complete series and were excluded.")) : React.createElement("p", null, "Detailed coverage is unavailable for this historical record."),
+        React.createElement("h3", null, "Concurrent events"),
+        result.concurrent_events?.length ? React.createElement("ul", null, result.concurrent_events.map((event, index) => React.createElement("li", { key: index },
+            React.createElement(SourceDate, { value: event.date }),
+            " \u00B7 ",
+            event.note)))
+            : React.createElement("p", null, "No concurrent events were recorded in this evaluation."));
+}
+function outcomeValue(value, unit, change = false) {
+    if (typeof value !== 'number' || !Number.isFinite(value))
+        return 'Unavailable';
+    const number = value.toLocaleString(undefined, { maximumFractionDigits: 2, signDisplay: change ? 'exceptZero' : 'auto' });
+    if (unit === '%')
+        return change ? `${number} percentage points` : `${number}%`;
+    return `${number} ${unit === 'index' ? 'index points' : unit}`.trim();
+}
+function EvaluationComparison({ result, b }) {
+    const ids = result.comparison_team_ids ?? [];
+    const names = ids.flatMap(id => b.teams.find(team => team.id === id)?.name ?? []);
+    const unit = evaluationMetric(result, b).unit;
+    if (!ids.length && !result.model)
+        return null;
+    return React.createElement("details", { className: "intervention-plan" },
+        React.createElement("summary", null, "Comparison and model details"),
+        React.createElement("dl", { className: "plain-details" },
+            ids.length > 0 && React.createElement(React.Fragment, null,
+                React.createElement("dt", null, "Comparison teams"),
+                React.createElement("dd", null, names.length ? names.join(', ') : `${ids.length} included`),
+                React.createElement("dt", null, "Average at baseline"),
+                React.createElement("dd", null, outcomeValue(result.comparison_baseline, unit)),
+                React.createElement("dt", null, "Average at follow-up"),
+                React.createElement("dd", null, outcomeValue(result.comparison_followup, unit))),
+            result.model && React.createElement(React.Fragment, null,
+                React.createElement("dt", null, "Estimated change in level"),
+                React.createElement("dd", null, outcomeValue(result.model.level_change, unit, true)),
+                React.createElement("dt", null, "Estimated change in trend per quarter"),
+                React.createElement("dd", null, outcomeValue(result.model.slope_change, unit, true)))));
 }
 function Impact({ b }) {
-    const s = useStore(), evaluations = useQuery('/evaluations', s.refreshTick), lessons = useQuery('/lessons', s.refreshTick), [selected, setSelected] = React.useState(''), [tab, setTab] = React.useState('evaluation'), [lesson, setLesson] = React.useState('');
+    const s = useStore(), evaluations = useQuery('/evaluations', s.refreshTick), lessons = useQuery('/lessons', s.refreshTick);
+    const [tab, setTab] = React.useState('evaluation');
     const rows = (evaluations.data ?? []).filter(e => inSelectedScope(b, s.context, e.team_id));
-    const chosen = rows.find(e => e.id === selected) ?? rows.find(e => e.intervention_id === s.context.intervention_id) ?? rows[0], result = chosen?.result;
-    const reviewed = (lessons.data ?? []).filter(l => rows.some(e => e.id === l.evaluation_id));
+    const setSelected = (id) => setState({ selectedEvaluation: id });
+    const chosen = rows.find(e => e.id === s.selectedEvaluation) ?? rows.find(e => e.intervention_id === s.context.intervention_id) ?? rows[0], result = chosen?.result;
+    const followupLabel = result?.followup_label ?? (result?.followup_periods?.some((p) => b.periods.some(row => row.id === p && row.start_date <= chosen?.intervention_end)) ? 'Observed during implementation or later' : 'Follow-up');
+    const reviewed = (lessons.data ?? []).filter(l => rows.some(e => e.id === l.evaluation_id)), metric = result ? evaluationMetric(result, b) : null;
     return React.createElement(React.Fragment, null,
         React.createElement("div", { className: "section-intro" },
             React.createElement("div", null,
                 React.createElement("h2", null, "Measure change. Challenge attribution."),
                 React.createElement("p", null, "Observed outcomes, estimated effects and financial scenarios are deliberately kept separate.")),
-            React.createElement(Badge, { tone: "amber" }, "Not validated organizational impact")),
+            b.organization.synthetic && React.createElement(Badge, { tone: "amber" }, "Fictional demonstration outcomes")),
         React.createElement("div", { className: "tabs" }, [['evaluation', 'Evaluation results'], ['learning', 'Reviewed learning'], ['roi', 'Financial scenarios'], ['trials', 'Multi-team trials'], ['benefits', 'Finance reconciliation']].map(([id, label]) => React.createElement("button", { key: id, className: tab === id ? 'active' : '', onClick: () => setTab(id) }, label))),
         tab === 'trials' && React.createElement(TrialWorkbench, { b: b }),
         " ",
         tab === 'benefits' && React.createElement(BenefitLedger, { b: b }),
-        " ",
         tab === 'evaluation' && React.createElement(React.Fragment, null, evaluations.loading ? React.createElement(Loading, null) : evaluations.error ? React.createElement(ErrorBox, { message: evaluations.error }) : !chosen ? React.createElement(Empty, { title: "No evaluation in this scope" }, "Complete an approved intervention and run its evaluation from the intervention workspace.") : React.createElement(React.Fragment, null,
-            React.createElement(Panel, { title: "Evaluation record" },
+            React.createElement(Panel, { title: "Evaluation record", headingId: "evaluation-evidence" },
                 React.createElement("label", null,
                     "Choose an evaluated intervention",
                     React.createElement("select", { "aria-label": "Choose an evaluated intervention", value: chosen.id, onChange: (e) => setSelected(e.target.value) }, rows.map(e => React.createElement("option", { key: e.id, value: e.id },
@@ -1190,66 +2289,108 @@ function Impact({ b }) {
                         " \u00B7 ",
                         e.id.slice(-6))))),
                 React.createElement("div", { className: "detail-meta" },
-                    React.createElement(Badge, { tone: "teal" }, human(result.method)),
+                    React.createElement(Badge, { tone: "teal" }, reviewMethods[result.method ?? chosen.method]?.label ?? 'Planned evaluation'),
+                    React.createElement("span", null,
+                        "Team: ",
+                        b.teams.find(team => team.id === chosen.team_id)?.name ?? 'Selected team'),
                     React.createElement("span", null,
                         "Outcome: ",
-                        human(result.outcome)),
-                    React.createElement("span", null,
-                        "Fidelity: ",
+                        metric?.label),
+                    typeof result.fidelity === 'number' && React.createElement("span", null,
+                        "Implementation fidelity: ",
                         fmt(result.fidelity),
                         "%")),
-                React.createElement("div", { className: "metric-grid four" }, [['Baseline', result.treated_baseline], ['Follow-up', result.treated_followup], ['Observed change', result.observed_change], ['Estimated incremental effect', result.estimated_incremental_effect]].map(([label, value]) => React.createElement("div", { className: "metric-box", key: label },
+                result.status === 'calculated' ? React.createElement("div", { className: "metric-grid four" }, [['Baseline', result.treated_baseline], [followupLabel, result.treated_followup], ['Observed change', result.observed_change], ['Descriptive adjusted change', result.estimated_incremental_effect]].map(([label, value]) => React.createElement("div", { className: "metric-box", key: label },
                     React.createElement("span", null, label),
-                    React.createElement("strong", null, fmt(value))))),
-                React.createElement(SourceNote, null, "Outcome units follow the metric definition. A descriptive estimate is not a validated causal effect.")),
+                    React.createElement("strong", null, outcomeValue(value, metric?.unit ?? '', label === 'Observed change' || label === 'Descriptive adjusted change'))))) : React.createElement("div", { className: "inline-note amber" },
+                    React.createElement("strong", null, "Comparison withheld \u00B7 inconclusive"),
+                    React.createElement("p", null, result.interpretation ?? result.notice ?? 'Review the evidence before drawing a conclusion.'),
+                    React.createElement("p", null, "No outcome estimate was released. Implementation and measurement-gap lessons can still inform the next decision.")),
+                React.createElement(GrowthEvaluationDetails, { result: result }),
+                React.createElement(SourceNote, null, "These observational comparisons describe change. Causal impact requires a credible design and evidence.")),
             React.createElement(Panel, { title: "Baseline, follow-up & comparison" },
-                React.createElement(LineChart, { data: result.trend ?? [], series: [{ key: 'treated', label: 'Treated team' }, { key: 'comparison', label: 'Comparison teams' }], title: "Evaluation outcome by quarter", sharedScale: true }),
+                result.status === 'calculated' && React.createElement(EvaluationTrend, { result: result, b: b, team: b.teams.find(team => team.id === chosen.team_id)?.name ?? 'Selected team' }),
+                React.createElement(EvaluationCoverage, { result: result }),
                 React.createElement("div", { className: "form-grid" },
                     React.createElement("div", null,
                         React.createElement("h3", null, "Design assumptions"),
                         React.createElement("p", null, result.assumptions),
                         React.createElement("p", null,
                             "Baseline: ",
-                            result.baseline_periods?.join(', '),
+                            [...(result.baseline_periods ?? []), ...(result.baseline_wave_ids ?? [])].join(', '),
                             React.createElement("br", null),
-                            "Follow-up: ",
-                            result.followup_periods?.join(', '))),
+                            followupLabel,
+                            ": ",
+                            [...(result.followup_periods ?? []), ...(result.followup_wave_ids ?? [])].join(', '))),
                     React.createElement("div", null,
                         React.createElement("h3", null, "Uncertainty & sensitivity"),
                         React.createElement("p", null,
                             "Independent-team confidence interval: ",
-                            result.confidence_interval ?? 'Not defensible with one treated team.'),
+                            Array.isArray(result.confidence_interval) ? result.confidence_interval.map((n) => fmt(n, 2)).join(' to ') : result.confidence_interval ?? 'Not defensible with one treated team.'),
                         React.createElement("p", null,
-                            "Pre-trend difference per quarter: ",
+                            "Pre-trend difference per measurement window: ",
                             fmt(result.pretrend_difference_per_quarter)),
-                        React.createElement("p", null,
+                        React.createElement("div", null,
                             "Pre-period placebo difference: ",
-                            fmt(result.placebo_preperiod_difference)))),
-                React.createElement("div", { className: "inline-note amber" }, result.limitations?.map((t, i) => React.createElement("p", { key: i }, t))),
-                React.createElement("details", null,
-                    React.createElement("summary", null, "Inspect reproducible evaluation payload"),
-                    React.createElement("pre", null, JSON.stringify(result, null, 2))),
+                            typeof result.placebo_preperiod_difference === 'object' ? React.createElement(ReadableValue, { value: result.placebo_preperiod_difference }) : fmt(result.placebo_preperiod_difference)))),
+                React.createElement("div", { className: "inline-note amber" }, result.limitations?.map((text, index) => React.createElement("p", { key: index }, text))),
+                result.status === 'calculated' && React.createElement(EvaluationComparison, { result: result, b: b }),
                 React.createElement(Button, { secondary: true, onClick: () => { setState({ view: 'interventions', selectedIntervention: chosen.intervention_id }); filters({ intervention_id: chosen.intervention_id }); } }, "Open intervention and execution evidence")),
             analystRoles.includes(b.user.role) && React.createElement(Panel, { title: "Capture a lesson for independent review" },
-                React.createElement("form", { className: "form-stack", onSubmit: (e) => { e.preventDefault(); act(async () => { await post('/lessons', { evaluation_id: chosen.id, text: lesson }); setLesson(''); setTab('learning'); }, 'Lesson submitted for independent review.'); } },
-                    React.createElement("label", null,
-                        "What was implemented, what changed, and what remains uncertain?",
-                        React.createElement("textarea", { required: true, minLength: 30, maxLength: 3000, value: lesson, onChange: (e) => setLesson(e.target.value), placeholder: "Include implementation fidelity, limitations and how this should inform future decisions." })),
-                    React.createElement(Button, { type: "submit" }, "Submit lesson for review"))))),
+                React.createElement(EvaluationLessonForm, { key: chosen.id + ':' + result.status, evaluation: chosen, onSaved: () => setTab('learning') })))),
         tab === 'learning' && React.createElement(Panel, { title: "Organizational learning registry", action: React.createElement(Badge, null,
                 reviewed.length,
-                " visible records") }, lessons.error ? React.createElement(ErrorBox, { message: lessons.error }) : reviewed.length ? reviewed.map(l => React.createElement("article", { className: "lesson", key: l.id },
+                " visible records") }, lessons.error ? React.createElement(ErrorBox, { message: lessons.error }) : reviewed.length ? reviewed.map(record => React.createElement("article", { className: "lesson", key: record.id },
             React.createElement("div", { className: "panel-heading" },
-                React.createElement(Status, { value: l.state }),
-                React.createElement("span", { className: "small muted" }, l.created_at)),
-            React.createElement("p", null, l.text),
-            React.createElement("button", { className: "link", onClick: () => { setSelected(l.evaluation_id); setTab('evaluation'); } }, "Inspect supporting evaluation \u2192"),
-            l.state === 'draft' && reviewerRoles.includes(b.user.role) && l.author_id !== b.user.id && React.createElement("div", { className: "button-row" }, [true, false].map(approve => React.createElement(Button, { key: String(approve), secondary: !approve, onClick: () => { const note = window.prompt('Record your independent review rationale (at least 10 characters).'); if (note)
-                    act(() => post(`/lessons/${l.id}/review`, { approve, note }), approve ? 'Lesson approved for governed knowledge reuse.' : 'Lesson rejected.'); } }, approve ? 'Approve lesson' : 'Reject lesson'))),
-            l.review_note && React.createElement("p", { className: "source-note" },
+                React.createElement("div", null,
+                    React.createElement(Status, { value: record.state }),
+                    React.createElement(Badge, null, human(record.category ?? 'outcome'))),
+                React.createElement("span", { className: "small muted" }, record.created_at)),
+            React.createElement("p", null, record.text),
+            (record.evaluation_status === 'inconclusive' || rows.find(evaluation => evaluation.id === record.evaluation_id)?.result?.status === 'inconclusive') && React.createElement("p", { className: "inline-note amber" }, "Source evaluation: inconclusive. This lesson supports implementation or measurement learning; it does not establish an outcome effect."),
+            record.next_action && React.createElement("p", null,
+                React.createElement("strong", null, "Next action:"),
+                " ",
+                record.next_action),
+            React.createElement("button", { className: "link", onClick: () => { setSelected(record.evaluation_id); setTab('evaluation'); } }, "Inspect supporting evaluation \u2192"),
+            record.state === 'draft' && reviewerRoles.includes(b.user.role) && record.author_id !== b.user.id && React.createElement("div", { className: "button-row" }, [true, false].map(approve => React.createElement(Button, { key: String(approve), secondary: !approve, onClick: () => { const note = window.prompt('Record your independent review rationale (at least 10 characters).'); if (note)
+                    act(() => post(`/lessons/${record.id}/review`, { approve, note }), approve ? 'Lesson approved for governed knowledge reuse.' : 'Lesson rejected.'); } }, approve ? 'Approve lesson' : 'Reject lesson'))),
+            record.review_note && React.createElement("p", { className: "source-note" },
                 "Review: ",
-                l.review_note))) : React.createElement(Empty, { title: "No lessons in this scope" }, "Lessons must be tied to a calculated evaluation. Only independently reviewed lessons are available for assistant reuse.")),
+                record.review_note))) : React.createElement(Empty, { title: "No lessons in this scope" }, "Tie an outcome, implementation or measurement-gap lesson to its evaluation. Only independently reviewed lessons are available for assistant reuse.")),
         tab === 'roi' && React.createElement(ROIScenarios, null));
+}
+function EvaluationLessonForm({ evaluation, onSaved }) {
+    const calculated = evaluation.result.status === 'calculated';
+    const [lesson, setLesson] = React.useState(''), [category, setCategory] = React.useState(calculated ? 'outcome' : 'measurement_gap'), [nextAction, setNextAction] = React.useState(''), [busy, setBusy] = React.useState(false), [error, setError] = React.useState('');
+    return React.createElement("form", { className: "form-stack", onSubmit: async (event) => { event.preventDefault(); setBusy(true); setError(''); try {
+            await post('/lessons', { evaluation_id: evaluation.id, text: lesson, category, next_action: nextAction });
+            refresh();
+            toast('Lesson submitted for independent review.');
+            onSaved();
+        }
+        catch (error) {
+            setError(error.message);
+        }
+        finally {
+            setBusy(false);
+        } } },
+        React.createElement("label", null,
+            "Lesson category",
+            React.createElement("select", { value: category, onChange: (event) => setCategory(event.currentTarget.value) },
+                calculated && React.createElement("option", { value: "outcome" }, "Outcome interpretation"),
+                React.createElement("option", { value: "implementation" }, "Implementation and delivery"),
+                React.createElement("option", { value: "measurement_gap" }, "Measurement gap and next collection"))),
+        !calculated && React.createElement("p", { className: "inline-note amber" }, "This evaluation is inconclusive. Describe what was delivered or what evidence is missing; do not infer improvement or a causal effect."),
+        React.createElement("label", null,
+            "What was implemented, what changed, and what remains uncertain?",
+            React.createElement("textarea", { required: true, minLength: 30, maxLength: 3000, value: lesson, onChange: (event) => setLesson(event.currentTarget.value), placeholder: "Include implementation fidelity, limitations and how this should inform future decisions." })),
+        React.createElement("label", null,
+            "Next action",
+            category === 'outcome' ? ' (optional)' : '',
+            React.createElement("textarea", { required: category !== 'outcome', minLength: category !== 'outcome' ? 20 : undefined, maxLength: 2000, value: nextAction, onChange: (event) => setNextAction(event.currentTarget.value), placeholder: "Name the action, owner, measurement or source needed, and when it should be reviewed." })),
+        error && React.createElement(ErrorBox, { message: error }),
+        React.createElement(Button, { type: "submit", disabled: busy }, busy ? 'Submitting lesson…' : 'Submit lesson for review'));
 }
 function ROIScenarios() { const [costs, setCosts] = React.useState({ software: 500, implementation: 500, integration: 0, training: 300, management_time: 600, evaluation: 400, delivery: 500 }), [unit, setUnit] = React.useState('absence_hours'), [units, setUnits] = React.useState(100), [value, setValue] = React.useState(40), [attribution, setAttribution] = React.useState(.5), [assumptions, setAssumptions] = React.useState('Illustrative assumptions only: monetization and attribution must be independently justified.'), [result, setResult] = React.useState(null), [err, setErr] = React.useState(''); return React.createElement(Panel, { title: "What-if financial scenarios" },
     React.createElement("p", { className: "inline-note amber" }, "These are assumptions, not verified savings. Engagement points cannot be converted directly into monetary benefit."),
@@ -1290,8 +2431,8 @@ function ROIScenarios() { const [costs, setCosts] = React.useState({ software: 5
         React.createElement(DataTable, { rows: result.scenarios }),
         React.createElement("p", { className: "inline-note" }, result.notice))); }
 function Governance({ b, d }) {
-    const s = useStore(), admin = ['org_admin', 'platform_admin'].includes(b.user.role), analyst = analystRoles.includes(b.user.role), [tab, setTab] = React.useState('knowledge');
-    const tabs = [['knowledge', 'Knowledge registry'], ...(analyst ? [['data', 'Data quality & ingestion']] : []), ...(admin ? [['settings', 'Administration'], ['sources', 'Source systems'], ['operations', 'Operations']] : []), ...(['org_admin', 'platform_admin', 'auditor'].includes(b.user.role) ? [['audit', 'Audit trail']] : [])];
+    const s = useStore(), admin = ['org_admin', 'platform_admin'].includes(b.user.role), analyst = analystRoles.includes(b.user.role), reviewer = reviewerRoles.includes(b.user.role), [tab, setTab] = React.useState('knowledge');
+    const tabs = [['knowledge', 'Knowledge registry'], ...(analyst || reviewer ? [['onboarding', 'Dataset onboarding']] : []), ...(analyst ? [['data', 'Data quality & ingestion']] : []), ...(admin ? [['settings', 'Administration'], ['sources', 'Source systems'], ['operations', 'Operations']] : []), ...(['org_admin', 'platform_admin', 'auditor'].includes(b.user.role) ? [['audit', 'Audit trail']] : [])];
     return React.createElement(React.Fragment, null,
         React.createElement("div", { className: "section-intro" },
             React.createElement("div", null,
@@ -1302,6 +2443,8 @@ function Governance({ b, d }) {
                 b.organization.name)),
         React.createElement("div", { className: "tabs" }, tabs.map(([key, label]) => React.createElement("button", { key: key, className: tab === key ? 'active' : '', onClick: () => setTab(key) }, label))),
         tab === 'knowledge' && React.createElement(Knowledge, { b: b }),
+        " ",
+        tab === 'onboarding' && React.createElement(DatasetOnboarding, { key: b.user.id, b: b, canUpload: analyst, canReview: reviewer }),
         " ",
         tab === 'data' && React.createElement(DataGovernance, { b: b, d: d }),
         " ",
@@ -1347,15 +2490,7 @@ function Knowledge({ b }) {
                 React.createElement(Button, { type: "submit" }, "Search evidence")),
             error && React.createElement(ErrorBox, { message: error }),
             " ",
-            hits && React.createElement("div", { className: "search-results" },
-                React.createElement(Badge, null, hits.mode),
-                hits.results.length ? hits.results.map((h) => React.createElement("article", { key: h.chunk_id },
-                    React.createElement("button", { className: "link", onClick: () => openDocument(h.source_id) },
-                        h.title,
-                        " \u00B7 v",
-                        h.version),
-                    React.createElement("p", null, h.excerpt),
-                    React.createElement("small", null, h.citation ?? h.chunk_id))) : React.createElement("p", null, "No eligible matching source. The assistant must not invent a citation.")),
+            hits && React.createElement(ApprovedGuidance, { passages: hits.results, retrieval: hits.retrieval, openDocument: openApprovedDocument }),
             docs.loading ? React.createElement(Loading, null) : docs.error ? React.createElement(ErrorBox, { message: docs.error }) : React.createElement("div", { className: "table-scroll" },
                 React.createElement("table", null,
                     React.createElement("thead", null,
@@ -1414,9 +2549,39 @@ function Knowledge({ b }) {
                         } const form = new FormData(); form.append('file', file); form.append('title', title); act(async () => { await api('/knowledge/upload', { method: 'POST', body: form }); setMode('browse'); }, 'Document parsed and staged for review.'); } })),
                 React.createElement("p", { className: "source-note" }, "File upload stages a tenant-wide draft. Use the text form for restricted scopes. Scanned PDFs are not OCR-transcribed."))));
 }
+function ReleaseCoverage({ b, d }) {
+    const quality = d.quality;
+    const missing = Object.entries(quality.missing_values ?? {}).map(([key, count]) => ({ metric: b.metrics[key]?.label ?? human(key), count }));
+    return React.createElement("details", null,
+        React.createElement("summary", null, "Release coverage and missing data"),
+        React.createElement("dl", { className: "plain-details" },
+            React.createElement("dt", null, "Selected quarter"),
+            React.createElement("dd", null,
+                d.period,
+                " \u00B7 ",
+                quality.current_eligible_teams,
+                " released teams \u00B7 ",
+                quality.current_suppressed_teams,
+                " protected teams"),
+            React.createElement("dt", null, "Observation history under these filters"),
+            React.createElement("dd", null,
+                quality.total_authorized_rows,
+                " authorized rows \u00B7 ",
+                quality.released_rows,
+                " released \u00B7 ",
+                quality.suppressed_rows,
+                " protected"),
+            React.createElement("dt", null, "Privacy rule"),
+            React.createElement("dd", null, quality.coverage_rule),
+            quality.mixed_current_instruments && React.createElement(React.Fragment, null,
+                React.createElement("dt", null, "Survey versions"),
+                React.createElement("dd", null, "Teams in this quarter use multiple survey versions. Pooled engagement is withheld."))),
+        missing.length > 0 && React.createElement(DataTable, { rows: missing, summary: "View missing values by metric", columns: [{ key: 'metric', label: 'Metric' }, { key: 'count', label: 'Released observations missing this value across the history' }] }));
+}
 function DataGovernance({ b, d }) {
     const s = useStore(), coverage = useQuery('/data/coverage', s.refreshTick), batches = useQuery('/data/batches', s.refreshTick), contract = useQuery('/data/contract'), [report, setReport] = React.useState(null), [period, setPeriod] = React.useState('2026-Q4');
     const admin = ['org_admin', 'platform_admin'].includes(b.user.role);
+    const requirements = contract.data;
     return React.createElement(React.Fragment, null,
         React.createElement(Panel, { title: "Source coverage & quality" },
             React.createElement("p", { className: "inline-note amber" }, "The original project repository and historical datasets were not supplied. This installation contains a newly generated fixture\u2014not a recovered or validated version of the historical corpus."),
@@ -1425,19 +2590,22 @@ function DataGovernance({ b, d }) {
                     React.createElement("span", null, human(k)),
                     React.createElement("strong", null, Number(v).toLocaleString())))),
                 React.createElement("p", null, coverage.data.privacy)),
-            d && React.createElement("details", null,
-                React.createElement("summary", null, "Current analytical release & missing-data report"),
-                React.createElement("pre", null, JSON.stringify(d.quality, null, 2)))),
+            d?.quality && React.createElement(ReleaseCoverage, { b: b, d: d })),
         React.createElement(Panel, { title: "Stage and publish fictional team aggregates" },
             React.createElement("p", null, "Every row is accepted or rejected explicitly. A batch is published atomically only after every row validates; existing team-period records cannot be overwritten."),
             React.createElement("label", null,
                 "Upload canonical CSV or Excel",
                 React.createElement("input", { type: "file", accept: ".csv,.xlsx", onChange: (e) => { const file = e.target.files?.[0]; if (!file)
                         return; const form = new FormData(); form.append('file', file); act(async () => setReport(await api('/data/stage', { method: 'POST', body: form })), 'Ingestion validation completed; inspect the report before publication.'); } })),
-            contract.data && React.createElement("details", null,
-                React.createElement("summary", null, "Exact ingestion contract and instrument mappings"),
-                React.createElement("pre", null, JSON.stringify({ ...contract.data, instruments: b.instruments }, null, 2)),
-                React.createElement(Button, { secondary: true, onClick: () => { const blob = new Blob([contract.data.columns.join(',') + '\n'], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'actionloop-aggregate-template.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); } }, "Download blank CSV template")),
+            requirements && React.createElement("details", null,
+                React.createElement("summary", null, "CSV requirements and survey instruments"),
+                React.createElement("p", null,
+                    "Upload up to ",
+                    Number(requirements.maximum_rows).toLocaleString(),
+                    " fictional team records. Every row must pass validation before publishing."),
+                React.createElement(DataTable, { rows: requirements.columns.map((name) => ({ name, type: requirements.dimension_columns[name] ? `${requirements.dimension_columns[name]} score` : 'Team or operational data' })), summary: "View required CSV columns", columns: [{ key: 'name', label: 'CSV header' }, { key: 'type', label: 'What it contains' }] }),
+                React.createElement(DataTable, { rows: b.instruments.map((i) => ({ name: i.name, version: i.version, scale: i.scale, dimensions: i.dimensions })), summary: "View survey versions and dimensions" }),
+                React.createElement(Button, { secondary: true, onClick: () => { const blob = new Blob([requirements.columns.join(',') + '\n'], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'actionloop-aggregate-template.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); } }, "Download blank CSV template")),
             report && React.createElement("div", { className: "action-section" },
                 React.createElement("h3", null, "Validation report"),
                 React.createElement("p", null,
@@ -1542,7 +2710,7 @@ function Operations() { const s = useStore(), ops = useQuery('/operations', s.re
     React.createElement(Panel, { title: "Local operations & integration status" }, ops.loading ? React.createElement(Loading, null) : ops.error ? React.createElement(ErrorBox, { message: ops.error }) : ops.data && React.createElement(React.Fragment, null,
         React.createElement("div", { className: "definition-grid" }, Object.entries(ops.data).filter(([k]) => k !== 'jobs').map(([k, v]) => React.createElement("div", { key: k },
             React.createElement("span", null, human(k)),
-            React.createElement("strong", null, typeof v === 'object' ? JSON.stringify(v) : String(v))))),
+            React.createElement(ReadableValue, { value: v })))),
         React.createElement("p", { className: "inline-note amber" }, "Run the deployment acceptance suite for this target. Configuration does not establish external-provider success, infrastructure recovery, organizational causality or realized savings."),
         React.createElement("div", { className: "button-row" },
             React.createElement(Button, { onClick: () => act(() => post('/operations/refresh?period=' + s.context.period), 'Report job requested. Refresh to inspect its result.') }, "Generate authorized aggregate report"),
@@ -1560,7 +2728,7 @@ function Operations() { const s = useStore(), ops = useQuery('/operations', s.re
 function AuditView() { const s = useStore(), events = useQuery('/audit?limit=300', s.refreshTick); return React.createElement(Panel, { title: "Tenant audit events", action: React.createElement(Button, { secondary: true, onClick: events.reload }, "Refresh audit") },
     React.createElement("p", null, "Authentication, evidence access and consequential decisions are recorded. This local database log is not an independently tamper-proof compliance archive."),
     events.loading ? React.createElement(Loading, null) : events.error ? React.createElement(ErrorBox, { message: events.error }) : React.createElement(DataTable, { rows: events.data ?? [], columns: [{ key: 'created_at', label: 'UTC timestamp' }, { key: 'actor_id', label: 'Actor' }, { key: 'action', label: 'Action' }, { key: 'entity_id', label: 'Entity' }, { key: 'details', label: 'Details' }] })); }
-function Profile({ onClose, b, onLogout }) { const [current, setCurrent] = React.useState(''), [next, setNext] = React.useState(''), [error, setError] = React.useState(''); return React.createElement(Modal, { title: "Your account", onClose: onClose },
+function Profile({ onClose, b, onLogout }) { const [current, setCurrent] = React.useState(''), [next, setNext] = React.useState(''), [error, setError] = React.useState(''), [fontSize, setFontSize] = React.useState(() => readFontSize()); return React.createElement(Modal, { title: "Your account", onClose: onClose },
     React.createElement("h3", null, b.user.name),
     React.createElement("p", null,
         b.user.email,
@@ -1568,7 +2736,16 @@ function Profile({ onClose, b, onLogout }) { const [current, setCurrent] = React
         human(b.user.role)),
     React.createElement("p", null,
         b.organization.name,
-        ". To switch tenants, sign out and use that tenant\u2019s assigned account; this selector never bypasses authorization."),
+        ". To switch accounts, select Sign out, then sign in with the other account\u2019s email and password."),
+    React.createElement("div", { className: "action-section" },
+        React.createElement("h3", null, "Display settings"),
+        React.createElement("label", { htmlFor: "font-size-setting" },
+            "Font size: ",
+            fontSize,
+            "px",
+            React.createElement("input", { id: "font-size-setting", type: "range", min: "12", max: "18", step: "1", value: fontSize, onChange: (e) => { const size = applyFontSize(Number(e.currentTarget.value)); setFontSize(size); }, "aria-valuetext": `${fontSize} pixels` }),
+            React.createElement("small", null, "Adjust text size for this browser. The setting is saved automatically.")),
+        React.createElement(Button, { secondary: true, onClick: () => { setFontSize(applyFontSize(defaultFontSize)); toast('Font size reset to 14 px.'); } }, "Reset font size")),
     React.createElement("form", { className: "form-stack", onSubmit: async (e) => { e.preventDefault(); try {
             await post('/auth/password', { current_password: current, new_password: next });
             toast('Password changed. Sign in again.');
@@ -1587,13 +2764,86 @@ function Profile({ onClose, b, onLogout }) { const [current, setCurrent] = React
         React.createElement(Button, { secondary: true, type: "submit" }, "Change password & revoke sessions")),
     React.createElement("div", { className: "action-section" },
         React.createElement(Button, { secondary: true, onClick: onLogout }, "Sign out"))); }
+const defaultAssistantShare = .4;
+const minimumAssistantWidth = 340;
+const minimumDashboardWidth = 480;
+const dividerWidth = 12;
+function WorkspaceDivider({ width, maximum, onResize, onReset }) {
+    const drag = React.useRef(null);
+    const [dragging, setDragging] = React.useState(false);
+    return React.createElement("div", { className: "workspace-divider", role: "separator", tabIndex: 0, "aria-label": "Resize Ask ActionLoop", "aria-orientation": "vertical", "aria-controls": "workspace-assistant", "aria-valuemin": minimumAssistantWidth, "aria-valuemax": maximum, "aria-valuenow": width, "aria-valuetext": `${width} pixels wide`, "data-dragging": dragging, title: "Drag to resize. Double-click to reset.", onPointerDown: (event) => {
+            if (event.button !== 0 || drag.current)
+                return;
+            event.currentTarget.focus({ preventScroll: true });
+            event.currentTarget.setPointerCapture(event.pointerId);
+            drag.current = { pointerId: event.pointerId, x: event.clientX, width };
+            setDragging(true);
+        }, onPointerMove: (event) => {
+            const start = drag.current;
+            if (start?.pointerId === event.pointerId)
+                onResize(start.width + start.x - event.clientX);
+        }, onLostPointerCapture: (event) => {
+            if (drag.current?.pointerId === event.pointerId) {
+                drag.current = null;
+                setDragging(false);
+            }
+        }, onDoubleClick: onReset, onKeyDown: (event) => {
+            const steps = { ArrowLeft: width + 24, ArrowRight: width - 24, Home: minimumAssistantWidth, End: maximum };
+            if (!Object.hasOwn(steps, event.key))
+                return;
+            event.preventDefault();
+            onResize(steps[event.key]);
+        } },
+        React.createElement("span", { "aria-hidden": "true" }));
+}
 function Workspace({ user, onLogout }) {
     const s = useStore(), bootstrap = useQuery('/bootstrap', s.refreshTick), d = useQuery(bootstrap.data ? '/dashboard?' + query(s.context) : null, s.refreshTick), notifications = useQuery('/notifications', s.refreshTick), [profile, setProfile] = React.useState(false), [showNotifications, setShowNotifications] = React.useState(false);
     const initialized = React.useRef(false);
     React.useEffect(() => { if (bootstrap.data && !initialized.current) {
         initialized.current = true;
         filters({ period: bootstrap.data.default_period });
+        const link = new URLSearchParams(window.location.search);
+        if (link.has('report_id') || link.has('report_token'))
+            setState({ view: 'reporting' });
     } }, [bootstrap.data]);
+    const [layout, setLayout] = React.useState('split'), [assistantShare, setAssistantShare] = React.useState(defaultAssistantShare), [workspaceWidth, setWorkspaceWidth] = React.useState(0);
+    const workspaceBody = React.useRef(null), showAssistant = React.useRef(null);
+    const ready = !!bootstrap.data && !bootstrap.error;
+    React.useEffect(() => {
+        const body = workspaceBody.current;
+        if (!body)
+            return;
+        const observer = new ResizeObserver(() => setWorkspaceWidth(body.clientWidth));
+        setWorkspaceWidth(body.clientWidth);
+        observer.observe(body);
+        return () => observer.disconnect();
+    }, [ready]);
+    React.useEffect(() => {
+        if (!s.questionRequest)
+            return;
+        const narrow = window.matchMedia('(max-width: 900px)').matches;
+        setLayout(current => current === 'dashboard' ? (narrow ? 'assistant' : 'split') : current);
+    }, [s.questionRequest]);
+    const maximum = Math.max(minimumAssistantWidth, workspaceWidth - minimumDashboardWidth - dividerWidth);
+    const clampWidth = (width) => Math.round(Math.min(maximum, Math.max(minimumAssistantWidth, width)));
+    const assistantWidth = clampWidth(workspaceWidth * assistantShare);
+    function changeLayout(next) {
+        setLayout(next);
+        requestAnimationFrame(() => {
+            const target = next === 'dashboard' ? showAssistant.current : document.querySelector('#workspace-assistant [data-layout-toggle]');
+            target?.focus({ preventScroll: true });
+        });
+    }
+    function navigateWorkspace(view, target) {
+        setState({ view });
+        if (layout === 'assistant')
+            setLayout('split');
+        requestAnimationFrame(() => {
+            const heading = document.getElementById(target) ?? document.getElementById('workspace-heading');
+            heading?.focus({ preventScroll: true });
+            heading?.scrollIntoView({ block: 'start' });
+        });
+    }
     if (bootstrap.error)
         return React.createElement("main", { className: "fatal-error" },
             React.createElement(Brand, { dark: true }),
@@ -1604,27 +2854,31 @@ function Workspace({ user, onLogout }) {
             React.createElement(Brand, { dark: true }),
             React.createElement(Loading, null));
     const b = bootstrap.data;
-    const nav = [['overview', 'Dashboard', 'chart'], ['teams', 'Teams', 'team'], ['interventions', 'Interventions', 'target'], ['feedback', 'Feedback', 'book'], ['analytics', 'Analytics', 'chart'], ['impact', 'Impact & learning', 'spark'], ['governance', 'Governance', 'shield']];
-    return React.createElement("div", { className: "workspace" },
+    const nav = [['overview', 'Dashboard', 'chart'], ['teams', 'Teams', 'team'], ['growth', 'Growth', 'target'], ['interventions', 'Interventions', 'target'], ['feedback', 'Feedback', 'book'], ['analytics', 'Analytics', 'chart'], ['impact', 'Impact & learning', 'spark'], ['reporting', 'Reporting', 'send'], ['governance', 'Governance', 'shield']];
+    return React.createElement("div", { className: "workspace", "data-layout": layout },
         React.createElement("header", { className: "topbar" },
             React.createElement(Brand, { compact: true }),
-            React.createElement("nav", { "aria-label": "Main navigation" }, nav.map(([id, label, icon]) => React.createElement("button", { key: id, "aria-current": s.view === id ? 'page' : undefined, onClick: () => setState({ view: id }) },
+            React.createElement("nav", { "aria-label": "Main navigation" }, nav.map(([id, label, icon]) => React.createElement("button", { key: id, "aria-current": s.view === id ? 'page' : undefined, onClick: () => { setState({ view: id }); if (layout === 'assistant')
+                    setLayout('split'); } },
                 React.createElement(Icon, { name: icon }),
                 React.createElement("span", null, label)))),
             React.createElement("div", { className: "topbar-actions" },
+                layout === 'dashboard' && React.createElement("button", { ref: showAssistant, className: "show-assistant", type: "button", "aria-controls": "workspace-assistant", onClick: () => changeLayout(window.matchMedia('(max-width: 900px)').matches ? 'assistant' : 'split') },
+                    React.createElement(Icon, { name: "spark" }),
+                    "Show assistant"),
                 React.createElement("button", { className: "icon-button", "aria-label": "Notifications", onClick: () => setShowNotifications(true) },
                     React.createElement(Icon, { name: "bell" }),
                     (notifications.data?.length ?? 0) > 0 && React.createElement("i", null)),
                 React.createElement("button", { className: "avatar", "aria-label": "Your account", onClick: () => setProfile(true) }, user.name.split(' ').map(v => v[0]).slice(0, 2).join('')))),
-        React.createElement("div", { className: "workspace-body" },
-            React.createElement("main", { className: "main-canvas" },
+        React.createElement("div", { className: "workspace-body", ref: workspaceBody, style: workspaceWidth ? { '--sidebar-width': `${assistantWidth}px` } : undefined },
+            React.createElement("main", { id: "workspace-dashboard", className: "main-canvas", hidden: layout === 'assistant' },
                 React.createElement("div", { className: "page-header" },
                     React.createElement("div", null,
                         React.createElement("span", { className: "eyebrow" },
                             b.organization.name,
                             " / ",
                             human(b.organization.sector ?? 'fictional organization')),
-                        React.createElement("h1", null, s.view === 'overview' ? `Good morning, ${user.name.split(' ')[0]}` : titles[s.view]),
+                        React.createElement("h1", { id: "workspace-heading", tabIndex: -1 }, s.view === 'overview' ? `Good morning, ${user.name.split(' ')[0]}` : titles[s.view]),
                         React.createElement("p", null, s.view === 'overview' ? 'See the signals. Understand the context. Make the next decision count.' : 'One shared analytical context. The assistant stays with your work.')),
                     React.createElement("div", { className: "header-controls" },
                         React.createElement("label", null,
@@ -1634,11 +2888,11 @@ function Workspace({ user, onLogout }) {
                             React.createElement(Icon, { name: "download" })))),
                 React.createElement("div", { className: "synthetic-banner" },
                     React.createElement("span", { className: "status-dot" }),
-                    React.createElement("b", null, "SYNTHETIC DEMONSTRATION"),
-                    React.createElement("span", null, "Fictional organizations \u00B7 Observed simulations, not forecasts \u00B7 Human approval required"),
+                    React.createElement("b", null, b.organization.synthetic ? 'SYNTHETIC DEMONSTRATION' : 'ORGANIZATIONAL WORKSPACE'),
+                    React.createElement("span", null, b.organization.synthetic ? 'Fictional organizations · Observed simulations, not forecasts · Human approval required' : 'Authorized aggregates · Source-linked measurements · Human approval required'),
                     React.createElement("button", { onClick: () => setState({ view: 'governance' }) }, "Inspect sources \u2192")),
                 React.createElement(Filters, { b: b }),
-                s.result && React.createElement("div", { className: "ai-context-note" },
+                s.result && s.result.visualization_plan.charts.length > 0 && React.createElement("div", { className: "ai-context-note" },
                     React.createElement(Icon, { name: "spark" }),
                     React.createElement("span", null,
                         "Assistant focus: ",
@@ -1648,7 +2902,7 @@ function Workspace({ user, onLogout }) {
                     React.createElement("button", { className: "link", onClick: restoreFilters }, "Restore previous view")),
                 ['overview', 'teams', 'feedback', 'analytics'].includes(s.view) && d.data?.empty ? React.createElement(Panel, { title: "No eligible analytical data" },
                     React.createElement(Empty, { title: "No released observations in this scope" }, d.data.message ?? 'All cells are protected or absent. Select another authorized scope.'),
-                    React.createElement(Button, { secondary: true, onClick: resetFilters }, "Reset filters")) : ['overview', 'teams', 'feedback', 'analytics'].includes(s.view) && d.loading && !d.data ? React.createElement(Loading, null) : d.error ? React.createElement(ErrorBox, { message: d.error, retry: d.reload }) : React.createElement(React.Fragment, null,
+                    React.createElement(Button, { secondary: true, onClick: resetFilters }, "Reset filters")) : ['overview', 'teams', 'feedback', 'analytics'].includes(s.view) && d.loading && !d.data ? React.createElement(Loading, null) : !['reporting', 'growth'].includes(s.view) && d.error ? React.createElement(ErrorBox, { message: d.error, retry: d.reload }) : React.createElement(React.Fragment, null,
                     s.view === 'overview' && d.data && React.createElement(Overview, { d: d.data, b: b }),
                     " ",
                     s.view === 'teams' && d.data && React.createElement(Teams, { d: d.data, b: b }),
@@ -1661,13 +2915,19 @@ function Workspace({ user, onLogout }) {
                     " ",
                     s.view === 'impact' && React.createElement(Impact, { b: b }),
                     " ",
-                    s.view === 'governance' && React.createElement(Governance, { b: b, d: d.data })),
+                    s.view === 'governance' && React.createElement(Governance, { b: b, d: d.data }),
+                    " ",
+                    s.view === 'reporting' && React.createElement(ReportingWorkspace, { b: b }),
+                    " ",
+                    s.view === 'growth' && React.createElement(GrowthWorkspace, { b: b })),
                 React.createElement("footer", { className: "canvas-footer" },
                     React.createElement("span", null, "ActionLoop AI \u00B7 Evidence \u2192 Action \u2192 Learning"),
                     React.createElement("span", null, "No employee-level surveillance. No autonomous employment decisions."))),
-            React.createElement(AgentSidebar, { b: b, d: d.data })),
+            layout === 'split' && React.createElement(WorkspaceDivider, { width: assistantWidth, maximum: maximum, onResize: width => { if (workspaceWidth)
+                    setAssistantShare(clampWidth(width) / workspaceWidth); }, onReset: () => setAssistantShare(defaultAssistantShare) }),
+            React.createElement(AgentSidebar, { b: b, d: d.data, layout: layout, onLayoutChange: changeLayout, onNavigate: navigateWorkspace })),
         React.createElement(ProposalModal, { b: b }),
-        React.createElement(EvidenceDrawer, null),
+        React.createElement(EvidenceDrawer, { b: b }),
         profile && React.createElement(Profile, { b: b, onClose: () => setProfile(false), onLogout: onLogout }),
         " ",
         showNotifications && React.createElement(Modal, { title: "Workspace notifications", onClose: () => setShowNotifications(false) }, notifications.data?.length ? notifications.data.map(n => React.createElement("div", { className: "lesson", key: n.id },
@@ -1677,7 +2937,10 @@ function Workspace({ user, onLogout }) {
             n.entity_id && React.createElement(Button, { secondary: true, onClick: () => { setState({ view: 'interventions', selectedIntervention: n.entity_id }); setShowNotifications(false); } }, "Open intervention"))) : React.createElement(Empty, { title: "No notifications in your scope" }, "Approval and execution updates will appear here.")));
 }
 function App() {
-    const [user, setUser] = React.useState(principal()), [screen, setScreen] = React.useState('landing'), [checking, setChecking] = React.useState(true);
+    const [user, setUser] = React.useState(principal());
+    const [screen, setScreen] = React.useState(() => { const params = new URLSearchParams(window.location.search); return window.location.pathname === '/sign-in' || params.has('report_id') || params.has('report_token') ? 'login' : 'landing'; });
+    const [checking, setChecking] = React.useState(true);
+    const signingOut = React.useRef(false);
     const s = useStore();
     React.useEffect(() => { let live = true; renew().then(ok => { if (live) {
         if (ok)
@@ -1686,14 +2949,37 @@ function App() {
     } }); return () => { live = false; }; }, []);
     React.useEffect(() => { if (!s.toast)
         return; const t = setTimeout(() => setState({ toast: null }), 8000); return () => clearTimeout(t); }, [s.toast]);
-    async function logout() { try {
-        await post('/auth/logout');
+    function showScreen(next) {
+        if (['http:', 'https:'].includes(window.location.protocol))
+            window.history.replaceState(null, '', next === 'login' ? '/sign-in' : '/');
+        setScreen(next);
     }
-    catch { } clearSession(); clearStore(); setUser(null); setScreen('login'); }
+    async function logout() {
+        if (signingOut.current)
+            return;
+        signingOut.current = true;
+        try {
+            await post('/auth/logout');
+        }
+        catch (err) {
+            if (!(err instanceof APIError && err.status === 401)) {
+                toast('Could not sign out. Try again.');
+                return;
+            }
+        }
+        finally {
+            signingOut.current = false;
+        }
+        rememberLiveMode(null);
+        clearSession();
+        clearStore();
+        setUser(null);
+        showScreen('login');
+    }
     return React.createElement(React.Fragment, null,
         checking ? React.createElement("div", { className: "app-loading" },
             React.createElement(Brand, { dark: true }),
-            React.createElement(Loading, { label: "Opening your local workspace\u2026" })) : user ? React.createElement(Workspace, { user: user, onLogout: logout }) : screen === 'login' ? React.createElement(Login, { onSuccess: u => { clearStore(); setUser(u); }, onBack: () => setScreen('landing') }) : React.createElement(Landing, { onEnter: () => setScreen('login') }),
+            React.createElement(Loading, { label: "Opening your local workspace\u2026" })) : user ? React.createElement(Workspace, { user: user, onLogout: logout }) : screen === 'login' ? React.createElement(Login, { onSuccess: u => { rememberLiveMode(null); clearStore(); setUser(u); }, onBack: () => showScreen('landing') }) : React.createElement(Landing, { onEnter: () => showScreen('login') }),
         " ",
         s.toast && React.createElement("div", { className: "toast", role: "status" },
             React.createElement("span", null, s.toast),

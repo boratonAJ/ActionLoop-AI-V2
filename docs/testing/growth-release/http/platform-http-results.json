@@ -1,0 +1,22 @@
+{
+  "transport": "actual HTTP to running API and synthetic source service",
+  "checks": [
+    "Authenticated real HTTP source pull stages a complete validated page; retry is idempotent",
+    "Explicit source publication and repeat publication succeed without duplicate records",
+    "Incremental next-cursor page publishes a new source revision through the same correction workflow",
+    "Multi-team trial is calculated from a submitted panel, self-review is denied, and separate reviewer approves",
+    "Financial ledger reconciles cents, excludes capacity from cash ROI, enforces independent review and prevents double counting",
+    "Dashboard remains available after source correction and review workflows"
+  ],
+  "status": "passed",
+  "check_count": 6,
+  "source_rows": 60,
+  "trial_effect": -1.239530895833334,
+  "trial_interval": [
+    -1.467413172725779,
+    -1.0116486189408889
+  ],
+  "reported_synthetic_net_cash": "17300.00",
+  "organizational_impact_verified": false,
+  "organizational_savings_verified": false
+}

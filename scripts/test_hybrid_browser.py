@@ -6,7 +6,7 @@ DB, or live OpenAI. Native browser networking is the default. An explicitly
 labeled --isolated-transport option exists for sandbox browser restrictions.
 """
 from __future__ import annotations
-import argparse, base64, json, os, re, secrets, socket, sys, tempfile, threading, time, types
+import argparse, base64, json, os, re, secrets, socket, sys, tempfile, threading, time
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'services'/'api'))
@@ -14,6 +14,7 @@ sys.path.insert(0,str(ROOT/'services'/'api'))
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--chromium',default=None)
+    parser.add_argument('--provider',choices=('openai','azure'),default='openai')
     parser.add_argument('--isolated-transport',action='store_true')
     parser.add_argument('--run-workflow-regression',action='store_true')
     parser.add_argument('--output',default=str(ROOT/'artifacts'/'hybrid-browser'))
@@ -22,38 +23,47 @@ def main():
     with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
     base=f'http://127.0.0.1:{port}'
     # Prevent any caller's secret-file environment from taking precedence.
-    for key in ['JWT_SECRET_KEY','DATABASE_URL','REDIS_URL','OPENAI_API_KEY']:
-        os.environ.pop(key+'_FILE',None)
+    for key in ['JWT_SECRET_KEY','DATABASE_URL','REDIS_URL','OPENAI_API_KEY','GW_AZURE_OPENAI_KEY']:
+        os.environ[key+'_FILE']=''
     os.environ.update(ENVIRONMENT='test',DATA_MODE='synthetic',ACTIONLOOP_DATA_DIR=str(data),
         DATABASE_URL=f'sqlite:///{data / "test.db"}',REDIS_URL='',JWT_SECRET_KEY=secrets.token_urlsafe(64),
-        ALLOWED_ORIGINS=base,COOKIE_SECURE='false',ENABLE_LIVE_AI='true',OPENAI_API_KEY='offline-test-fixture',
+        ALLOWED_ORIGINS=base,COOKIE_SECURE='false',ENABLE_LIVE_AI='true',AI_PROVIDER_MODE=args.provider,
+        APPROVE_SYNTHETIC_EGRESS='true',OPENAI_API_KEY='offline-test-fixture',
         OPENAI_MODEL='offline-test-model',AI_INPUT_USD_PER_MILLION='1',AI_OUTPUT_USD_PER_MILLION='2',
         AI_DAILY_REQUESTS='10000',AI_DAILY_USD='1000',AGENT_REQUESTS_PER_MINUTE='10000',
-        EMBEDDING_PROVIDER='hash',RETRIEVAL_VECTOR_BACKEND='numpy')
+        EMBEDDING_PROVIDER='hash',RETRIEVAL_VECTOR_BACKEND='numpy',MIN_CELL_SIZE='10',
+        SEED_CREDENTIALS_JSON='',SEED_CREDENTIALS_FILE=str(data/'credentials.json'),
+        GW_AZURE_OPENAI_RESOURCE='gw-sb-02',GW_AZURE_OPENAI_DEPLOYMENT='offline-test-deployment',
+        GW_AZURE_OPENAI_KEY='offline-test-fixture')
     import httpx, uvicorn
     from app.db import Base,engine
     from app.seed import seed,ACCOUNTS
-    from app import live_ai
+    from app import provider
     from app.main import app
     password=secrets.token_urlsafe(22)
     (data/'credentials.json').write_text(json.dumps({a[0]:password for a in ACCOUNTS}))
     Base.metadata.create_all(engine);seed(export=False)
     fixture={'behavior':'cause','calls':0}
-    class Fake:
-        def __init__(self,**kw):pass
-        def __enter__(self):return self
-        def __exit__(self,*a):pass
-        def post(self,url,headers,json):
-            fixture['calls']+=1;p=__import__('json').loads(json['input']);f=p['facts'][0]
-            value={'summary':{'text':'Review the calculated reference: {{F1}}','fact_ids':['F1']},
-                'observations':[{'text':'{{F1}}','fact_ids':['F1']}], 'possible_explanations':[],
-                'uncertainties':[{'text':'These observations do not establish a causal effect.','fact_ids':['F1']}],
-                'recommended_next_steps':[], 'selected_evidence_ids':f['evidence_ids']}
-            if fixture['behavior']=='cause':value['summary']['text']='This caused PRIVATE-REJECTED-WORDING.'
-            return httpx.Response(200,json={'id':'resp_browser_fixture','status':'completed','output':[{'content':[
-                {'type':'output_text','text':__import__('json').dumps(value)}]}], 'usage':{'input_tokens':1234,'output_tokens':300}},
-                headers={'x-request-id':'req_browser_fixture'},request=httpx.Request('POST',url))
-    live_ai.httpx=types.SimpleNamespace(Client=Fake,HTTPError=httpx.HTTPError)
+    def mock_response(request):
+        if args.provider=='azure':
+            assert str(request.url)=='https://gw-sb-02.openai.azure.com/openai/v1/responses'
+            assert request.headers['api-key']=='offline-test-fixture' and 'authorization' not in request.headers
+            assert json.loads(request.content)['model']=='offline-test-deployment'
+        else:
+            assert request.url == httpx.URL(provider.ENDPOINT)
+        fixture['calls']+=1
+        facts=json.loads(json.loads(request.content)['input'])['facts']
+        first=facts[0]
+        value={'summary':{'text':'For interpretation, review the calculated evidence: {{F1}}','fact_ids':['F1']},
+            'observations':[{'text':'{{F1}}','fact_ids':['F1']}], 'possible_explanations':[],
+            'uncertainties':[{'text':'These observations do not establish a causal effect.','fact_ids':['F1']}],
+            'recommended_next_steps':[], 'selected_evidence_ids':first['evidence_ids']}
+        if fixture['behavior']=='cause':value['summary']['text']='This caused PRIVATE-REJECTED-WORDING.'
+        return httpx.Response(200,json={'id':'resp_browser_fixture','status':'completed','output':[{
+            'type':'message','role':'assistant','content':[{'type':'output_text','text':json.dumps(value)}]}],
+            'usage':{'input_tokens':1234,'output_tokens':300}},headers={'x-request-id':'req_browser_fixture'})
+
+    provider._transport=lambda: httpx.MockTransport(mock_response)
     server=uvicorn.Server(uvicorn.Config(app,host='127.0.0.1',port=port,log_level='warning'))
     worker=threading.Thread(target=server.run,daemon=True);worker.start()
     for _ in range(100):
@@ -62,7 +72,7 @@ def main():
     if not server.started:raise RuntimeError('Isolated test server did not start')
     from playwright.sync_api import sync_playwright,expect
     checks=[];errors=[]
-    result={'provider':'mocked only; no external calls','database':'disposable SQLite',
+    result={'provider':args.provider+' mocked only; no external calls','database':'disposable SQLite',
         'transport':'isolated React + real HTTP bridge' if args.isolated_transport else 'native browser HTTP',
         'checks':checks,'browser_errors':errors,'status':'FAIL'}
     transport=httpx.Client(base_url=base,timeout=60)
@@ -82,9 +92,9 @@ def main():
             page.expose_function('__hybridTransport',bridge)
             page.set_content('<html><head><title>ActionLoop AI</title></head><body><div id="root"></div></body></html>')
             page.add_style_tag(content=(ROOT/'apps/web/dist/assets/styles.css').read_text())
-            page.add_script_tag(content=(ROOT/'apps/web/public/react-runtime.js').read_text())
+            page.add_script_tag(content=(ROOT/'apps/web/dist/assets/react-runtime.js').read_text())
             page.add_script_tag(content="""window.fetch=async(url,o={})=>{if(o.signal?.aborted)throw new DOMException('Aborted','AbortError');const r=await __hybridTransport({url:String(url),method:o.method||'GET',headers:o.headers||{},body:o.body});if(o.signal?.aborted)throw new DOMException('Aborted','AbortError');return new Response(r.body,{status:r.status,headers:r.headers})};""")
-            code='\n'.join((ROOT/f'apps/web/dist/assets/{f}.js').read_text() for f in ['api','store','charts','platform','agent_support','main'])
+            code='\n'.join((ROOT/f'apps/web/dist/assets/{f}.js').read_text() for f in ['api','store','charts','platform','agent_support','onboarding','reporting','main'])
             code=re.sub(r'^import .*?;\s*$','',code,flags=re.M);code=re.sub(r'\bexport (?=(?:function|const|let|class|async))','',code)
             code=code.replace('/assets/favicon.svg','data:image/svg+xml;base64,'+base64.b64encode((ROOT/'apps/web/public/favicon.svg').read_bytes()).decode())
             page.add_script_tag(content='(()=>{'+code+'\nwindow.__hybridStore={getState,filters,applyAgent};})()')
@@ -98,16 +108,25 @@ def main():
             page.get_by_role('button',name='Sign out',exact=True).click()
             expect(page.get_by_label('Email',exact=True)).to_be_visible()
         def ask(text='Which team needs attention this quarter, and why?'):
-            n=page.locator('.assistant-answer').count()
+            current=page.locator('.conversation .assistant-answer')
+            previous=current.element_handle() if current.count() else None
             page.get_by_test_id('ask-input').fill(text);page.get_by_test_id('send-question').click()
-            expect(page.locator('.assistant-answer')).to_have_count(n+1)
-            return page.locator('.assistant-answer').last
+            if previous:
+                previous.wait_for_element_state('hidden')
+            expect(current).to_be_visible()
+            return current
         try:
             mount();page.get_by_role('button',name='Open workspace',exact=True).click();login()
             toggle=page.get_by_test_id('live-ai-toggle');expect(toggle).to_be_enabled()
             toggle.check();expect(page.get_by_role('button',name='Refresh saved status (no paid call)',exact=True)).to_be_visible()
-            toggle.uncheck();toggle.check();assert fixture['calls']==0
-            checks.append('Toggling live mode opens saved status and makes zero provider requests')
+            if not args.isolated_transport:
+                page.reload()
+                expect(toggle).to_be_checked()
+            toggle.uncheck()
+            expect(ask('What changed in engagement this quarter?').get_by_role('heading',name='What the evidence shows',exact=True)).to_be_visible()
+            assert fixture['calls']==0
+            toggle.check();assert fixture['calls']==0
+            checks.append('Live mode survives a reload, and toggling or asking with the switch Off makes zero provider requests')
             card=ask();expect(card.get_by_text('Local answer retained — live explanation not used',exact=True)).to_be_visible()
             expect(card.get_by_test_id('stored-live-issue').get_by_text('EVIDENCE_CAUSAL_CLAIM_REJECTED',exact=True)).to_be_visible()
             expect(page.get_by_label('Team',exact=True)).to_have_value('org_demo_t000')
@@ -121,16 +140,16 @@ def main():
             checks.append('Stored error reappears after off/on toggles and status refresh without a retry')
             status.scroll_into_view_if_needed();page.screenshot(path=str(out/'saved-error.png'))
             # Re-login exercises a new mounted sidebar and server-backed state.
-            logout();login();page.get_by_test_id('live-ai-toggle').check()
+            logout();login();expect(toggle).not_to_be_checked();toggle.check()
             expect(page.get_by_test_id('live-status-panel').get_by_text('Most recent saved error',exact=True)).to_be_visible()
             assert fixture['calls']==1
             checks.append('Saved error survives logout and login through server-side audit persistence')
             fixture['behavior']='success';card=ask()
-            expect(card.get_by_role('heading',name='Live interpretation',exact=True)).to_be_visible()
+            expect(card.get_by_role('heading',name='AI-assisted evidence presentation',exact=True)).to_be_visible()
             expect(card.get_by_test_id('local-reference')).to_be_visible()
             assert fixture['calls']==2
             checks.append('Successful live attempt shows live interpretation and the unchanged local analytical reference together')
-            card.get_by_role('heading',name='Live interpretation',exact=True).scroll_into_view_if_needed()
+            card.get_by_role('heading',name='AI-assisted evidence presentation',exact=True).scroll_into_view_if_needed()
             page.screenshot(path=str(out/'live-local-comparison.png'))
             page.get_by_test_id('live-ai-toggle').uncheck();page.get_by_test_id('live-ai-toggle').check()
             expect(page.get_by_test_id('live-status-panel').get_by_text('Last live answer accepted',exact=True)).to_be_visible()
@@ -165,7 +184,7 @@ def main():
             checks.append('Expanded hybrid answer and readings fit tablet and mobile widths')
             page.screenshot(path=str(out/'mobile-hybrid.png'),full_page=True)
             page.set_viewport_size({'width':1600,'height':1050})
-            logout();login('manager');page.get_by_test_id('live-ai-toggle').check()
+            logout();login('manager');expect(toggle).not_to_be_checked();toggle.check()
             expect(page.get_by_test_id('live-status-panel').get_by_text(re.compile('No live errors have been recorded'))).to_be_visible()
             assert fixture['calls']==2
             checks.append('A different account cannot see the prior user’s saved error history')

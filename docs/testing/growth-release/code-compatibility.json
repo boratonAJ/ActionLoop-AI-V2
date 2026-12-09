@@ -1,0 +1,3450 @@
+{
+  "api": {
+    "added_operations": [
+      "GET /api/v1/growth/catalog",
+      "GET /api/v1/growth/definitions",
+      "GET /api/v1/growth/imports",
+      "GET /api/v1/growth/imports/{batch_id}",
+      "GET /api/v1/growth/measurements",
+      "GET /api/v1/growth/protocols",
+      "GET /api/v1/growth/protocols/{protocol_id}",
+      "GET /api/v1/growth/protocols/{protocol_id}/evidence",
+      "GET /api/v1/growth/readings/{reading_id}",
+      "GET /api/v1/growth/registry",
+      "GET /api/v1/growth/waves",
+      "POST /api/v1/growth/definitions",
+      "POST /api/v1/growth/definitions/{definition_id}/review",
+      "POST /api/v1/growth/evidence",
+      "POST /api/v1/growth/evidence/{record_id}/review",
+      "POST /api/v1/growth/imports",
+      "POST /api/v1/growth/imports/upload",
+      "POST /api/v1/growth/imports/{batch_id}/review",
+      "POST /api/v1/growth/protocols",
+      "POST /api/v1/growth/protocols/{protocol_id}/evaluate",
+      "POST /api/v1/growth/protocols/{protocol_id}/evidence",
+      "POST /api/v1/growth/protocols/{protocol_id}/review",
+      "POST /api/v1/growth/protocols/{protocol_id}/submit",
+      "POST /api/v1/growth/protocols/{protocol_id}/versions",
+      "POST /api/v1/growth/waves"
+    ],
+    "baseline_actual_vs_published": {
+      "actual_only": [],
+      "published_only": []
+    },
+    "baseline_operation_count": 105,
+    "baseline_published_operation_count": 105,
+    "current_operation_count": 130,
+    "new_component_names": [
+      "Body_upload_import_api_v1_growth_imports_upload_post",
+      "CompositeDefinition",
+      "DecisionRubric",
+      "DefinitionIn",
+      "DeliveryIn",
+      "EvidenceIn",
+      "GrowthContext",
+      "GrowthProtocolIn",
+      "GrowthTarget",
+      "ImportIn",
+      "ItemDefinition",
+      "MeasureReference",
+      "ProtocolReviewIn",
+      "VersionIn",
+      "WaveIn",
+      "app__growth_schemas__ReviewIn"
+    ],
+    "operation_id_changes": [],
+    "published_operations_missing_current": [],
+    "removed_component_names": [],
+    "removed_operations": [],
+    "request_contract_changes": [
+      {
+        "changes": [
+          {
+            "change": "schema_changed",
+            "location": [
+              "body",
+              "application/json"
+            ],
+            "new_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "choice_id": {
+                  "anyOf": [
+                    {
+                      "maxLength": 220,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "context": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "department_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "intervention_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "period": {
+                      "pattern": "^20\\d{2}-Q[1-4]$",
+                      "type": "string"
+                    },
+                    "revision": {
+                      "default": 0,
+                      "minimum": 0.0,
+                      "type": "integer"
+                    },
+                    "team_ids": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 100,
+                      "type": "array"
+                    },
+                    "unit_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "period"
+                  ],
+                  "type": "object"
+                },
+                "conversation_id": {
+                  "anyOf": [
+                    {
+                      "maxLength": 100,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dashboard_context": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "filters": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "department_id": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "intervention_id": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "period": {
+                              "pattern": "^20\\d{2}-Q[1-4]$",
+                              "type": "string"
+                            },
+                            "revision": {
+                              "default": 0,
+                              "minimum": 0.0,
+                              "type": "integer"
+                            },
+                            "team_ids": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "maxItems": 100,
+                              "type": "array"
+                            },
+                            "unit_id": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "period"
+                          ],
+                          "type": "object"
+                        },
+                        "lag": {
+                          "anyOf": [
+                            {
+                              "maximum": 4.0,
+                              "minimum": 0.0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "method": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "correlation",
+                                "fixed_effects"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "metric": {
+                          "maxLength": 100,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "org_id": {
+                          "maxLength": 100,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "source_id": {
+                          "maxLength": 100,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "org_id",
+                        "source_id",
+                        "metric",
+                        "filters"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "growth_context": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "filters": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "department_id": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "intervention_id": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "period": {
+                              "pattern": "^20\\d{2}-Q[1-4]$",
+                              "type": "string"
+                            },
+                            "revision": {
+                              "default": 0,
+                              "minimum": 0.0,
+                              "type": "integer"
+                            },
+                            "team_ids": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "maxItems": 100,
+                              "type": "array"
+                            },
+                            "unit_id": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "period"
+                          ],
+                          "type": "object"
+                        },
+                        "measure_id": {
+                          "maxLength": 240,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "wave_ids": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 24,
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "measure_id",
+                        "filters"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "live": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "onboarding_context": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "dataset_id": {
+                          "anyOf": [
+                            {
+                              "maxLength": 100,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "version": {
+                          "anyOf": [
+                            {
+                              "minimum": 1.0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "question": {
+                  "maxLength": 1200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "reply_to": {
+                  "anyOf": [
+                    {
+                      "maxLength": 100,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "question",
+                "context"
+              ],
+              "type": "object"
+            },
+            "old_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "choice_id": {
+                  "anyOf": [
+                    {
+                      "maxLength": 220,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "context": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "department_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "intervention_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "period": {
+                      "pattern": "^20\\d{2}-Q[1-4]$",
+                      "type": "string"
+                    },
+                    "revision": {
+                      "default": 0,
+                      "minimum": 0.0,
+                      "type": "integer"
+                    },
+                    "team_ids": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 100,
+                      "type": "array"
+                    },
+                    "unit_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "period"
+                  ],
+                  "type": "object"
+                },
+                "conversation_id": {
+                  "anyOf": [
+                    {
+                      "maxLength": 100,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dashboard_context": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "filters": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "department_id": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "intervention_id": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "period": {
+                              "pattern": "^20\\d{2}-Q[1-4]$",
+                              "type": "string"
+                            },
+                            "revision": {
+                              "default": 0,
+                              "minimum": 0.0,
+                              "type": "integer"
+                            },
+                            "team_ids": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "maxItems": 100,
+                              "type": "array"
+                            },
+                            "unit_id": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "period"
+                          ],
+                          "type": "object"
+                        },
+                        "lag": {
+                          "anyOf": [
+                            {
+                              "maximum": 4.0,
+                              "minimum": 0.0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "method": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "correlation",
+                                "fixed_effects"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "metric": {
+                          "maxLength": 100,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "org_id": {
+                          "maxLength": 100,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "source_id": {
+                          "maxLength": 100,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "org_id",
+                        "source_id",
+                        "metric",
+                        "filters"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "live": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "onboarding_context": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "dataset_id": {
+                          "anyOf": [
+                            {
+                              "maxLength": 100,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "version": {
+                          "anyOf": [
+                            {
+                              "minimum": 1.0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "question": {
+                  "maxLength": 1200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "reply_to": {
+                  "anyOf": [
+                    {
+                      "maxLength": 100,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "question",
+                "context"
+              ],
+              "type": "object"
+            },
+            "potentially_breaking": false
+          }
+        ],
+        "operation": "POST /api/v1/agent/ask",
+        "semantic_assessment": {
+          "classification": "additive_or_more_permissive_input_shape",
+          "note": "Adds optional growth_context. No existing request field, required flag, enum value or constraint is removed or narrowed.",
+          "qualification": "Runtime review-policy restrictions are listed separately; schema comparison alone is not a proof of identical behavior."
+        }
+      },
+      {
+        "changes": [
+          {
+            "change": "schema_changed",
+            "location": [
+              "body",
+              "application/json"
+            ],
+            "new_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "costs": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "delivery": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "evaluation": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "implementation": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "integration": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "management_time": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "software": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "training": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                },
+                "end_date": {
+                  "format": "date",
+                  "type": "string"
+                },
+                "evaluation_plan": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "assumptions": {
+                      "maxLength": 2000,
+                      "minLength": 12,
+                      "type": "string"
+                    },
+                    "baseline_periods": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 12,
+                      "type": "array"
+                    },
+                    "baseline_wave_ids": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 24,
+                      "type": "array"
+                    },
+                    "comparison_team_ids": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 100,
+                      "type": "array"
+                    },
+                    "followup_periods": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 12,
+                      "type": "array"
+                    },
+                    "followup_wave_ids": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 24,
+                      "type": "array"
+                    },
+                    "measure_reference": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "definition_version": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "instrument_id": {
+                              "anyOf": [
+                                {
+                                  "maxLength": 100,
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "measure_id": {
+                              "maxLength": 240,
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "measure_id"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "method": {
+                      "default": "difference_in_differences",
+                      "enum": [
+                        "pre_post",
+                        "difference_in_differences",
+                        "interrupted_time_series",
+                        "matched_comparison"
+                      ],
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "default": "absence_rate",
+                      "enum": [
+                        "engagement",
+                        "absence_rate",
+                        "turnover_rate",
+                        "productivity",
+                        "quality",
+                        "custom_growth_development",
+                        "registered_growth"
+                      ],
+                      "type": "string"
+                    },
+                    "protocol_id": {
+                      "anyOf": [
+                        {
+                          "maxLength": 100,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "target": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "basis": {
+                              "default": "observed_change",
+                              "enum": [
+                                "observed_change",
+                                "adjusted_effect"
+                              ],
+                              "type": "string"
+                            },
+                            "direction": {
+                              "enum": [
+                                "higher",
+                                "lower"
+                              ],
+                              "type": "string"
+                            },
+                            "rationale": {
+                              "maxLength": 3000,
+                              "minLength": 20,
+                              "type": "string"
+                            },
+                            "unit": {
+                              "maxLength": 100,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "value": {
+                              "maximum": 1000000000.0,
+                              "minimum": 0.0,
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit",
+                            "direction",
+                            "rationale"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "assumptions"
+                  ],
+                  "type": "object"
+                },
+                "evidence_ids": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 30,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "insight_id": {
+                  "anyOf": [
+                    {
+                      "maxLength": 100,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "mechanism": {
+                  "maxLength": 2000,
+                  "minLength": 12,
+                  "type": "string"
+                },
+                "owner": {
+                  "maxLength": 100,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                "problem": {
+                  "maxLength": 3000,
+                  "minLength": 12,
+                  "type": "string"
+                },
+                "review_date": {
+                  "anyOf": [
+                    {
+                      "format": "date",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "risks": {
+                  "maxLength": 2000,
+                  "minLength": 10,
+                  "type": "string"
+                },
+                "safeguards": {
+                  "anyOf": [
+                    {
+                      "maxLength": 2000,
+                      "minLength": 12,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "start_date": {
+                  "format": "date",
+                  "type": "string"
+                },
+                "team_id": {
+                  "maxLength": 100,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "team_id",
+                "title",
+                "problem",
+                "mechanism",
+                "owner",
+                "start_date",
+                "end_date",
+                "costs",
+                "evidence_ids",
+                "evaluation_plan",
+                "risks"
+              ],
+              "type": "object"
+            },
+            "old_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "costs": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "delivery": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "evaluation": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "implementation": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "integration": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "management_time": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "software": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "training": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                },
+                "end_date": {
+                  "format": "date",
+                  "type": "string"
+                },
+                "evaluation_plan": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "assumptions": {
+                      "maxLength": 2000,
+                      "minLength": 12,
+                      "type": "string"
+                    },
+                    "baseline_periods": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 12,
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "comparison_team_ids": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 30,
+                      "type": "array"
+                    },
+                    "followup_periods": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 12,
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "method": {
+                      "default": "difference_in_differences",
+                      "enum": [
+                        "pre_post",
+                        "difference_in_differences",
+                        "interrupted_time_series",
+                        "matched_comparison"
+                      ],
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "default": "absence_rate",
+                      "enum": [
+                        "engagement",
+                        "absence_rate",
+                        "turnover_rate",
+                        "productivity",
+                        "quality"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "baseline_periods",
+                    "followup_periods",
+                    "assumptions"
+                  ],
+                  "type": "object"
+                },
+                "evidence_ids": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 30,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "insight_id": {
+                  "anyOf": [
+                    {
+                      "maxLength": 100,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "mechanism": {
+                  "maxLength": 2000,
+                  "minLength": 12,
+                  "type": "string"
+                },
+                "owner": {
+                  "maxLength": 100,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                "problem": {
+                  "maxLength": 3000,
+                  "minLength": 12,
+                  "type": "string"
+                },
+                "review_date": {
+                  "anyOf": [
+                    {
+                      "format": "date",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "risks": {
+                  "maxLength": 2000,
+                  "minLength": 10,
+                  "type": "string"
+                },
+                "safeguards": {
+                  "anyOf": [
+                    {
+                      "maxLength": 2000,
+                      "minLength": 12,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "start_date": {
+                  "format": "date",
+                  "type": "string"
+                },
+                "team_id": {
+                  "maxLength": 100,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "team_id",
+                "title",
+                "problem",
+                "mechanism",
+                "owner",
+                "start_date",
+                "end_date",
+                "costs",
+                "evidence_ids",
+                "evaluation_plan",
+                "risks"
+              ],
+              "type": "object"
+            },
+            "potentially_breaking": false
+          }
+        ],
+        "operation": "POST /api/v1/interventions",
+        "semantic_assessment": {
+          "classification": "additive_or_more_permissive_input_shape",
+          "note": "Adds two growth outcomes and optional measure/wave/target/protocol fields; the comparison-team maximum increases from 30 to 100. Quarterly fields move from unconditional schema requirements to the runtime validator so dated-wave plans can coexist. Existing five-outcome plans still require baseline/follow-up quarters and preserve their prior serialized shape.",
+          "qualification": "Runtime review-policy restrictions are listed separately; schema comparison alone is not a proof of identical behavior."
+        }
+      },
+      {
+        "changes": [
+          {
+            "change": "schema_changed",
+            "location": [
+              "body",
+              "application/json"
+            ],
+            "new_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "category": {
+                  "default": "outcome",
+                  "enum": [
+                    "outcome",
+                    "implementation",
+                    "measurement_gap"
+                  ],
+                  "type": "string"
+                },
+                "evaluation_id": {
+                  "type": "string"
+                },
+                "next_action": {
+                  "default": "",
+                  "maxLength": 3000,
+                  "type": "string"
+                },
+                "text": {
+                  "maxLength": 3000,
+                  "minLength": 30,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "evaluation_id",
+                "text"
+              ],
+              "type": "object"
+            },
+            "old_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "evaluation_id": {
+                  "type": "string"
+                },
+                "text": {
+                  "maxLength": 3000,
+                  "minLength": 30,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "evaluation_id",
+                "text"
+              ],
+              "type": "object"
+            },
+            "potentially_breaking": false
+          }
+        ],
+        "operation": "POST /api/v1/lessons",
+        "semantic_assessment": {
+          "classification": "additive_or_more_permissive_input_shape",
+          "note": "Adds optional category (default outcome) and next_action (default empty text). Existing calculated-outcome lesson payloads remain accepted; new categories enable measurement/implementation learning from inconclusive evaluations.",
+          "qualification": "Runtime review-policy restrictions are listed separately; schema comparison alone is not a proof of identical behavior."
+        }
+      },
+      {
+        "changes": [
+          {
+            "change": "schema_changed",
+            "location": [
+              "body",
+              "application/json"
+            ],
+            "new_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "costs": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "delivery": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "evaluation": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "implementation": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "integration": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "management_time": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "software": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "training": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                },
+                "end_date": {
+                  "format": "date",
+                  "type": "string"
+                },
+                "evaluation_plan": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "assumptions": {
+                      "maxLength": 2000,
+                      "minLength": 12,
+                      "type": "string"
+                    },
+                    "baseline_periods": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 12,
+                      "type": "array"
+                    },
+                    "baseline_wave_ids": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 24,
+                      "type": "array"
+                    },
+                    "comparison_team_ids": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 100,
+                      "type": "array"
+                    },
+                    "followup_periods": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 12,
+                      "type": "array"
+                    },
+                    "followup_wave_ids": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 24,
+                      "type": "array"
+                    },
+                    "measure_reference": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "definition_version": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "instrument_id": {
+                              "anyOf": [
+                                {
+                                  "maxLength": 100,
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "measure_id": {
+                              "maxLength": 240,
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "measure_id"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "method": {
+                      "default": "difference_in_differences",
+                      "enum": [
+                        "pre_post",
+                        "difference_in_differences",
+                        "interrupted_time_series",
+                        "matched_comparison"
+                      ],
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "default": "absence_rate",
+                      "enum": [
+                        "engagement",
+                        "absence_rate",
+                        "turnover_rate",
+                        "productivity",
+                        "quality",
+                        "custom_growth_development",
+                        "registered_growth"
+                      ],
+                      "type": "string"
+                    },
+                    "protocol_id": {
+                      "anyOf": [
+                        {
+                          "maxLength": 100,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "target": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "basis": {
+                              "default": "observed_change",
+                              "enum": [
+                                "observed_change",
+                                "adjusted_effect"
+                              ],
+                              "type": "string"
+                            },
+                            "direction": {
+                              "enum": [
+                                "higher",
+                                "lower"
+                              ],
+                              "type": "string"
+                            },
+                            "rationale": {
+                              "maxLength": 3000,
+                              "minLength": 20,
+                              "type": "string"
+                            },
+                            "unit": {
+                              "maxLength": 100,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "value": {
+                              "maximum": 1000000000.0,
+                              "minimum": 0.0,
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit",
+                            "direction",
+                            "rationale"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "assumptions"
+                  ],
+                  "type": "object"
+                },
+                "evidence_ids": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 30,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "insight_id": {
+                  "anyOf": [
+                    {
+                      "maxLength": 100,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "mechanism": {
+                  "maxLength": 2000,
+                  "minLength": 12,
+                  "type": "string"
+                },
+                "owner": {
+                  "maxLength": 100,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                "problem": {
+                  "maxLength": 3000,
+                  "minLength": 12,
+                  "type": "string"
+                },
+                "review_date": {
+                  "anyOf": [
+                    {
+                      "format": "date",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "risks": {
+                  "maxLength": 2000,
+                  "minLength": 10,
+                  "type": "string"
+                },
+                "safeguards": {
+                  "anyOf": [
+                    {
+                      "maxLength": 2000,
+                      "minLength": 12,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "start_date": {
+                  "format": "date",
+                  "type": "string"
+                },
+                "team_id": {
+                  "maxLength": 100,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "team_id",
+                "title",
+                "problem",
+                "mechanism",
+                "owner",
+                "start_date",
+                "end_date",
+                "costs",
+                "evidence_ids",
+                "evaluation_plan",
+                "risks"
+              ],
+              "type": "object"
+            },
+            "old_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "costs": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "delivery": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "evaluation": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "implementation": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "integration": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "management_time": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "software": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    "training": {
+                      "default": 0,
+                      "maximum": 100000000.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                },
+                "end_date": {
+                  "format": "date",
+                  "type": "string"
+                },
+                "evaluation_plan": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "assumptions": {
+                      "maxLength": 2000,
+                      "minLength": 12,
+                      "type": "string"
+                    },
+                    "baseline_periods": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 12,
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "comparison_team_ids": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 30,
+                      "type": "array"
+                    },
+                    "followup_periods": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 12,
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "method": {
+                      "default": "difference_in_differences",
+                      "enum": [
+                        "pre_post",
+                        "difference_in_differences",
+                        "interrupted_time_series",
+                        "matched_comparison"
+                      ],
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "default": "absence_rate",
+                      "enum": [
+                        "engagement",
+                        "absence_rate",
+                        "turnover_rate",
+                        "productivity",
+                        "quality"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "baseline_periods",
+                    "followup_periods",
+                    "assumptions"
+                  ],
+                  "type": "object"
+                },
+                "evidence_ids": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 30,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "insight_id": {
+                  "anyOf": [
+                    {
+                      "maxLength": 100,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "mechanism": {
+                  "maxLength": 2000,
+                  "minLength": 12,
+                  "type": "string"
+                },
+                "owner": {
+                  "maxLength": 100,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                "problem": {
+                  "maxLength": 3000,
+                  "minLength": 12,
+                  "type": "string"
+                },
+                "review_date": {
+                  "anyOf": [
+                    {
+                      "format": "date",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "risks": {
+                  "maxLength": 2000,
+                  "minLength": 10,
+                  "type": "string"
+                },
+                "safeguards": {
+                  "anyOf": [
+                    {
+                      "maxLength": 2000,
+                      "minLength": 12,
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "start_date": {
+                  "format": "date",
+                  "type": "string"
+                },
+                "team_id": {
+                  "maxLength": 100,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "team_id",
+                "title",
+                "problem",
+                "mechanism",
+                "owner",
+                "start_date",
+                "end_date",
+                "costs",
+                "evidence_ids",
+                "evaluation_plan",
+                "risks"
+              ],
+              "type": "object"
+            },
+            "potentially_breaking": false
+          }
+        ],
+        "operation": "PUT /api/v1/interventions/{iid}",
+        "semantic_assessment": {
+          "classification": "additive_or_more_permissive_input_shape",
+          "note": "Same additive evaluation-plan extension as creation. Existing five-outcome plans retain quarterly validation and serialized shape; no new field is required for an old valid request.",
+          "qualification": "Runtime review-policy restrictions are listed separately; schema comparison alone is not a proof of identical behavior."
+        }
+      }
+    ],
+    "retained_operation_count": 105
+  },
+  "audit_version": "growth-code-compatibility-v1",
+  "baseline": {
+    "app_version": "2.1.0",
+    "path": "/workspace/scratch/0d691fe75b64/q12-source-review/ActionLoop_AI_Final_Release",
+    "source": "Independently imported pristine 2.1 source; published baseline OpenAPI also checked."
+  },
+  "current": {
+    "app_version": "2.2.0",
+    "openapi_file": "docs/api/openapi.json",
+    "openapi_sha256": "5d0dfd4f007c5298d59a1432be75ab810c84c6f11700ff8193965c8c4b52adce",
+    "path": "/workspace/scratch/0d691fe75b64/work/ActionLoop_AI_Growth_Release"
+  },
+  "database": {
+    "added_tables": {
+      "growth_definitions": {
+        "author_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "authorization_note": {
+          "nullable": false,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        "created_at": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(40)"
+        },
+        "definition_hash": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(64)"
+        },
+        "description": {
+          "nullable": false,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        "family": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(24)"
+        },
+        "id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "instrument_key": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(80)"
+        },
+        "label": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(160)"
+        },
+        "org_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "review_note": {
+          "nullable": true,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        "reviewer_id": {
+          "nullable": true,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "source_reference": {
+          "nullable": false,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        "specification": {
+          "nullable": false,
+          "server_default": null,
+          "type": "JSON"
+        },
+        "state": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(24)"
+        },
+        "supersedes_id": {
+          "nullable": true,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "synthetic": {
+          "nullable": false,
+          "server_default": null,
+          "type": "BOOLEAN"
+        },
+        "version": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(40)"
+        }
+      },
+      "growth_delivery_records": {
+        "author_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "created_at": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(40)"
+        },
+        "id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "input_hash": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(64)"
+        },
+        "org_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "payload": {
+          "nullable": false,
+          "server_default": null,
+          "type": "JSON"
+        },
+        "protocol_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "review_note": {
+          "nullable": false,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        "reviewed_at": {
+          "nullable": true,
+          "server_default": null,
+          "type": "VARCHAR(40)"
+        },
+        "reviewer_id": {
+          "nullable": true,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "source_snapshot": {
+          "nullable": false,
+          "server_default": null,
+          "type": "JSON"
+        },
+        "stage": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(30)"
+        },
+        "state": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(30)"
+        },
+        "supersedes_id": {
+          "nullable": true,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "team_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "version": {
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        "window_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        }
+      },
+      "growth_imports": {
+        "aggregates": {
+          "nullable": false,
+          "server_default": null,
+          "type": "JSON"
+        },
+        "author_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "created_at": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(40)"
+        },
+        "definition_hash": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(64)"
+        },
+        "definition_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "mapping_hash": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(64)"
+        },
+        "org_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "profile": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(24)"
+        },
+        "published_at": {
+          "nullable": true,
+          "server_default": null,
+          "type": "VARCHAR(40)"
+        },
+        "report": {
+          "nullable": false,
+          "server_default": null,
+          "type": "JSON"
+        },
+        "review_note": {
+          "nullable": true,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        "reviewer_id": {
+          "nullable": true,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "scorer_version": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(60)"
+        },
+        "scoring_evidence": {
+          "nullable": false,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        "source_name": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(200)"
+        },
+        "source_sha256": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(64)"
+        },
+        "status": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(24)"
+        },
+        "supersedes_id": {
+          "nullable": true,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "team_ids": {
+          "nullable": false,
+          "server_default": null,
+          "type": "JSON"
+        },
+        "wave_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        }
+      },
+      "growth_protocols": {
+        "created_at": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(40)"
+        },
+        "creator_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "input_hash": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(64)"
+        },
+        "lineage_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "org_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "parent_id": {
+          "nullable": true,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "payload": {
+          "nullable": false,
+          "server_default": null,
+          "type": "JSON"
+        },
+        "prospective": {
+          "nullable": false,
+          "server_default": null,
+          "type": "BOOLEAN"
+        },
+        "review_note": {
+          "nullable": false,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        "reviewed_at": {
+          "nullable": true,
+          "server_default": null,
+          "type": "VARCHAR(40)"
+        },
+        "reviewer_id": {
+          "nullable": true,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "source_snapshot": {
+          "nullable": false,
+          "server_default": null,
+          "type": "JSON"
+        },
+        "state": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(30)"
+        },
+        "title": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(160)"
+        },
+        "version": {
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        }
+      },
+      "growth_readings": {
+        "active": {
+          "nullable": false,
+          "server_default": null,
+          "type": "BOOLEAN"
+        },
+        "created_at": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(40)"
+        },
+        "definition_hash": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(64)"
+        },
+        "definition_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "eligible_n": {
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        "id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "import_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "measure_key": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(80)"
+        },
+        "missing_n": {
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        "native_mean": {
+          "nullable": true,
+          "server_default": null,
+          "type": "FLOAT"
+        },
+        "normalized_mean": {
+          "nullable": true,
+          "server_default": null,
+          "type": "FLOAT"
+        },
+        "org_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "responded_n": {
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        "revision": {
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        "scorer_version": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(60)"
+        },
+        "source_hash": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(64)"
+        },
+        "status": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(24)"
+        },
+        "supersedes_id": {
+          "nullable": true,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "team_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "unscored_n": {
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        "valid_n": {
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        "wave_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        }
+      },
+      "growth_waves": {
+        "author_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "created_at": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(40)"
+        },
+        "definition_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "end_date": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(10)"
+        },
+        "id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "label": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(160)"
+        },
+        "org_id": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        "reporting_period": {
+          "nullable": true,
+          "server_default": null,
+          "type": "VARCHAR(10)"
+        },
+        "start_date": {
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(10)"
+        }
+      }
+    },
+    "baseline_table_count": 46,
+    "current_table_count": 52,
+    "existing_table_column_changes": [
+      {
+        "added_columns": {
+          "category": {
+            "nullable": false,
+            "server_default": null,
+            "type": "VARCHAR(24)"
+          },
+          "next_action": {
+            "nullable": false,
+            "server_default": null,
+            "type": "TEXT"
+          },
+          "source_status": {
+            "nullable": false,
+            "server_default": null,
+            "type": "VARCHAR(24)"
+          }
+        },
+        "changed_columns": {},
+        "removed_columns": [],
+        "table": "lessons"
+      }
+    ],
+    "new_migrations": {
+      "0006_growth_measurement.py": {
+        "down_revision": "0005_unified_release",
+        "revision": "0006_growth_measurement",
+        "sha256": "2f545730ae2a9bb0b5f6090d8cae10174dd68e6d4156346f24a44617e9c8c693"
+      }
+    },
+    "original_migrations_unchanged": true,
+    "removed_tables": []
+  },
+  "examples": {
+    "aggregate_csv_xlsx_json_equivalent": true,
+    "all_passed": true,
+    "definition_review": "Different author and reviewer accounts; approved matching custom definition.",
+    "files": [
+      {
+        "family": "custom",
+        "file": "custom-definition.json",
+        "items": [
+          {
+            "key": "development_opportunity",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "unit": "native points (1–5)"
+          },
+          {
+            "key": "skill_application",
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "unit": "rubric points (0–4)"
+          }
+        ],
+        "sha256": "1f04135639ac22fd84d91f146968cac561bbce9aac9c050cc7b27760fc0881b5",
+        "status": "passed",
+        "validation": "DefinitionIn + create_definition + independent review_definition",
+        "version": "1.0"
+      },
+      {
+        "cells": [
+          {
+            "eligible_n": 24,
+            "measure_key": "development_opportunity",
+            "missing_n": 1,
+            "native_mean": 3.5,
+            "normalized_mean": 62.5,
+            "responded_n": 20,
+            "status": "released",
+            "team_id": "org_demo_t000",
+            "unscored_n": 1,
+            "valid_n": 18
+          },
+          {
+            "eligible_n": 24,
+            "measure_key": "skill_application",
+            "missing_n": 1,
+            "native_mean": 2.5,
+            "normalized_mean": 62.5,
+            "responded_n": 20,
+            "status": "released",
+            "team_id": "org_demo_t000",
+            "unscored_n": 1,
+            "valid_n": 18
+          },
+          {
+            "eligible_n": 24,
+            "measure_key": "development_opportunity",
+            "missing_n": 1,
+            "native_mean": 3.7,
+            "normalized_mean": 67.5,
+            "responded_n": 20,
+            "status": "released",
+            "team_id": "org_demo_t001",
+            "unscored_n": 1,
+            "valid_n": 18
+          },
+          {
+            "eligible_n": 24,
+            "measure_key": "skill_application",
+            "missing_n": 1,
+            "native_mean": 2.7,
+            "normalized_mean": 67.5,
+            "responded_n": 20,
+            "status": "released",
+            "team_id": "org_demo_t001",
+            "unscored_n": 1,
+            "valid_n": 18
+          }
+        ],
+        "file": "aggregate-native.csv",
+        "profile": "aggregate",
+        "published_cells": 4,
+        "raw_respondent_records_retained": false,
+        "sha256": "6a1ec28978dbc65864b9898717f84a56c5ed04b0572dc4be05a69420302b5473",
+        "status": "passed",
+        "submitted_rows": 4
+      },
+      {
+        "cells": [
+          {
+            "eligible_n": 24,
+            "measure_key": "development_opportunity",
+            "missing_n": 1,
+            "native_mean": 3.5,
+            "normalized_mean": 62.5,
+            "responded_n": 20,
+            "status": "released",
+            "team_id": "org_demo_t000",
+            "unscored_n": 1,
+            "valid_n": 18
+          },
+          {
+            "eligible_n": 24,
+            "measure_key": "skill_application",
+            "missing_n": 1,
+            "native_mean": 2.5,
+            "normalized_mean": 62.5,
+            "responded_n": 20,
+            "status": "released",
+            "team_id": "org_demo_t000",
+            "unscored_n": 1,
+            "valid_n": 18
+          },
+          {
+            "eligible_n": 24,
+            "measure_key": "development_opportunity",
+            "missing_n": 1,
+            "native_mean": 3.7,
+            "normalized_mean": 67.5,
+            "responded_n": 20,
+            "status": "released",
+            "team_id": "org_demo_t001",
+            "unscored_n": 1,
+            "valid_n": 18
+          },
+          {
+            "eligible_n": 24,
+            "measure_key": "skill_application",
+            "missing_n": 1,
+            "native_mean": 2.7,
+            "normalized_mean": 67.5,
+            "responded_n": 20,
+            "status": "released",
+            "team_id": "org_demo_t001",
+            "unscored_n": 1,
+            "valid_n": 18
+          }
+        ],
+        "file": "aggregate-native.xlsx",
+        "profile": "aggregate",
+        "published_cells": 4,
+        "raw_respondent_records_retained": false,
+        "sha256": "bacd5cee7f9a7140ee5a8d11ee222f270dbeb85099817026e6807883b642070d",
+        "status": "passed",
+        "submitted_rows": 4
+      },
+      {
+        "cells": [
+          {
+            "eligible_n": 24,
+            "measure_key": "development_opportunity",
+            "missing_n": 1,
+            "native_mean": 3.5,
+            "normalized_mean": 62.5,
+            "responded_n": 20,
+            "status": "released",
+            "team_id": "org_demo_t000",
+            "unscored_n": 1,
+            "valid_n": 18
+          },
+          {
+            "eligible_n": 24,
+            "measure_key": "skill_application",
+            "missing_n": 1,
+            "native_mean": 2.5,
+            "normalized_mean": 62.5,
+            "responded_n": 20,
+            "status": "released",
+            "team_id": "org_demo_t000",
+            "unscored_n": 1,
+            "valid_n": 18
+          },
+          {
+            "eligible_n": 24,
+            "measure_key": "development_opportunity",
+            "missing_n": 1,
+            "native_mean": 3.7,
+            "normalized_mean": 67.5,
+            "responded_n": 20,
+            "status": "released",
+            "team_id": "org_demo_t001",
+            "unscored_n": 1,
+            "valid_n": 18
+          },
+          {
+            "eligible_n": 24,
+            "measure_key": "skill_application",
+            "missing_n": 1,
+            "native_mean": 2.7,
+            "normalized_mean": 67.5,
+            "responded_n": 20,
+            "status": "released",
+            "team_id": "org_demo_t001",
+            "unscored_n": 1,
+            "valid_n": 18
+          }
+        ],
+        "file": "aggregate-native.json",
+        "profile": "aggregate",
+        "published_cells": 4,
+        "raw_respondent_records_retained": false,
+        "sha256": "2bfb15fbfe377da2f613fc0b5c6f13c0b0b130a88fba874bbb152a9f1fc1a78f",
+        "status": "passed",
+        "submitted_rows": 4
+      },
+      {
+        "cells": [
+          {
+            "eligible_n": 30,
+            "measure_key": "development_opportunity",
+            "missing_n": 1,
+            "native_mean": 3.9545454545454546,
+            "normalized_mean": 73.86363636363636,
+            "responded_n": 24,
+            "status": "released",
+            "team_id": "org_demo_t000",
+            "unscored_n": 1,
+            "valid_n": 22
+          },
+          {
+            "eligible_n": 30,
+            "measure_key": "skill_application",
+            "missing_n": 1,
+            "native_mean": 2.409090909090909,
+            "normalized_mean": 60.22727272727273,
+            "responded_n": 24,
+            "status": "released",
+            "team_id": "org_demo_t000",
+            "unscored_n": 1,
+            "valid_n": 22
+          }
+        ],
+        "file": "temporary-respondent-scoring.csv",
+        "profile": "respondent",
+        "published_cells": 2,
+        "raw_respondent_records_retained": false,
+        "sha256": "729088cd40e694e07f4c2e53c5d0627c5a5575948681c0acfbf9db07b17b35d8",
+        "status": "passed",
+        "submitted_rows": 48
+      }
+    ],
+    "isolation": "Temporary synthetic SQLite database; no shipped database or example file modified."
+  },
+  "generated_at_utc": "2026-12-04T03:02:59.287706+00:00",
+  "intentional_behavior_changes": [
+    {
+      "area": "Real raw growth trial creation",
+      "behavior": "Real growth-labelled raw panels now receive 422; governed growth protocol evaluation uses approved registered measurements instead. Synthetic raw demonstrations remain supported.",
+      "endpoint": "POST /api/v1/experiments",
+      "source": "services/api/app/experiments.py:create"
+    },
+    {
+      "area": "Generic real raw trial calculations",
+      "behavior": "Generic real raw-panel calculation remains, explicitly unverified and ineligible for impact review. A supplied preregistration flag is not accepted as verified preregistration.",
+      "endpoint": "POST /api/v1/experiments",
+      "source": "services/api/app/experiments.py:create"
+    },
+    {
+      "area": "Real raw trial review",
+      "behavior": "New review of real raw panels without registered measurement provenance is refused, including historical pending raw records. Existing reviewed historical records remain readable; this is an intentional review-policy change, not endpoint removal.",
+      "endpoint": "POST /api/v1/experiments/{eid}/review",
+      "source": "services/api/app/experiments.py:review_eligibility and review"
+    },
+    {
+      "area": "Direct growth evaluation and lessons",
+      "behavior": "Growth outcomes, frozen measure references, dated waves and targets are additive. Measurement/implementation lessons can retain inconclusive evidence without supporting an effect claim. Legacy five-outcome plan serialization preserves its prior shape.",
+      "source": "services/api/app/schemas.py:EvaluationPlan and LessonIn"
+    },
+    {
+      "area": "Management report precision",
+      "behavior": "New management-report-v2 snapshots retain exact growth source precision; the old v1 hash path remains reproducible and prior frozen snapshots are not rewritten.",
+      "source": "services/api/app/reporting_service.py:digest and snapshot_for"
+    }
+  ],
+  "method": {
+    "api": "Actual FastAPI app.openapi() in separate processes with isolated test configuration; no application lifespan/network services started.",
+    "database": "Actual SQLAlchemy metadata comparison plus migration source checks; execution evidence is in the existing migration and test reports.",
+    "examples": "Real DefinitionIn, parsers, ImportIn, stage_import, independent review/publication and persisted cells in a temporary SQLite database.",
+    "python": "AST-declared public functions, async functions, classes and public class methods in services/api/app; normalized arguments and defaults. Imported/re-exported aliases are not asserted by this static inventory.",
+    "schemas": "Request parameter/media/body schema deltas reported; body changes require semantic review and are not by themselves proof of wire incompatibility.",
+    "tests": "Every original services/api/tests Python file plus scripts/test_*.py compared by SHA256 and declared test function names."
+  },
+  "original_tests": {
+    "added_files": [
+      "services/api/tests/test_growth_evaluation.py",
+      "services/api/tests/test_growth_integration.py",
+      "services/api/tests/test_growth_measurements.py",
+      "services/api/tests/test_growth_presentations_audit.py"
+    ],
+    "baseline_file_count": 21,
+    "byte_identical_file_count": 21,
+    "files": [
+      {
+        "baseline_sha256": "fce22ffdb442e57f5b521f3ec7466e62de7f0dfab76752871ed7d5d3602eddff",
+        "baseline_test_count": 0,
+        "byte_identical": true,
+        "current_sha256": "fce22ffdb442e57f5b521f3ec7466e62de7f0dfab76752871ed7d5d3602eddff",
+        "file": "scripts/test_hybrid_browser.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "16660c0f586be7584733f99107f648c4e1679001f240b91cbdc144d3c919d806",
+        "baseline_test_count": 0,
+        "byte_identical": true,
+        "current_sha256": "16660c0f586be7584733f99107f648c4e1679001f240b91cbdc144d3c919d806",
+        "file": "services/api/tests/conftest.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "f51ea9789af369a21373bdc6f5af0ecf06bc1c501f918177a93aa2ab6deb3706",
+        "baseline_test_count": 11,
+        "byte_identical": true,
+        "current_sha256": "f51ea9789af369a21373bdc6f5af0ecf06bc1c501f918177a93aa2ab6deb3706",
+        "file": "services/api/tests/identity_fix/test_identity_fix.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "b28be72f58a1603fa21f427580da170b9a650a0b02f9f590183b7996c57d2c16",
+        "baseline_test_count": 13,
+        "byte_identical": true,
+        "current_sha256": "b28be72f58a1603fa21f427580da170b9a650a0b02f9f590183b7996c57d2c16",
+        "file": "services/api/tests/test_cpu_build_patch.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "40c19fb791852227288a4d9888a36f5fe0dbc164acec0aaa2c71fd10977940c2",
+        "baseline_test_count": 8,
+        "byte_identical": true,
+        "current_sha256": "40c19fb791852227288a4d9888a36f5fe0dbc164acec0aaa2c71fd10977940c2",
+        "file": "services/api/tests/test_dashboard_assistant.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "c96b2131903ca4f7d66fadfd1a346270ecd9626933b1e0aa78bc93eb5e1f08d0",
+        "baseline_test_count": 14,
+        "byte_identical": true,
+        "current_sha256": "c96b2131903ca4f7d66fadfd1a346270ecd9626933b1e0aa78bc93eb5e1f08d0",
+        "file": "services/api/tests/test_email_delivery.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "2d5a1e7a2308e7ae60f9cab22a238b7f2d6d4a9c1df48218fcfe9f1e1110c1aa",
+        "baseline_test_count": 16,
+        "byte_identical": true,
+        "current_sha256": "2d5a1e7a2308e7ae60f9cab22a238b7f2d6d4a9c1df48218fcfe9f1e1110c1aa",
+        "file": "services/api/tests/test_email_receipts.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "80a7bfe92e4c67bf4164a5697abbc89230ec808addf5c9f79c3f75fbebe12557",
+        "baseline_test_count": 28,
+        "byte_identical": true,
+        "current_sha256": "80a7bfe92e4c67bf4164a5697abbc89230ec808addf5c9f79c3f75fbebe12557",
+        "file": "services/api/tests/test_hybrid_assistant.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "fd8ef2d41e76209e1592a382b253f4c512e2f3eef0f55e93f2e9b0e36dc8788b",
+        "baseline_test_count": 8,
+        "byte_identical": true,
+        "current_sha256": "fd8ef2d41e76209e1592a382b253f4c512e2f3eef0f55e93f2e9b0e36dc8788b",
+        "file": "services/api/tests/test_live_claim_policy.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "4a7642e1c5962f744a17457032bb29b54f23b40f7c7f6b89141550efd23e7b6f",
+        "baseline_test_count": 6,
+        "byte_identical": true,
+        "current_sha256": "4a7642e1c5962f744a17457032bb29b54f23b40f7c7f6b89141550efd23e7b6f",
+        "file": "services/api/tests/test_live_diagnostics.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "f6ced16fd5280822ab1a242ce21519c1215da861c00d0ba4284839c65a483cbf",
+        "baseline_test_count": 31,
+        "byte_identical": true,
+        "current_sha256": "f6ced16fd5280822ab1a242ce21519c1215da861c00d0ba4284839c65a483cbf",
+        "file": "services/api/tests/test_management_reporting.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "20731fd945c807e9aa47ba93898d1f7e9ce1a1aa20a5d3622e9084fd230d8cf0",
+        "baseline_test_count": 6,
+        "byte_identical": true,
+        "current_sha256": "20731fd945c807e9aa47ba93898d1f7e9ce1a1aa20a5d3622e9084fd230d8cf0",
+        "file": "services/api/tests/test_onboarding.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "dd34f0641e8e7aed99e4cbf45dda0882b3043415395732965ea93c54ff59daf4",
+        "baseline_test_count": 5,
+        "byte_identical": true,
+        "current_sha256": "dd34f0641e8e7aed99e4cbf45dda0882b3043415395732965ea93c54ff59daf4",
+        "file": "services/api/tests/test_phase_five.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "fffe3eea048b3e5a2e2e860dad7eba52df5c7e7412219a3080b11ce72d184675",
+        "baseline_test_count": 16,
+        "byte_identical": true,
+        "current_sha256": "fffe3eea048b3e5a2e2e860dad7eba52df5c7e7412219a3080b11ce72d184675",
+        "file": "services/api/tests/test_question_understanding.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "e01f378e44fccc197a44fe0d4869fcfa8fb81d5166705bf6d357b85d01497017",
+        "baseline_test_count": 6,
+        "byte_identical": true,
+        "current_sha256": "e01f378e44fccc197a44fe0d4869fcfa8fb81d5166705bf6d357b85d01497017",
+        "file": "services/api/tests/test_recovery_provider.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "f7be18b4bfe8fd2a8383c2b649a49084eac4398d06edb57ffc2faaa9270aaea8",
+        "baseline_test_count": 1,
+        "byte_identical": true,
+        "current_sha256": "f7be18b4bfe8fd2a8383c2b649a49084eac4398d06edb57ffc2faaa9270aaea8",
+        "file": "services/api/tests/test_release_migration.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "c17c4165256670abdd2547045f126b35faeab38c5ee54f16cc60770d2196c21c",
+        "baseline_test_count": 3,
+        "byte_identical": true,
+        "current_sha256": "c17c4165256670abdd2547045f126b35faeab38c5ee54f16cc60770d2196c21c",
+        "file": "services/api/tests/test_reporting_agent.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "6080fce265ecb6e8d43c8b69dc447a7468996c8b229abbe18f7552ef9b46e45f",
+        "baseline_test_count": 2,
+        "byte_identical": true,
+        "current_sha256": "6080fce265ecb6e8d43c8b69dc447a7468996c8b229abbe18f7552ef9b46e45f",
+        "file": "services/api/tests/test_seed_credentials.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "8c5de405cb2bda8332b9246dc01171e4d947b04ba081d7e2e837f562a307b910",
+        "baseline_test_count": 28,
+        "byte_identical": true,
+        "current_sha256": "8c5de405cb2bda8332b9246dc01171e4d947b04ba081d7e2e837f562a307b910",
+        "file": "services/api/tests/test_system.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "e2e8e10fe6abfe8bb3795639d8c76dfc75431da235b2fc7fa0003bfe18affe7a",
+        "baseline_test_count": 9,
+        "byte_identical": true,
+        "current_sha256": "e2e8e10fe6abfe8bb3795639d8c76dfc75431da235b2fc7fa0003bfe18affe7a",
+        "file": "services/api/tests/test_transparent_rag.py",
+        "present": true,
+        "removed_test_names": []
+      },
+      {
+        "baseline_sha256": "231a8d16e562d70202e5f1a064d447174848e2fa7d815672888014b9d2ba5068",
+        "baseline_test_count": 28,
+        "byte_identical": true,
+        "current_sha256": "231a8d16e562d70202e5f1a064d447174848e2fa7d815672888014b9d2ba5068",
+        "file": "services/api/tests/test_upgrade.py",
+        "present": true,
+        "removed_test_names": []
+      }
+    ],
+    "missing_files": [],
+    "removed_test_names": [],
+    "retained_file_count": 21
+  },
+  "python": {
+    "added_declarations": [
+      "services/api/app/experiments.py:authorized_source",
+      "services/api/app/experiments.py:review_eligibility",
+      "services/api/app/growth_api.py:catalog",
+      "services/api/app/growth_api.py:create_definition",
+      "services/api/app/growth_api.py:create_import",
+      "services/api/app/growth_api.py:create_wave",
+      "services/api/app/growth_api.py:csv_values",
+      "services/api/app/growth_api.py:evidence",
+      "services/api/app/growth_api.py:list_definitions",
+      "services/api/app/growth_api.py:list_imports",
+      "services/api/app/growth_api.py:list_waves",
+      "services/api/app/growth_api.py:measurements",
+      "services/api/app/growth_api.py:read_import",
+      "services/api/app/growth_api.py:reading",
+      "services/api/app/growth_api.py:review_definition",
+      "services/api/app/growth_api.py:review_import",
+      "services/api/app/growth_api.py:upload_import",
+      "services/api/app/growth_evaluation.py:authorize_frozen_evaluation",
+      "services/api/app/growth_evaluation.py:calculate",
+      "services/api/app/growth_evaluation.py:coverage",
+      "services/api/app/growth_evaluation.py:digest",
+      "services/api/app/growth_evaluation.py:direction_of",
+      "services/api/app/growth_evaluation.py:finite_result",
+      "services/api/app/growth_evaluation.py:reference",
+      "services/api/app/growth_evaluation.py:resolve",
+      "services/api/app/growth_evaluation.py:schedule",
+      "services/api/app/growth_evaluation.py:source_rows",
+      "services/api/app/growth_evaluation.py:target_assessment",
+      "services/api/app/growth_evaluation.py:unit_of",
+      "services/api/app/growth_evaluation.py:validate_plan",
+      "services/api/app/growth_evaluation.py:validate_target",
+      "services/api/app/growth_evaluation.py:window_ids",
+      "services/api/app/growth_evaluation.py:windows",
+      "services/api/app/growth_measurements.py:approved_definition",
+      "services/api/app/growth_measurements.py:catalog",
+      "services/api/app/growth_measurements.py:create_definition",
+      "services/api/app/growth_measurements.py:create_evidence",
+      "services/api/app/growth_measurements.py:create_wave",
+      "services/api/app/growth_measurements.py:definition_view",
+      "services/api/app/growth_measurements.py:definitions",
+      "services/api/app/growth_measurements.py:digest",
+      "services/api/app/growth_measurements.py:import_view",
+      "services/api/app/growth_measurements.py:imports",
+      "services/api/app/growth_measurements.py:legacy_metadata",
+      "services/api/app/growth_measurements.py:measure_metadata",
+      "services/api/app/growth_measurements.py:measure_specs",
+      "services/api/app/growth_measurements.py:parse_upload",
+      "services/api/app/growth_measurements.py:period_cutoff",
+      "services/api/app/growth_measurements.py:read_reading",
+      "services/api/app/growth_measurements.py:resolve_outcome",
+      "services/api/app/growth_measurements.py:resolve_windows",
+      "services/api/app/growth_measurements.py:review_definition",
+      "services/api/app/growth_measurements.py:review_import",
+      "services/api/app/growth_measurements.py:seed_demo",
+      "services/api/app/growth_measurements.py:stage_import",
+      "services/api/app/growth_measurements.py:wave_view",
+      "services/api/app/growth_measurements.py:waves",
+      "services/api/app/growth_models.py:GrowthDefinition",
+      "services/api/app/growth_models.py:GrowthImport",
+      "services/api/app/growth_models.py:GrowthReading",
+      "services/api/app/growth_models.py:GrowthWave",
+      "services/api/app/growth_presentations.py:finite_snapshot",
+      "services/api/app/growth_presentations.py:growth_series",
+      "services/api/app/growth_presentations.py:measure_catalog",
+      "services/api/app/growth_presentations.py:report_snapshot",
+      "services/api/app/growth_presentations.py:select_measure",
+      "services/api/app/growth_schemas.py:AggregateRow",
+      "services/api/app/growth_schemas.py:AggregateRow.counts",
+      "services/api/app/growth_schemas.py:AggregateRow.numeric_not_boolean",
+      "services/api/app/growth_schemas.py:CompositeDefinition",
+      "services/api/app/growth_schemas.py:DefinitionIn",
+      "services/api/app/growth_schemas.py:DefinitionIn.specification",
+      "services/api/app/growth_schemas.py:EvidenceIn",
+      "services/api/app/growth_schemas.py:ImportIn",
+      "services/api/app/growth_schemas.py:ItemDefinition",
+      "services/api/app/growth_schemas.py:ItemDefinition.scale",
+      "services/api/app/growth_schemas.py:RespondentRow",
+      "services/api/app/growth_schemas.py:RespondentRow.numeric_not_boolean",
+      "services/api/app/growth_schemas.py:ReviewIn",
+      "services/api/app/growth_schemas.py:ReviewIn.rationale",
+      "services/api/app/growth_schemas.py:WaveIn",
+      "services/api/app/growth_schemas.py:WaveIn.dates",
+      "services/api/app/growth_workflow_models.py:GrowthDeliveryRecord",
+      "services/api/app/growth_workflow_models.py:GrowthProtocol",
+      "services/api/app/growth_workflows.py:DecisionRubric",
+      "services/api/app/growth_workflows.py:DeliveryIn",
+      "services/api/app/growth_workflows.py:DeliveryIn.denominators",
+      "services/api/app/growth_workflows.py:GrowthProtocolIn",
+      "services/api/app/growth_workflows.py:GrowthProtocolIn.coherent",
+      "services/api/app/growth_workflows.py:ProtocolReviewIn",
+      "services/api/app/growth_workflows.py:VersionIn",
+      "services/api/app/growth_workflows.py:add_evidence",
+      "services/api/app/growth_workflows.py:add_protocol",
+      "services/api/app/growth_workflows.py:authorize_delivery",
+      "services/api/app/growth_workflows.py:authorize_protocol",
+      "services/api/app/growth_workflows.py:authorize_trial_source",
+      "services/api/app/growth_workflows.py:corroborate",
+      "services/api/app/growth_workflows.py:create_protocol",
+      "services/api/app/growth_workflows.py:delivery_released",
+      "services/api/app/growth_workflows.py:delivery_view",
+      "services/api/app/growth_workflows.py:evaluate_protocol",
+      "services/api/app/growth_workflows.py:evidence_snapshot",
+      "services/api/app/growth_workflows.py:implementation_records",
+      "services/api/app/growth_workflows.py:protocol_plan",
+      "services/api/app/growth_workflows.py:protocol_teams",
+      "services/api/app/growth_workflows.py:protocol_view",
+      "services/api/app/growth_workflows.py:protocols",
+      "services/api/app/growth_workflows.py:read_evidence",
+      "services/api/app/growth_workflows.py:read_protocol",
+      "services/api/app/growth_workflows.py:record_delivery",
+      "services/api/app/growth_workflows.py:review",
+      "services/api/app/growth_workflows.py:review_delivery",
+      "services/api/app/growth_workflows.py:review_protocol",
+      "services/api/app/growth_workflows.py:run_trial",
+      "services/api/app/growth_workflows.py:submit",
+      "services/api/app/growth_workflows.py:submit_protocol",
+      "services/api/app/growth_workflows.py:validate_linked_protocol",
+      "services/api/app/growth_workflows.py:version_protocol",
+      "services/api/app/platform_api.py:experiment_view",
+      "services/api/app/platform_api.py:reviewed_calculated_experiment",
+      "services/api/app/question_understanding.py:followup_available",
+      "services/api/app/question_understanding.py:growth_requested",
+      "services/api/app/rag.py:lesson_source_current",
+      "services/api/app/schemas.py:EvaluationPlan.preserve_legacy_shape",
+      "services/api/app/schemas.py:GrowthContext",
+      "services/api/app/schemas.py:GrowthTarget",
+      "services/api/app/schemas.py:MeasureReference"
+    ],
+    "baseline_declaration_count": 485,
+    "breaking_callable_signatures": [],
+    "changed_callable_signatures": [
+      {
+        "call_breaks": [],
+        "name": "services/api/app/agent.py:proposal_for",
+        "new": {
+          "keyword_only": [],
+          "kind": "function",
+          "kwargs": null,
+          "line": 38,
+          "positional": [
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "db",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "team",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "ctx",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "ev_id",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "all_team_ids",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "synthetic",
+              "required": true
+            },
+            {
+              "default": "False",
+              "kind": "positional_or_keyword",
+              "name": "growth_only",
+              "required": false
+            }
+          ],
+          "return_annotation": null,
+          "signature": "db, team, ctx, ev_id, all_team_ids, synthetic, growth_only=False",
+          "varargs": null
+        },
+        "old": {
+          "keyword_only": [],
+          "kind": "function",
+          "kwargs": null,
+          "line": 36,
+          "positional": [
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "db",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "team",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "ctx",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "ev_id",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "all_team_ids",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "synthetic",
+              "required": true
+            }
+          ],
+          "return_annotation": null,
+          "signature": "db, team, ctx, ev_id, all_team_ids, synthetic",
+          "varargs": null
+        }
+      },
+      {
+        "call_breaks": [],
+        "name": "services/api/app/evaluation.py:evaluation_schedule",
+        "new": {
+          "keyword_only": [],
+          "kind": "function",
+          "kwargs": null,
+          "line": 19,
+          "positional": [
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "db",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "plan",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "start",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "end",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "review",
+              "required": true
+            },
+            {
+              "default": "None",
+              "kind": "positional_or_keyword",
+              "name": "user",
+              "required": false
+            }
+          ],
+          "return_annotation": null,
+          "signature": "db, plan, start, end, review, user=None",
+          "varargs": null
+        },
+        "old": {
+          "keyword_only": [],
+          "kind": "function",
+          "kwargs": null,
+          "line": 19,
+          "positional": [
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "db",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "plan",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "start",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "end",
+              "required": true
+            },
+            {
+              "default": null,
+              "kind": "positional_or_keyword",
+              "name": "review",
+              "required": true
+            }
+          ],
+          "return_annotation": null,
+          "signature": "db, plan, start, end, review",
+          "varargs": null
+        }
+      }
+    ],
+    "changed_class_fields": [
+      {
+        "added_fields": {
+          "category": {
+            "annotation": "Mapped[str]",
+            "default": "mapped_column(String(24), default='outcome')"
+          },
+          "next_action": {
+            "annotation": "Mapped[str]",
+            "default": "mapped_column(Text, default='')"
+          },
+          "source_status": {
+            "annotation": "Mapped[str]",
+            "default": "mapped_column(String(24), default='calculated')"
+          }
+        },
+        "changed_fields": {},
+        "name": "services/api/app/models.py:Lesson",
+        "new_bases": [
+          "TenantRow",
+          "Base"
+        ],
+        "old_bases": [
+          "TenantRow",
+          "Base"
+        ],
+        "removed_fields": []
+      },
+      {
+        "added_fields": {
+          "growth_measure_id": {
+            "annotation": "str | None",
+            "default": "None"
+          }
+        },
+        "changed_fields": {},
+        "name": "services/api/app/question_understanding.py:Query",
+        "new_bases": [
+          "Strict"
+        ],
+        "old_bases": [
+          "Strict"
+        ],
+        "removed_fields": []
+      },
+      {
+        "added_fields": {
+          "growth_context": {
+            "annotation": "GrowthContext | None",
+            "default": "None"
+          }
+        },
+        "changed_fields": {},
+        "name": "services/api/app/schemas.py:AgentResponse",
+        "new_bases": [
+          "Strict"
+        ],
+        "old_bases": [
+          "Strict"
+        ],
+        "removed_fields": []
+      },
+      {
+        "added_fields": {
+          "growth_context": {
+            "annotation": "GrowthContext | None",
+            "default": "None"
+          }
+        },
+        "changed_fields": {},
+        "name": "services/api/app/schemas.py:AskIn",
+        "new_bases": [
+          "Strict"
+        ],
+        "old_bases": [
+          "Strict"
+        ],
+        "removed_fields": []
+      },
+      {
+        "added_fields": {},
+        "changed_fields": {
+          "metric": {
+            "new": {
+              "annotation": "Literal['engagement', 'participation', 'dimensions', 'absence_rate', 'turnover_rate', 'productivity', 'quality', 'customer_satisfaction', 'safety_incidents', 'themes', 'attention', 'association', 'quadrant', 'learning', 'evaluation', 'accountability', 'growth']",
+              "default": null
+            },
+            "old": {
+              "annotation": "Literal['engagement', 'participation', 'dimensions', 'absence_rate', 'turnover_rate', 'productivity', 'quality', 'customer_satisfaction', 'safety_incidents', 'themes', 'attention', 'association', 'quadrant', 'learning', 'evaluation', 'accountability']",
+              "default": null
+            }
+          }
+        },
+        "name": "services/api/app/schemas.py:ChartSpec",
+        "new_bases": [
+          "Strict"
+        ],
+        "old_bases": [
+          "Strict"
+        ],
+        "removed_fields": []
+      },
+      {
+        "added_fields": {
+          "baseline_wave_ids": {
+            "annotation": "list[str]",
+            "default": "Field(default_factory=list, max_length=24)"
+          },
+          "followup_wave_ids": {
+            "annotation": "list[str]",
+            "default": "Field(default_factory=list, max_length=24)"
+          },
+          "measure_reference": {
+            "annotation": "MeasureReference | None",
+            "default": "None"
+          },
+          "protocol_id": {
+            "annotation": "str | None",
+            "default": "Field(default=None, min_length=1, max_length=100)"
+          },
+          "target": {
+            "annotation": "GrowthTarget | None",
+            "default": "None"
+          }
+        },
+        "changed_fields": {
+          "baseline_periods": {
+            "new": {
+              "annotation": "list[str]",
+              "default": "Field(default_factory=list, max_length=12)"
+            },
+            "old": {
+              "annotation": "list[str]",
+              "default": "Field(min_length=1, max_length=12)"
+            }
+          },
+          "comparison_team_ids": {
+            "new": {
+              "annotation": "list[str]",
+              "default": "Field(default_factory=list, max_length=100)"
+            },
+            "old": {
+              "annotation": "list[str]",
+              "default": "Field(default_factory=list, max_length=30)"
+            }
+          },
+          "followup_periods": {
+            "new": {
+              "annotation": "list[str]",
+              "default": "Field(default_factory=list, max_length=12)"
+            },
+            "old": {
+              "annotation": "list[str]",
+              "default": "Field(min_length=1, max_length=12)"
+            }
+          },
+          "outcome": {
+            "new": {
+              "annotation": "Literal['engagement', 'absence_rate', 'turnover_rate', 'productivity', 'quality', 'custom_growth_development', 'registered_growth']",
+              "default": "'absence_rate'"
+            },
+            "old": {
+              "annotation": "Literal['engagement', 'absence_rate', 'turnover_rate', 'productivity', 'quality']",
+              "default": "'absence_rate'"
+            }
+          }
+        },
+        "name": "services/api/app/schemas.py:EvaluationPlan",
+        "new_bases": [
+          "Strict"
+        ],
+        "old_bases": [
+          "Strict"
+        ],
+        "removed_fields": []
+      },
+      {
+        "added_fields": {
+          "category": {
+            "annotation": "Literal['outcome', 'implementation', 'measurement_gap']",
+            "default": "'outcome'"
+          },
+          "next_action": {
+            "annotation": "str",
+            "default": "Field(default='', max_length=3000)"
+          }
+        },
+        "changed_fields": {},
+        "name": "services/api/app/schemas.py:LessonIn",
+        "new_bases": [
+          "Strict"
+        ],
+        "old_bases": [
+          "Strict"
+        ],
+        "removed_fields": []
+      }
+    ],
+    "current_declaration_count": 612,
+    "removed_declarations": []
+  },
+  "runtime_exports": {
+    "baseline": {
+      "stderr": "",
+      "stdout": "{\"version\": \"2.1.0\", \"paths\": 89, \"tables\": 46}"
+    },
+    "current": {
+      "stderr": "",
+      "stdout": "{\"version\": \"2.2.0\", \"paths\": 109, \"tables\": 52}"
+    },
+    "examples": {
+      "stderr": "",
+      "stdout": "{\"files\": 5, \"all_passed\": true, \"aggregate_csv_xlsx_json_equivalent\": true}"
+    }
+  },
+  "summary": {
+    "all_original_test_files_and_names_retained": true,
+    "all_original_test_files_byte_identical": true,
+    "all_shipped_examples_validated": true,
+    "existing_python_call_shapes_retained": true,
+    "no_original_api_removed": true,
+    "no_public_python_declaration_removed": true,
+    "qualification": "Retained interfaces do not imply identical business behavior; the intentional raw-real-review restrictions are disclosed above. This audit does not replace the full execution, browser or migration suites."
+  }
+}

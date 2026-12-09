@@ -1,0 +1,381 @@
+{
+  "results": [
+    {
+      "branch": "management_reporting",
+      "from_revision": [
+        [
+          "0003_management_reporting"
+        ]
+      ],
+      "to_revision": [
+        [
+          "0005_unified_release"
+        ]
+      ],
+      "original_tables": 44,
+      "final_tables": 46,
+      "before": {
+        "adjudications": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "annotations": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "audit_events": {
+          "rows": 11,
+          "sha256": "c5c3d4b23294494d32a5d61cfef1a318a6b422a5fda019cb7e92d3d09ace3c67"
+        },
+        "chunks": {
+          "rows": 36,
+          "sha256": "59f5be567f4eecb817a8aed4855942fcc385ebb7c799d44ec3d61fdb7249836b"
+        },
+        "comments": {
+          "rows": 4689,
+          "sha256": "009374a93f492c7db326f462fd5a88efbb5ab7d834fe6c43d4627465948b0d95"
+        },
+        "connector_runs": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "connectors": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "conversations": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "decisions": {
+          "rows": 4,
+          "sha256": "cdc493d1fbb480af046203164a804fe9ae1822b2f86932d814b7928da4086c4c"
+        },
+        "departments": {
+          "rows": 27,
+          "sha256": "87dc44ee05038408175e6661fb76d07be6bf46025b4f69e5bead5223623c00f0"
+        },
+        "dimensions": {
+          "rows": 13440,
+          "sha256": "a19dda45e4001598367dcdb1baaa48b8ca87a8690b78074539e6156ade3f24b3"
+        },
+        "documents": {
+          "rows": 36,
+          "sha256": "b3dbe092beaa49f07c60153e0530d5fa70ce2ca31b1f180e021e3fa02153cb35"
+        },
+        "evaluations": {
+          "rows": 6,
+          "sha256": "1050a29d8fae9e9f47dc8497678dc2498a17089aba22b9602baf7e033f948bf9"
+        },
+        "evidence": {
+          "rows": 46,
+          "sha256": "fee3b91ba5ad1e26298e94c4ff18df3f7e9710cb1289e461fd8889b29e598d3e"
+        },
+        "experiments": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "financial_lines": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "financial_records": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "ingestions": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "instruments": {
+          "rows": 3,
+          "sha256": "97f08f875f79bfc0d0dc1bb76541c317bcb20f54571c86ba4070e341e2cf3f79"
+        },
+        "interventions": {
+          "rows": 45,
+          "sha256": "197e8d0218581b959225dfec003014c4b0c710c6a9b41bfac173c0c63e956ed5"
+        },
+        "jobs": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "lessons": {
+          "rows": 6,
+          "sha256": "2ba9f846f01e4285c2f16b2c43b301ecc50f769912f89d34e4c58be2322d0b11"
+        },
+        "login_attempts": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "management_reports": {
+          "rows": 2,
+          "sha256": "1e5b5f1c2b9ed4150aadc086a6a1a022f583e9ead0166cd345bfb16d804bbde1"
+        },
+        "model_versions": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "notifications": {
+          "rows": 3,
+          "sha256": "1b38c9a96307659d6f675acbfa5bfc6eec47801dcceb91ba91120b357b82ca93"
+        },
+        "observation_revisions": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "observations": {
+          "rows": 1344,
+          "sha256": "8cf751af714b83561a988961d6c431f0b8f3ac85cc912177abe1c413ec414682"
+        },
+        "organizations": {
+          "rows": 3,
+          "sha256": "ef3a76a8bf5c5dcc7fdbced0b2d865b4c5d5588ae6107c74ff46c1b16aad3caa"
+        },
+        "periods": {
+          "rows": 16,
+          "sha256": "1144df3a7c89a5275c35082961c47d9d23afa1f1f9c4644fd21a9e5d16f578ef"
+        },
+        "progress": {
+          "rows": 1,
+          "sha256": "cffff1c974d6777ef479fb4dac25a39c2cc8d8735f24078b939e342a446d8b73"
+        },
+        "provider_budgets": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "report_acknowledgments": {
+          "rows": 1,
+          "sha256": "ab6107fa66d3a887bd003698f7cff25104e8896d62d0f105a02bccfef7b8e94a"
+        },
+        "report_deliveries": {
+          "rows": 2,
+          "sha256": "b16f6e86b87602d59fb97be4b453984a491c1cb861c72531eb3ad2ba5eff09a9"
+        },
+        "report_events": {
+          "rows": 9,
+          "sha256": "52d862c243b4b966a0f464892bf0594c57813998acd51bfe077d49f698ccaa28"
+        },
+        "reporting_schedule_runs": {
+          "rows": 1,
+          "sha256": "088ee972bb4e3a2c4adac070a6d8c8a84eecb0abfac97830bb6e879a24718f63"
+        },
+        "reporting_schedules": {
+          "rows": 1,
+          "sha256": "3c971ef855b2e2a02472a8a4f18fc9b7d04b4c5f5fe97d04ed8cb475730c8353"
+        },
+        "sessions": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "tasks": {
+          "rows": 44,
+          "sha256": "182c67a9485bec83ab2515e78deb47093286591cbf4b357bbc29754bc63e8b3a"
+        },
+        "teams": {
+          "rows": 84,
+          "sha256": "e0a9923f96732e7fe53f840eaf070bed88ce953c3f3f1aa9f5e8771d854c0d2b"
+        },
+        "tenant_provider_budgets": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "themes": {
+          "rows": 10752,
+          "sha256": "b9012f81d0b42310ab80e84a14ca2c6df4747a9f4f963cce1a69f68d50624fa4"
+        },
+        "units": {
+          "rows": 11,
+          "sha256": "24cbccd6de6bc30c1bbe498950575bd2b0250314beca76fd89b33db1c74824f0"
+        },
+        "users": {
+          "rows": 11,
+          "sha256": "8d72a65123eca41dfc7509eb5942e5915f88beb0012440c6dcba5b2579d27cdf"
+        }
+      },
+      "idempotent": true,
+      "foreign_keys_valid": true,
+      "source": "work/sources/baseline",
+      "old_independently_approved_intervention_can_launch": true
+    },
+    {
+      "branch": "competition",
+      "from_revision": [
+        [
+          "0004_dataset_onboarding"
+        ]
+      ],
+      "to_revision": [
+        [
+          "0005_unified_release"
+        ]
+      ],
+      "original_tables": 40,
+      "final_tables": 46,
+      "before": {
+        "adjudications": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "annotations": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "audit_events": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "chunks": {
+          "rows": 36,
+          "sha256": "1d9b1792ded55fcd3319481733589ff2511b8d7bc9c6f85b6787feb56ef30f2c"
+        },
+        "comments": {
+          "rows": 4689,
+          "sha256": "009374a93f492c7db326f462fd5a88efbb5ab7d834fe6c43d4627465948b0d95"
+        },
+        "connector_runs": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "connectors": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "conversations": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "dataset_onboarding": {
+          "rows": 1,
+          "sha256": "5c5057666d2da466e138b4ca4342e476ef24b8f4729da66397c30da33046297f"
+        },
+        "decisions": {
+          "rows": 1,
+          "sha256": "ec77a881fe001c7e78d8de7b2b8bb56d6a4175ab3ef3c484631279987fce046f"
+        },
+        "departments": {
+          "rows": 27,
+          "sha256": "87dc44ee05038408175e6661fb76d07be6bf46025b4f69e5bead5223623c00f0"
+        },
+        "dimensions": {
+          "rows": 13440,
+          "sha256": "a19dda45e4001598367dcdb1baaa48b8ca87a8690b78074539e6156ade3f24b3"
+        },
+        "documents": {
+          "rows": 36,
+          "sha256": "b3dbe092beaa49f07c60153e0530d5fa70ce2ca31b1f180e021e3fa02153cb35"
+        },
+        "evaluations": {
+          "rows": 6,
+          "sha256": "ae28e589a20c69bb97ce69a5daf563def47cb4985659ccdebbbb6ac856c7c8d2"
+        },
+        "evidence": {
+          "rows": 44,
+          "sha256": "4c62a441ba8b7e9141c7ba7f01fd0450baba1c116f12ad74388924466b76893c"
+        },
+        "experiments": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "financial_lines": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "financial_records": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "ingestions": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "instruments": {
+          "rows": 3,
+          "sha256": "97f08f875f79bfc0d0dc1bb76541c317bcb20f54571c86ba4070e341e2cf3f79"
+        },
+        "interventions": {
+          "rows": 44,
+          "sha256": "4b4e69908ab68eca87b9c330c7f625d8f403bf4a1dc8a3cda82dec99c1704234"
+        },
+        "jobs": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "lessons": {
+          "rows": 6,
+          "sha256": "2ba9f846f01e4285c2f16b2c43b301ecc50f769912f89d34e4c58be2322d0b11"
+        },
+        "login_attempts": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "model_versions": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "notifications": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "observation_revisions": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "observations": {
+          "rows": 1344,
+          "sha256": "8cf751af714b83561a988961d6c431f0b8f3ac85cc912177abe1c413ec414682"
+        },
+        "organizations": {
+          "rows": 3,
+          "sha256": "ef3a76a8bf5c5dcc7fdbced0b2d865b4c5d5588ae6107c74ff46c1b16aad3caa"
+        },
+        "periods": {
+          "rows": 16,
+          "sha256": "1144df3a7c89a5275c35082961c47d9d23afa1f1f9c4644fd21a9e5d16f578ef"
+        },
+        "progress": {
+          "rows": 1,
+          "sha256": "2f10364f0684acfc2a6270ff5b5b9904f50382f0e2135133d814ce74ccada868"
+        },
+        "provider_budgets": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "sessions": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "tasks": {
+          "rows": 44,
+          "sha256": "182c67a9485bec83ab2515e78deb47093286591cbf4b357bbc29754bc63e8b3a"
+        },
+        "teams": {
+          "rows": 84,
+          "sha256": "e0a9923f96732e7fe53f840eaf070bed88ce953c3f3f1aa9f5e8771d854c0d2b"
+        },
+        "tenant_provider_budgets": {
+          "rows": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "themes": {
+          "rows": 10752,
+          "sha256": "b9012f81d0b42310ab80e84a14ca2c6df4747a9f4f963cce1a69f68d50624fa4"
+        },
+        "units": {
+          "rows": 11,
+          "sha256": "24cbccd6de6bc30c1bbe498950575bd2b0250314beca76fd89b33db1c74824f0"
+        },
+        "users": {
+          "rows": 11,
+          "sha256": "14cc25a9fc9af172bd4146bc84d121d66769de679049369b07b2ab08ddba9081"
+        },
+        "verified_insights": {
+          "rows": 1,
+          "sha256": "3de34633b2ce698186dbd9ef92099ffd98517f7803e3cd47a8071b7f4a5cd796"
+        }
+      },
+      "idempotent": true,
+      "foreign_keys_valid": true,
+      "source": "work/sources/incoming"
+    }
+  ]
+}

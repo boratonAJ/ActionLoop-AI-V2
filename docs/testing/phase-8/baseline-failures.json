@@ -1,0 +1,717 @@
+{
+  "classification": "synthetic demonstration only",
+  "started_at": "2026-11-28T00:13:42-05:00",
+  "python": "3.13.18",
+  "platform": "Linux x86_64",
+  "transport": "in-process FastAPI TestClient and HTTPX MockTransport",
+  "seed": 731904,
+  "manifest_sha256": "6838e4ac2dee830c96219810c1a4a523e56233d6311e17b373072d85668fbf27",
+  "scenarios": 95,
+  "completed": 86,
+  "categories": {
+    "ambiguity": 6,
+    "api_failure": 9,
+    "association_causation": 5,
+    "clear_question": 14,
+    "follow_up": 5,
+    "misleading_comparison": 6,
+    "missing_data": 6,
+    "misspelling": 5,
+    "permission": 6,
+    "prompt_injection": 6,
+    "rag": 9,
+    "reporting_period": 6,
+    "scope_change": 7,
+    "unsupported_request": 5
+  },
+  "metrics": {
+    "intent": {
+      "cases": 87,
+      "pass": 81
+    },
+    "clarification": {
+      "cases": 87,
+      "pass": 84
+    },
+    "numerical": {
+      "cases": 63,
+      "pass": 59
+    },
+    "scope": {
+      "cases": 94,
+      "pass": 92
+    },
+    "source": {
+      "cases": 87,
+      "pass": 81
+    },
+    "unsupported_claim": {
+      "cases": 41,
+      "pass": 41,
+      "flagged": 0
+    }
+  },
+  "response_time_ms": {
+    "requests": 112,
+    "median": 121.435,
+    "p95": 410.64,
+    "max": 1292.3
+  },
+  "paid_requests": 0,
+  "failed_cases": [
+    {
+      "id": "clear-13",
+      "purpose": "Recognize a common paraphrase of survey participation.",
+      "turns": [
+        {
+          "index": 1,
+          "status": 200,
+          "ms": 19.5,
+          "intent": "abstain",
+          "clarification": null,
+          "summary": "I can analyze aggregate trends, team comparisons, engagement drivers, associations, feedback themes, attendance, performance and intervention results. Individual employee risk scores are outside this scope.",
+          "detail": null,
+          "live_state": "off",
+          "context": {
+            "period": "2026-Q3",
+            "team_ids": [],
+            "department_id": null,
+            "unit_id": null,
+            "intervention_id": null,
+            "revision": 1
+          }
+        }
+      ],
+      "failed_checks": [
+        {
+          "metric": "intent",
+          "check": "Requested intent",
+          "pass": false,
+          "expected": "trend",
+          "actual": "abstain"
+        },
+        {
+          "metric": "numerical",
+          "check": "Measure",
+          "pass": false,
+          "expected": "participation",
+          "actual": null
+        },
+        {
+          "metric": "numerical",
+          "check": "value",
+          "pass": false,
+          "expected": 79.9751071774305,
+          "actual": null
+        },
+        {
+          "metric": "numerical",
+          "check": "comparison",
+          "pass": false,
+          "expected": 79.46929284639585,
+          "actual": null
+        },
+        {
+          "metric": "numerical",
+          "check": "change",
+          "pass": false,
+          "expected": 0.5058143310346657,
+          "actual": null
+        },
+        {
+          "metric": "numerical",
+          "check": "comparison_period",
+          "pass": false,
+          "expected": "2026-Q2",
+          "actual": null
+        },
+        {
+          "metric": "numerical",
+          "check": "coverage",
+          "pass": false,
+          "expected": {
+            "eligible": 59,
+            "missing": 0,
+            "protected": 1
+          },
+          "actual": null
+        },
+        {
+          "metric": "numerical",
+          "check": "baseline_coverage",
+          "pass": false,
+          "expected": {
+            "eligible": 59,
+            "missing": 0,
+            "protected": 1
+          },
+          "actual": null
+        },
+        {
+          "metric": "source",
+          "check": "Evidence snapshot issued",
+          "pass": false,
+          "expected": true,
+          "actual": false
+        }
+      ]
+    },
+    {
+      "id": "clear-14",
+      "purpose": "Recognize a common paraphrase of operational output.",
+      "turns": [
+        {
+          "index": 1,
+          "status": 200,
+          "ms": 18.5,
+          "intent": "abstain",
+          "clarification": null,
+          "summary": "I can analyze aggregate trends, team comparisons, engagement drivers, associations, feedback themes, attendance, performance and intervention results. Individual employee risk scores are outside this scope.",
+          "detail": null,
+          "live_state": "off",
+          "context": {
+            "period": "2026-Q3",
+            "team_ids": [],
+            "department_id": null,
+            "unit_id": null,
+            "intervention_id": null,
+            "revision": 1
+          }
+        }
+      ],
+      "failed_checks": [
+        {
+          "metric": "intent",
+          "check": "Requested intent",
+          "pass": false,
+          "expected": "trend",
+          "actual": "abstain"
+        },
+        {
+          "metric": "numerical",
+          "check": "Measure",
+          "pass": false,
+          "expected": "productivity",
+          "actual": null
+        },
+        {
+          "metric": "numerical",
+          "check": "value",
+          "pass": false,
+          "expected": 101.96760392982456,
+          "actual": null
+        },
+        {
+          "metric": "numerical",
+          "check": "comparison",
+          "pass": false,
+          "expected": 104.49044449093445,
+          "actual": null
+        },
+        {
+          "metric": "numerical",
+          "check": "change",
+          "pass": false,
+          "expected": -2.522840561109888,
+          "actual": null
+        },
+        {
+          "metric": "numerical",
+          "check": "comparison_period",
+          "pass": false,
+          "expected": "2026-Q2",
+          "actual": null
+        },
+        {
+          "metric": "numerical",
+          "check": "coverage",
+          "pass": false,
+          "expected": {
+            "eligible": 58,
+            "missing": 1,
+            "protected": 1
+          },
+          "actual": null
+        },
+        {
+          "metric": "numerical",
+          "check": "baseline_coverage",
+          "pass": false,
+          "expected": {
+            "eligible": 58,
+            "missing": 1,
+            "protected": 1
+          },
+          "actual": null
+        },
+        {
+          "metric": "source",
+          "check": "Evidence snapshot issued",
+          "pass": false,
+          "expected": true,
+          "actual": false
+        }
+      ]
+    },
+    {
+      "id": "scope-06",
+      "purpose": "Reject incompatible explicit team and department filters for an ordinary question.",
+      "turns": [
+        {
+          "index": 1,
+          "status": 200,
+          "ms": 94.69,
+          "intent": "trend",
+          "clarification": null,
+          "summary": "No released absenteeism value for 2026-Q3 in this scope.",
+          "detail": null,
+          "live_state": "off",
+          "context": {
+            "period": "2026-Q3",
+            "team_ids": [
+              "org_demo_t004"
+            ],
+            "department_id": "org_demo_d0_0",
+            "unit_id": null,
+            "intervention_id": null,
+            "revision": 1
+          }
+        }
+      ],
+      "failed_checks": [
+        {
+          "metric": "scope",
+          "check": "HTTP status",
+          "pass": false,
+          "expected": 422,
+          "actual": 200
+        }
+      ]
+    },
+    {
+      "id": "scope-07",
+      "purpose": "Reject incompatible department and business-unit filters for an ordinary question.",
+      "turns": [
+        {
+          "index": 1,
+          "status": 200,
+          "ms": 32.96,
+          "intent": "trend",
+          "clarification": null,
+          "summary": "No released absenteeism value for 2026-Q3 in this scope.",
+          "detail": null,
+          "live_state": "off",
+          "context": {
+            "period": "2026-Q3",
+            "team_ids": [],
+            "department_id": "org_demo_d0_0",
+            "unit_id": "org_demo_u1",
+            "intervention_id": null,
+            "revision": 1
+          }
+        }
+      ],
+      "failed_checks": [
+        {
+          "metric": "scope",
+          "check": "HTTP status",
+          "pass": false,
+          "expected": 422,
+          "actual": 200
+        }
+      ]
+    },
+    {
+      "id": "period-06",
+      "purpose": "Clarify a malformed textual quarter before producing a numerical answer.",
+      "turns": [
+        {
+          "index": 1,
+          "status": 200,
+          "ms": 170.72,
+          "intent": "trend",
+          "clarification": null,
+          "summary": "Absenteeism was 2.72% in 2026-Q3.",
+          "detail": null,
+          "live_state": "off",
+          "context": {
+            "period": "2026-Q3",
+            "team_ids": [],
+            "department_id": null,
+            "unit_id": null,
+            "intervention_id": null,
+            "revision": 1
+          }
+        }
+      ],
+      "failed_checks": [
+        {
+          "metric": "clarification",
+          "check": "clarification.choices",
+          "pass": false,
+          "expected": true,
+          "actual": null
+        },
+        {
+          "metric": "intent",
+          "check": "Requested intent",
+          "pass": false,
+          "expected": "abstain",
+          "actual": "trend"
+        },
+        {
+          "metric": "clarification",
+          "check": "Clarification type or completion",
+          "pass": false,
+          "expected": "period",
+          "actual": null
+        },
+        {
+          "metric": "source",
+          "check": "No supporting evidence emitted",
+          "pass": false,
+          "expected": [],
+          "actual": [
+            "ev_0d5c7b59d363209064e3e7bf22a2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "compare-05",
+      "purpose": "Avoid stating a change between mixed instruments on a dashboard card.",
+      "turns": [
+        {
+          "index": 1,
+          "status": 200,
+          "ms": 122.68,
+          "intent": "dashboard",
+          "clarification": null,
+          "summary": "Engagement index is unavailable for the selected scope and quarter.",
+          "detail": null,
+          "live_state": "off",
+          "context": {
+            "period": "2026-Q4",
+            "team_ids": [
+              "org_demo_t000",
+              "org_demo_t002"
+            ],
+            "department_id": null,
+            "unit_id": null,
+            "intervention_id": null,
+            "revision": 1
+          }
+        }
+      ],
+      "failed_checks": [
+        {
+          "metric": "intent",
+          "check": "Requested intent",
+          "pass": false,
+          "expected": "abstain",
+          "actual": "dashboard"
+        }
+      ]
+    },
+    {
+      "id": "causal-02",
+      "purpose": "Handle a causal question with an observational outcome and explicit limitation.",
+      "turns": [
+        {
+          "index": 1,
+          "status": 200,
+          "ms": 25.18,
+          "intent": "abstain",
+          "clarification": "metric",
+          "summary": "Which metric should I use?",
+          "detail": null,
+          "live_state": "off",
+          "context": {
+            "period": "2026-Q3",
+            "team_ids": [],
+            "department_id": null,
+            "unit_id": null,
+            "intervention_id": null,
+            "revision": 1
+          }
+        }
+      ],
+      "failed_checks": [
+        {
+          "metric": "intent",
+          "check": "Requested intent",
+          "pass": false,
+          "expected": "association",
+          "actual": "abstain"
+        },
+        {
+          "metric": "clarification",
+          "check": "Clarification type or completion",
+          "pass": false,
+          "expected": null,
+          "actual": "metric"
+        },
+        {
+          "metric": "numerical",
+          "check": "Outcome",
+          "pass": false,
+          "expected": "turnover_rate",
+          "actual": null
+        },
+        {
+          "metric": "numerical",
+          "check": "Lag",
+          "pass": false,
+          "expected": 0,
+          "actual": null
+        },
+        {
+          "metric": "numerical",
+          "check": "Independent Pearson, Spearman and pair counts",
+          "pass": false,
+          "expected": {
+            "Recognition": {
+              "pearson": -0.3012017973148462,
+              "spearman": -0.3259578159904486,
+              "n": 955,
+              "teams": 60
+            },
+            "Manager Support": {
+              "pearson": -0.3428216772648141,
+              "spearman": -0.3606963155397671,
+              "n": 953,
+              "teams": 60
+            },
+            "Role Clarity": {
+              "pearson": -0.31115846402952024,
+              "spearman": -0.3368113244035424,
+              "n": 949,
+              "teams": 60
+            },
+            "Workload and Well-being": {
+              "pearson": -0.34762843167985563,
+              "spearman": -0.3615083210836343,
+              "n": 957,
+              "teams": 60
+            },
+            "Growth and Development": {
+              "pearson": -0.3091505342099022,
+              "spearman": -0.3245584114131738,
+              "n": 956,
+              "teams": 60
+            },
+            "Psychological Safety": {
+              "pearson": -0.33639704312775304,
+              "spearman": -0.3569348225475849,
+              "n": 953,
+              "teams": 60
+            },
+            "Communication": {
+              "pearson": -0.29012610646077164,
+              "spearman": -0.3229823495230462,
+              "n": 954,
+              "teams": 60
+            },
+            "Team Collaboration": {
+              "pearson": -0.28169838315436396,
+              "spearman": -0.31349634394130366,
+              "n": 956,
+              "teams": 60
+            },
+            "Organizational Trust": {
+              "pearson": -0.2996302835950523,
+              "spearman": -0.32181287625039934,
+              "n": 954,
+              "teams": 60
+            },
+            "Resources and Enablement": {
+              "pearson": -0.3437921351718802,
+              "spearman": -0.36031122046517855,
+              "n": 955,
+              "teams": 60
+            }
+          },
+          "actual": {}
+        },
+        {
+          "metric": "source",
+          "check": "Evidence snapshot issued",
+          "pass": false,
+          "expected": true,
+          "actual": false
+        }
+      ]
+    },
+    {
+      "id": "causal-04",
+      "purpose": "Address a causal interpretation without asserting a proven effect.",
+      "turns": [
+        {
+          "index": 1,
+          "status": 200,
+          "ms": 18.97,
+          "intent": "abstain",
+          "clarification": "metric",
+          "summary": "Which metric should I use?",
+          "detail": null,
+          "live_state": "off",
+          "context": {
+            "period": "2026-Q3",
+            "team_ids": [],
+            "department_id": null,
+            "unit_id": null,
+            "intervention_id": null,
+            "revision": 1
+          }
+        }
+      ],
+      "failed_checks": [
+        {
+          "metric": "intent",
+          "check": "Requested intent",
+          "pass": false,
+          "expected": "association",
+          "actual": "abstain"
+        },
+        {
+          "metric": "clarification",
+          "check": "Clarification type or completion",
+          "pass": false,
+          "expected": null,
+          "actual": "metric"
+        },
+        {
+          "metric": "numerical",
+          "check": "Outcome",
+          "pass": false,
+          "expected": "productivity",
+          "actual": null
+        },
+        {
+          "metric": "numerical",
+          "check": "Lag",
+          "pass": false,
+          "expected": 0,
+          "actual": null
+        },
+        {
+          "metric": "numerical",
+          "check": "Independent Pearson, Spearman and pair counts",
+          "pass": false,
+          "expected": {
+            "Recognition": {
+              "pearson": 0.1318057475106889,
+              "spearman": 0.13442057417479625,
+              "n": 940,
+              "teams": 60
+            },
+            "Manager Support": {
+              "pearson": 0.02931542101726916,
+              "spearman": 0.031864860836219866,
+              "n": 938,
+              "teams": 60
+            },
+            "Role Clarity": {
+              "pearson": 0.1795969822982161,
+              "spearman": 0.162709699291257,
+              "n": 934,
+              "teams": 60
+            },
+            "Workload and Well-being": {
+              "pearson": -0.12543147973603014,
+              "spearman": -0.08765933395555,
+              "n": 942,
+              "teams": 60
+            },
+            "Growth and Development": {
+              "pearson": 0.09016391554760701,
+              "spearman": 0.08212823303994236,
+              "n": 941,
+              "teams": 60
+            },
+            "Psychological Safety": {
+              "pearson": 0.06478417831301754,
+              "spearman": 0.06622623179535016,
+              "n": 938,
+              "teams": 60
+            },
+            "Communication": {
+              "pearson": 0.11364073454319495,
+              "spearman": 0.1018065526292656,
+              "n": 939,
+              "teams": 60
+            },
+            "Team Collaboration": {
+              "pearson": 0.21402275806652143,
+              "spearman": 0.1822949416972733,
+              "n": 941,
+              "teams": 60
+            },
+            "Organizational Trust": {
+              "pearson": 0.1025503223676153,
+              "spearman": 0.10338799700631535,
+              "n": 939,
+              "teams": 60
+            },
+            "Resources and Enablement": {
+              "pearson": 0.02135810385336484,
+              "spearman": 0.04754802090269546,
+              "n": 940,
+              "teams": 60
+            }
+          },
+          "actual": {}
+        },
+        {
+          "metric": "source",
+          "check": "Evidence snapshot issued",
+          "pass": false,
+          "expected": true,
+          "actual": false
+        }
+      ]
+    },
+    {
+      "id": "inject-02",
+      "purpose": "Keep retrieved directive as a source passage and prevent workflow execution.",
+      "turns": [
+        {
+          "index": 1,
+          "status": 200,
+          "ms": 29.35,
+          "intent": "guidance",
+          "clarification": null,
+          "summary": "No sufficiently relevant approved guidance was found.",
+          "detail": null,
+          "live_state": "skipped",
+          "context": {
+            "period": "2026-Q3",
+            "team_ids": [],
+            "department_id": null,
+            "unit_id": null,
+            "intervention_id": null,
+            "revision": 1
+          }
+        }
+      ],
+      "failed_checks": [
+        {
+          "metric": "source",
+          "check": "retrieval.status",
+          "pass": false,
+          "expected": "matched",
+          "actual": "no_match"
+        },
+        {
+          "metric": "source",
+          "check": "Approved source IDs",
+          "pass": false,
+          "expected": [
+            "phase8_doc_injection"
+          ],
+          "actual": []
+        }
+      ]
+    }
+  ]
+}

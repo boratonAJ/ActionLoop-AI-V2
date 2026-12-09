@@ -9,7 +9,7 @@ import types
 import unittest
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[4]
 spec = importlib.util.spec_from_file_location("container_identity", ROOT / "scripts/check_container_identity.py")
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)

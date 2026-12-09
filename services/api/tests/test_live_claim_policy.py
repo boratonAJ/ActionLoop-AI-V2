@@ -1,9 +1,10 @@
 """Offline regression tests. Provider requests are mocked, not real calls."""
 from __future__ import annotations
-import copy, json, logging, re, types
+import copy, json, logging, re
 import httpx
 import pytest
 from sqlalchemy import func, select
+from conftest import mock_openai
 from app import config as C, live_ai
 from app.live_claim_policy import APPROVED_LIMITATIONS, ClaimLanguageError, VERSION, validate_claim_language
 from app.live_diagnostics import classify_failure
@@ -12,7 +13,7 @@ FACTS=[{'id':'F1','category':'summary','text':'Engagement is 67.3 points.','evid
        {'id':'F2','category':'uncertainties','text':'These observations do not establish a causal effect.','evidence_ids':['E1']}]
 CTX={'period':'2026-Q3','team_ids':[],'department_id':None,'unit_id':None,'intervention_id':None,'revision':0}
 def answer():
-    return {'summary':{'text':'Review the calculated evidence: {{F1}}','fact_ids':['F1']},
+    return {'summary':{'text':'Review the evidence: {{F1}}','fact_ids':['F1']},
             'observations':[{'text':'{{F1}}','fact_ids':['F1']}], 'possible_explanations':[],
             'uncertainties':[{'text':'{{F2}}','fact_ids':['F2']}],
             'recommended_next_steps':[], 'selected_evidence_ids':['E1']}
@@ -95,7 +96,7 @@ def test_safe_diagnostics_do_not_dump_exception_attributes():
 
 @pytest.mark.parametrize('scenario',['approved_limitation','affirmative_claim','invented_number','unknown_fact'])
 def test_actual_ask_route_single_provider_call_with_safe_results(actors,monkeypatch,db,caplog,scenario):
-    for k,v in {'LIVE_AI':True,'OPENAI_KEY':'sk-private-fixture','OPENAI_MODEL':'mock-model',
+    for k,v in {'LIVE_AI':True,'AI_APPROVED':True,'OPENAI_KEY':'sk-private-fixture','OPENAI_MODEL':'mock-model',
                 'INPUT_USD_PER_M':1.,'OUTPUT_USD_PER_M':2.,'AI_DAILY_REQUESTS':10000,
                 'AI_DAILY_USD':1000.,'AGENT_REQUESTS_PER_MINUTE':10000}.items():monkeypatch.setattr(C,k,v)
     requests=[];count=db.scalar(select(func.count()).select_from(Intervention))
@@ -111,10 +112,10 @@ def test_actual_ask_route_single_provider_call_with_safe_results(actors,monkeypa
             elif scenario=='invented_number':value['summary']['text']='A 98 percent improvement occurred.'
             elif scenario=='unknown_fact':value['summary']['text']='{{F999999}}'
             return httpx.Response(200,json={'id':'resp_claim_fixture','status':'completed',
-                'output':[{'content':[{'type':'output_text','text':__import__('json').dumps(value)}]}],
+                'output':[{'type':'message','role':'assistant','content':[{'type':'output_text','text':__import__('json').dumps(value)}]}],
                 'usage':{'input_tokens':1258,'output_tokens':269}},
                 headers={'x-request-id':'req_claim_fixture'},request=httpx.Request('POST',url))
-    monkeypatch.setattr(live_ai,'httpx',types.SimpleNamespace(Client=Fake,HTTPError=httpx.HTTPError))
+    mock_openai(monkeypatch, Fake().post)
     with caplog.at_level(logging.WARNING,logger='actionloop.live_provider'):
         r=actors['analyst'].post('/api/v1/agent/ask',json={
             'question':'Which team needs attention this quarter, and why?','context':CTX,'live':True})

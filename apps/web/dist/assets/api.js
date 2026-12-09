@@ -37,7 +37,7 @@ export async function api(path, options = {}, retried = false) {
     if (options.body && !(options.body instanceof FormData))
         headers['Content-Type'] = 'application/json';
     const r = await fetch('/api/v1' + path, { ...options, headers, credentials: 'include' });
-    if (r.status === 401 && !retried && !path.startsWith('/auth/') && await renew())
+    if (r.status === 401 && !retried && (path === '/auth/logout' || !path.startsWith('/auth/')) && await renew())
         return api(path, options, true);
     if (!r.ok) {
         let detail;

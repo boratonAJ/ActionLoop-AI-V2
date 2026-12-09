@@ -1,0 +1,46 @@
+[
+  {
+    "path": "services/api/tests/test_system.py",
+    "removed_test_names": [],
+    "added_test_names": [
+      "test_team_value_ranges_have_exact_boundaries_and_keep_zero_counts"
+    ]
+  },
+  {
+    "path": "services/api/tests/test_live_diagnostics.py",
+    "removed_test_names": [],
+    "added_test_names": []
+  },
+  {
+    "path": "services/api/tests/test_live_claim_policy.py",
+    "removed_test_names": [],
+    "added_test_names": []
+  },
+  {
+    "path": "services/api/tests/test_upgrade.py",
+    "removed_test_names": [],
+    "added_test_names": []
+  },
+  {
+    "path": "services/api/tests/test_recovery_provider.py",
+    "removed_test_names": [],
+    "added_test_names": [
+      "test_gateway_rejects_body_above_limit_before_parsing",
+      "test_tenant_and_global_budgets_advance_together"
+    ]
+  },
+  {
+    "path": "services/api/tests/test_hybrid_assistant.py",
+    "removed_test_names": [],
+    "added_test_names": [
+      "test_association_outcomes_run_only_when_explicit",
+      "test_association_question_requires_outcome_clarification",
+      "test_classroom_azure_uses_assigned_deployment_and_local_fallback",
+      "test_injected_question_does_not_reach_provider",
+      "test_mock_preview_runs_without_key_or_reservation",
+      "test_question_correction_requires_confirmation",
+      "test_response_identifiers_cannot_echo_a_credential",
+      "test_synthetic_egress_requires_explicit_consent"
+    ]
+  }
+]

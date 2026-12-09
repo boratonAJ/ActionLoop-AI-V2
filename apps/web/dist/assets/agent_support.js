@@ -24,10 +24,10 @@ export function LiveStatusPanel({ value, loading, error, expanded, onExpanded, o
             React.createElement("span", null, stateLabel),
             React.createElement("span", { "aria-hidden": "true" }, expanded ? '−' : '+')),
         React.createElement("small", null,
-            selected ? 'Live + local requested' : 'Local analytics selected',
-            " \u00B7 Status history, not a live health check"),
+            selected ? (value?.model_mode === 'mock' ? 'Offline preview requested' : 'Live model requested') : 'Local analytics selected',
+            " \u00B7 Saved status"),
         expanded && React.createElement("div", { className: "live-status-content" },
-            React.createElement("p", null, "Opening this panel or changing the checkbox does not call OpenAI. Send a question to make an explicit attempt."),
+            React.createElement("p", null, "Send a supported question with the model option selected to request a presentation of the calculated evidence."),
             loading && React.createElement("p", { role: "status" }, "Loading your saved status\u2026"),
             error && React.createElement("p", { role: "alert" },
                 "Could not load saved status: ",
@@ -35,16 +35,16 @@ export function LiveStatusPanel({ value, loading, error, expanded, onExpanded, o
             value && React.createElement(React.Fragment, null,
                 React.createElement("p", null,
                     "Server configuration: ",
-                    React.createElement("strong", null, value.configured ? 'live requests enabled' : 'live requests disabled or incomplete')),
+                    React.createElement("strong", null, value.configured ? (value.model_mode === 'mock' ? 'offline model preview enabled' : 'live requests enabled') : 'optional model unavailable')),
                 latest && React.createElement("p", null,
                     "Last attempt: ",
                     timeLabel(latest.checked_at),
                     " \u00B7 ",
                     latest.state),
                 value.last_success && React.createElement("p", null,
-                    "Last accepted live response: ",
-                    timeLabel(value.last_success.checked_at),
-                    ". This does not guarantee the next request will succeed."),
+                    value.last_success.model_mode === 'mock' ? 'Last accepted offline preview' : 'Last accepted live response',
+                    " \u00B7 ",
+                    timeLabel(value.last_success.checked_at)),
                 value.last_failure && React.createElement("div", null,
                     React.createElement("h4", null, "Most recent saved error"),
                     React.createElement("p", { className: "muted" },
@@ -62,7 +62,7 @@ export function LiveStatusPanel({ value, loading, error, expanded, onExpanded, o
                             timeLabel(a.checked_at),
                             " \u00B7 ",
                             a.state),
-                        a.issue ? React.createElement(LiveIssue, { issue: a.issue }) : React.createElement("p", null, "Live answer accepted after evidence checks. No action was executed.")))))),
+                        a.issue ? React.createElement(LiveIssue, { issue: a.issue }) : React.createElement("p", null, a.model_mode === 'mock' ? 'Offline preview accepted.' : 'Live answer accepted after evidence checks.')))))),
             React.createElement("button", { type: "button", className: "link", onClick: onRefresh, disabled: loading }, "Refresh saved status (no paid call)"),
             React.createElement("p", { className: "muted" }, "Only your account\u2019s events are shown. Clearing chat history does not erase audit events. Questions, rejected answers, API keys and raw employee data are not saved in this diagnostic history.")));
 }
@@ -127,5 +127,33 @@ export function LearningSupport({ support, openDocument }) {
                 setError(e.message);
             } } }, "Download analytics reading companion (.md)"),
         error && React.createElement("p", { role: "alert" }, error));
+}
+const retrievalLabels = {
+    lexical: 'Lexical retrieval ranks approved sources using keywords (BM25) and hashed term vectors.',
+    hybrid: 'Hybrid retrieval combines keyword ranking (BM25) with local semantic embeddings.',
+    lexical_fallback: 'Lexical fallback ranks approved sources using keywords (BM25).',
+    not_run: 'No guidance search was needed for this answer.',
+};
+export function ApprovedGuidance({ passages, retrieval, openDocument }) {
+    if (!passages.length && (!retrieval || retrieval.status === 'not_requested'))
+        return null;
+    return React.createElement("section", { className: "approved-guidance", "aria-label": "Retrieved approved guidance" },
+        React.createElement("h4", null, "Supporting sources"),
+        retrieval?.status === 'conflict' && React.createElement("p", { className: "inline-note amber" },
+            React.createElement("strong", null, "Conflicting guidance."),
+            " These passages give opposing directions. Check with the policy owner before applying them."),
+        passages.length > 0 ? passages.map(p => React.createElement("article", { key: p.chunk_id, className: "guidance-passage" },
+            React.createElement("header", null,
+                React.createElement("h5", null, p.title),
+                React.createElement("small", null,
+                    p.section ?? 'Document body',
+                    " \u00B7 Version ",
+                    p.version)),
+            React.createElement("blockquote", null, p.excerpt),
+            React.createElement("button", { className: "link", type: "button", onClick: () => openDocument(p.source_id) }, "Open approved document"))) : React.createElement("p", null, "No sufficiently relevant approved guidance was found."),
+        retrieval && React.createElement("details", { className: "retrieval-method" },
+            React.createElement("summary", null, "How sources were found"),
+            React.createElement("p", null, retrievalLabels[retrieval.method]),
+            retrieval.fallback_reason && React.createElement("p", null, retrieval.fallback_reason === 'index_mismatch' ? 'The stored vector index needs to be refreshed.' : 'Local embeddings are unavailable.')));
 }
 //# sourceMappingURL=agent_support.js.map

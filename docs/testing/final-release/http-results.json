@@ -1,0 +1,22 @@
+{
+  "transport": "Real loopback HTTP: Uvicorn, compiled assets and synthetic source service",
+  "checks": [
+    "Fresh additive migrations, synthetic seeding and actual Uvicorn/source startup succeed",
+    "Compiled application and all merged assets serve over HTTP with security headers; anonymous dashboard is denied",
+    "HTTP sign-in, HttpOnly session issuance, session rotation, bearer access and origin rejection behave as expected",
+    "Authenticated real HTTP source pull stages a complete validated page; retry is idempotent",
+    "Explicit source publication and repeat publication succeed without duplicate records",
+    "Incremental next-cursor page publishes a new source revision through the same correction workflow",
+    "Multi-team trial is calculated from a submitted panel, self-review is denied, and separate reviewer approves",
+    "Financial ledger reconciles cents, excludes capacity from cash ROI, enforces independent review and prevents double counting",
+    "Dashboard remains available after source correction and review workflows",
+    "Actual API restart preserves corrected connector state and keeps management reporting available"
+  ],
+  "live_email_sent": false,
+  "external_ai_called": false,
+  "status": "passed",
+  "check_count": 10,
+  "platform_checks": 6,
+  "source_rows": 60,
+  "native_browser_exercised": false
+}

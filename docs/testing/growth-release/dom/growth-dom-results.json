@@ -1,0 +1,26 @@
+{
+  "transport": "Compiled growth release React in jsdom + real FastAPI TestClient over local pipes",
+  "native_browser": "Not exercised: native browser binary unavailable in verification environment",
+  "limitations": [
+    "Functional DOM/API evidence only; no browser layout, native cookie, CORS or CSP acceptance.",
+    "Synthetic data only; live AI, external models and real email are disabled."
+  ],
+  "checks": [
+    "All eight established workspaces render through the compiled React controls with actual API data.",
+    "Registered 1–5 growth measures retain native chart units, valid counts and source lineage; the UI freezes actual released evidence.",
+    "The Growth question action sends the exact selected native metric, waves and chart team; follow-up questions preserve that structured reference rather than substituting the legacy index.",
+    "The instrument editor creates two items and a native composite, blocks author self-review, and publishes the version through a separate reviewer.",
+    "Dated waves and real multipart CSV uploads stage 24 native item/composite cells, show reviewable aggregate coverage, and independently publish into the Growth results view.",
+    "JSON imports share the governed staging pipeline; a nine-person cell withholds both native values and counts from the UI preview.",
+    "The XLSX upload path publishes a reviewed correction, updates current native results and retains the prior immutable source digest and correction link.",
+    "The complete protocol form persists delivery, skill/application rules, waves, native target, team assignment, uncertainty and decision rubric, then obtains independent approval.",
+    "Aggregate application evidence uses a frozen authorized source and independent corroboration; delivery and application claims remain separate from outcome measurement.",
+    "The approved protocol runs a real registered-source multi-team calculation and displays its native-unit effect, independent-team uncertainty or explicit unavailable interval, provenance and explicit synthetic limitations.",
+    "Standard intervention evaluation displays native growth, observed and adjusted change; a missing follow-up releases no estimate and supports an independently approved measurement-gap lesson with a next action.",
+    "The existing intervention draft editor retains all five old outcomes, exposes approved native measures and copies the exact reviewed protocol target, dates, waves and comparison assignment into a valid saved draft."
+  ],
+  "browser_errors": [],
+  "status": "passed",
+  "check_count": 12,
+  "api_call_count": 358
+}

@@ -20,7 +20,7 @@ if not env.exists():
       'ENVIRONMENT=local','DATA_MODE=synthetic','SEED_SYNTHETIC=true',f'JWT_SECRET_KEY={secrets.token_urlsafe(64)}',f'POSTGRES_PASSWORD={secrets.token_urlsafe(32)}',f'REDIS_PASSWORD={secrets.token_urlsafe(32)}',
       f'LOCAL_UID={getattr(os,"getuid",lambda:1000)()}',f'LOCAL_GID={getattr(os,"getgid",lambda:1000)()}',
       'ALLOWED_ORIGINS=http://localhost:8080,http://127.0.0.1:8080','COOKIE_SECURE=false','MIN_CELL_SIZE=10',
-      'ENABLE_LIVE_AI=false','APPROVE_SYNTHETIC_EGRESS=true','OPENAI_API_KEY=','OPENAI_MODEL=',
+      'ENABLE_LIVE_AI=false','APPROVE_SYNTHETIC_EGRESS=false','OPENAI_API_KEY=','OPENAI_MODEL=',
       'AI_DAILY_REQUESTS=1000','AI_DAILY_USD=25.00','AI_INPUT_USD_PER_MILLION=0','AI_OUTPUT_USD_PER_MILLION=0','']) )
     try:env.chmod(0o600)
     except OSError:pass
@@ -40,5 +40,13 @@ connector_env=ROOT/'.env.connectors'
 if not connector_env.exists():connector_env.write_text('# Server-side connector credentials only. Never commit this file.\n')
 try:connector_env.chmod(0o600)
 except OSError:pass
+mail_config=ROOT/'config'/'email.env'
+mail_template=ROOT/'config'/'email.env.example'
+if not mail_config.exists() and mail_template.exists():
+    mail_config.parent.mkdir(parents=True,exist_ok=True)
+    mail_config.write_text(mail_template.read_text(encoding='utf-8'),encoding='utf-8')
+if mail_config.exists():
+    try:mail_config.chmod(0o600)
+    except OSError:pass
 print('Configuration retained or created. Open credentials.local.txt for your local account passwords.')
 print('Existing provider settings were retained; new installations default to local mode. No source data were replaced.')

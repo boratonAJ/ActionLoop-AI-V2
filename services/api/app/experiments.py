@@ -5,12 +5,12 @@ balanced panel only; staggered adoption and unobserved assumptions are NOT hidde
 behind an automatic causal-validity flag. Synthetic trials exercise the same code.
 """
 from __future__ import annotations
-import hashlib,json,math
+import hashlib,json,math,re
 import numpy as np
 from scipy import stats
 from fastapi import HTTPException
 from pydantic import Field, model_validator
-from sqlalchemy import select
+from sqlalchemy import select, update
 from .models import Experiment, Organization, Team, Observation, Intervention
 from .schemas import Strict
 from .security import scope, require_role, ANALYSTS, REVIEWERS, entity, audit
@@ -106,25 +106,73 @@ def calculate(req:ExperimentIn):
 def create(db,user,req):
     require_role(user,ANALYSTS);org=db.get(Organization,user.org_id)
     if req.protocol.synthetic!=org.synthetic:raise HTTPException(422,'Protocol and organization classifications must match.')
+    growth_label = re.search(r'\b(growth|development|q\s*1[12]|q\s*0?6|gallup|skill|learning)\b', req.protocol.outcome_name, re.IGNORECASE)
+    if not org.synthetic and growth_label:
+        raise HTTPException(422, 'Real growth trial outcomes must come from released registered measurements under an approved growth protocol. Raw panels have no verifiable counts, privacy or source lineage; use the governed protocol evaluation endpoint.')
     scope(db,user,list({r.team_id for r in req.observations}))
     for iid in req.protocol.intervention_ids:
         iv=entity(db,Intervention,iid,user)
         if iv.status not in ('completed','evaluated','closed'):raise HTTPException(409,'Linked interventions need confirmed execution before impact evaluation.')
-    result=calculate(req);payload=req.model_dump(mode='json');digest=hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+    result=calculate(req);payload=req.model_dump(mode='json')
+    if not org.synthetic:
+        # Preserve generic real-panel method exploration without presenting a
+        # free-form array as released organizational measurement. A renamed
+        # growth panel cannot evade the governed-source review requirement.
+        payload['protocol'] = {**payload['protocol'], 'source_status': 'unverified_raw_panel',
+            'review_eligible': False, 'preregistration_claim_unverified': payload['protocol']['preregistered'], 'preregistered': False}
+        result = {**result, 'source_status': 'unverified_raw_panel', 'data_classification': 'unverified_supplied_panel',
+            'review_eligible': False, 'claim_scope': 'Descriptive calculation from user-supplied values; source, counts, privacy and organizational provenance are unverified.',
+            'limitations': ['This raw-panel method demonstration cannot receive an impact review or support a benefit ledger. Register and release measurement sources under an approved protocol for governed growth evaluation.', *result['limitations']]}
+    digest=hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(',',':')).encode()).hexdigest()
     row=Experiment(org_id=user.org_id,title=req.title,protocol=payload['protocol'],observations=payload['observations'],input_hash=digest,
         result=result,creator_id=user.id)
     db.add(row);db.flush();audit(db,user,'experiment_calculated',row.id,{'sha256':digest,'estimator':result['estimator_version']});db.commit();return row
 
 
+def authorized_source(db,user,row):
+    """Check every planned team, including excluded/protected trial clusters."""
+    if row.org_id != user.org_id:
+        raise HTTPException(404, 'Not found.')
+    teams = {r['team_id'] for r in row.observations}
+    teams.update(row.protocol.get('all_planned_team_ids', []))
+    teams.update(row.result.get('source_provenance', {}).get('team_ids', []))
+    scope(db, user, sorted(teams))
+    if row.protocol.get('growth_protocol_id') or row.protocol.get('registered_source'):
+        from .growth_workflows import authorize_trial_source
+        authorize_trial_source(db, user, row)
+    return row
+
+
+def review_eligibility(row):
+    if row.state != 'calculated':
+        return {'review_eligible': False, 'review_eligibility_reason': 'This immutable evaluation already has a review.'}
+    if not row.protocol.get('synthetic') and not (row.protocol.get('registered_source') and row.protocol.get('growth_protocol_id')):
+        return {'review_eligible': False,
+                'review_eligibility_reason': 'This real raw panel has no registered measurement provenance. Create an approved registered-source growth protocol evaluation before requesting impact review.'}
+    if row.protocol.get('review_eligible') is False:
+        return {'review_eligible': False, 'review_eligibility_reason': 'This raw-panel method demonstration is not eligible for impact review.'}
+    return {'review_eligible': True, 'review_eligibility_reason': 'Independent review is available subject to role, scope and current source authorization.'}
+
+
 def review(db,user,row,req):
     require_role(user,REVIEWERS)
-    scope(db,user,list({r['team_id'] for r in row.observations}))
+    authorized_source(db,user,row)
     if row.creator_id==user.id:raise HTTPException(403,'An independent reviewer must assess this evaluation.')
+    eligibility = review_eligibility(row)
+    if not eligibility['review_eligible']:
+        raise HTTPException(409, eligibility['review_eligibility_reason'])
     if row.state!='calculated':raise HTTPException(409,'This immutable evaluation already has a review. Create a new version to revise it.')
-    row.state='reviewed' if req.approve else 'rejected';row.reviewer_id=user.id;row.review_note=req.note
-    row.result={**row.result,'review_status':row.state,'validated_organizational_impact':False,
+    state='reviewed' if req.approve else 'rejected'
+    result={**row.result,'review_status':state,'validated_organizational_impact':False,
         'claim_scope':'independently reviewed synthetic calculation' if row.protocol['synthetic'] else 'reviewed estimate conditional on the documented design and identifying assumptions'}
-    audit(db,user,'experiment_reviewed',row.id,{'approved':req.approve});db.commit();return row
+    if result.get('status') == 'inconclusive':
+        result = {**result, 'claim_scope': 'independently reviewed measurement or implementation gaps; no effect estimate or positive disposition is supported'}
+    changed = db.execute(update(Experiment).where(Experiment.id == row.id, Experiment.org_id == user.org_id,
+        Experiment.state == 'calculated').values(state=state, reviewer_id=user.id, review_note=req.note, result=result))
+    if changed.rowcount != 1:
+        db.rollback()
+        raise HTTPException(409, 'This immutable evaluation received a concurrent review. Refresh before continuing.')
+    audit(db,user,'experiment_reviewed',row.id,{'approved':req.approve});db.commit();db.refresh(row);return row
 
 
 def demo_payload(db,user,scenario='beneficial'):

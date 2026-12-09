@@ -1,4 +1,4 @@
-name: actionloop-release-candidate
+name: actionloop-unified-release
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
           node-version: '22'
       - run: python -m pip install -r services/api/requirements-core.txt -r services/api/requirements-test.txt
       - run: python -m pip check
-      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: apps/web
       - run: node node_modules/esbuild/install.js
         working-directory: apps/web
@@ -27,6 +27,8 @@ jobs:
         working-directory: apps/web
       - run: python -m pytest -q --junitxml=../../artifacts/clean-native-tests.xml
         working-directory: services/api
+      - run: python -m pytest -q scripts/tests
+      - run: python scripts/evaluate_assistant.py --output artifacts/assistant-benchmark.json
       - run: python scripts/maintenance.py verify-data
       - run: python -m playwright install chromium
       - run: python scripts/ci_native.py
@@ -37,7 +39,7 @@ jobs:
           path: |
             artifacts/*.json
             artifacts/*.xml
-            apps/web/dist/assets/runtime-manifest.json
+            apps/web/dist/assets/runtime-version.json
   docker-smoke:
     runs-on: ubuntu-latest
     steps:

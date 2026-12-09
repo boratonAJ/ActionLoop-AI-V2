@@ -1,0 +1,7 @@
+{
+  "native_browser": "not_exercised",
+  "reason": "The installed /usr/bin/chromium launcher has no underlying /usr/lib/chromium/chromium binary. Standard Playwright browser installation was blocked by the network gateway.",
+  "alternative_executed": "Compiled React functional DOM checks through real FastAPI, plus actual loopback HTTP acceptance.",
+  "docker": "unavailable",
+  "access_controls_changed": false
+}

@@ -1,0 +1,87 @@
+{
+  "status": "passed",
+  "application_version": "2.2.0",
+  "verified_at_utc": "2026-12-04T03:02:55.656256+00:00",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "environment": "Fresh extracted source ZIP; POSIX native launcher; isolated synthetic SQLite; installed dependencies explicitly reused",
+  "dependency_installation": "Not exercised: existing .venv reused by symlink with --skip-install",
+  "windows_acceptance": false,
+  "network_first_install": false,
+  "native_browser_exercised": false,
+  "external_ai_called": false,
+  "live_email_sent": false,
+  "source_simulator_started": false,
+  "checks": [
+    "A fresh ZIP excludes private configuration, credentials, databases, caches, dependencies and optional local model weights; every extracted file matches its archived SHA-256.",
+    "Shipped run_local.py --skip-install --no-simulator performs setup, additive migrations and bootstrap, then serves healthy ActionLoop AI 2.2.0 over a free loopback port.",
+    "Setup generates 11 unique private passwords; separate generated accounts authenticate; compiled assets, 60-team bootstrap, growth definitions/waves and disabled external providers are available.",
+    "Actual authenticated APIs create, independently approve and publish a new native growth measure; the explicit assistant context and frozen evidence preserve its exact source value and wave.",
+    "Restored management reporting freezes the new growth measurement and accepts independent approval without queueing or sending email.",
+    "A clean stop and shipped-launcher restart preserve generated credentials, configuration, the newly approved measure, exact native values and lineage, frozen evidence and approved report without reseeding original rows.",
+    "The single shipped migration head, 1,344 original observations, complete original observation/dimension hashes, SQLite integrity and foreign keys remain valid before and after restart."
+  ],
+  "source_archive": {
+    "file_count": 403,
+    "uncompressed_bytes": 21606849,
+    "source_tree_sha256": "875b5a29ea6eadb62917e9b273b13aacc39ca55cd2deb1949aea4fe35ad20ad2",
+    "archive_sha256": "cdfc641a88a2ce9a31287a8980edf5f335bf3d5e1b0ecc60ce3f20b3f924aff6"
+  },
+  "first_startup_seconds": 6.846,
+  "first_shutdown_exit_code": 0,
+  "restart_startup_seconds": 3.942,
+  "initial_database": {
+    "counts": {
+      "observations": 1344,
+      "dimensions": 13440,
+      "growth_definitions": 1,
+      "growth_waves": 4,
+      "growth_imports": 4,
+      "growth_readings": 64,
+      "management_reports": 0
+    },
+    "legacy_row_hashes": {
+      "observations": "8cf751af714b83561a988961d6c431f0b8f3ac85cc912177abe1c413ec414682",
+      "dimensions": "a19dda45e4001598367dcdb1baaa48b8ca87a8690b78074539e6156ade3f24b3"
+    },
+    "migration_heads": [
+      "0006_growth_measurement"
+    ],
+    "integrity_check": "ok",
+    "foreign_key_violations": 0
+  },
+  "final_database": {
+    "counts": {
+      "observations": 1344,
+      "dimensions": 13440,
+      "growth_definitions": 2,
+      "growth_waves": 5,
+      "growth_imports": 5,
+      "growth_readings": 65,
+      "management_reports": 1
+    },
+    "legacy_row_hashes": {
+      "observations": "8cf751af714b83561a988961d6c431f0b8f3ac85cc912177abe1c413ec414682",
+      "dimensions": "a19dda45e4001598367dcdb1baaa48b8ca87a8690b78074539e6156ade3f24b3"
+    },
+    "migration_heads": [
+      "0006_growth_measurement"
+    ],
+    "integrity_check": "ok",
+    "foreign_key_violations": 0
+  },
+  "expected_migration_head": "0006_growth_measurement",
+  "generated_account_count": 11,
+  "unique_generated_passwords": true,
+  "credentials_preserved_on_restart": true,
+  "source_rows_unchanged": true,
+  "native_test_value": 3.4567890123456,
+  "measurement_source_hash": "bdcc9b32798e44e570efec8d66ff13a487a42644747a34b1a351251696b262df",
+  "report_snapshot_hash": "1e46b80b2ff27702ac3fcb48abf8400a8688d76b4a5cfb68e51d91a219104e16",
+  "dependency_check": "No broken requirements found",
+  "core_requirements_sha256": "6b0ae34cbd57d20f6643f7253e0d9164f375b28ff4aceeccc4abcd6cc64fba98",
+  "second_shutdown_exit_code": 0,
+  "working_private_configuration_unchanged": true,
+  "temporary_installation_and_credentials_removed": true,
+  "elapsed_seconds": 13.819,
+  "check_count": 7
+}

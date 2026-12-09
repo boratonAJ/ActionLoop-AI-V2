@@ -14,7 +14,7 @@ export async function api<T=any>(path:string, options:RequestInit={}, retried=fa
  if(token)headers.Authorization='Bearer '+token;
  if(options.body && !(options.body instanceof FormData))headers['Content-Type']='application/json';
  const r=await fetch('/api/v1'+path,{...options,headers,credentials:'include'});
- if(r.status===401 && !retried && !path.startsWith('/auth/') && await renew())return api<T>(path,options,true);
+ if(r.status===401 && !retried && (path==='/auth/logout'||!path.startsWith('/auth/')) && await renew())return api<T>(path,options,true);
  if(!r.ok){let detail:any;try{detail=(await r.json()).detail}catch{detail='Request failed.'}
   const message=typeof detail==='string'?detail:Array.isArray(detail)?detail.map((d:any)=>d.msg??String(d)).join('; '):JSON.stringify(detail);
   throw new APIError(message,r.status);

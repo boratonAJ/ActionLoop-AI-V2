@@ -3,9 +3,9 @@ from __future__ import annotations
 import copy
 import json
 import logging
-import types
 import httpx
 import pytest
+from conftest import mock_openai
 from app import config as C, live_ai
 from app.live_diagnostics import classify_failure, log_failure, user_message
 
@@ -57,7 +57,7 @@ def test_content_free_local_classification(exc,expected,caplog):
 def test_incomplete_output_is_distinguished_from_invalid_evidence():
     report=classify_failure(ValueError('Incomplete provider response'),stage='response_envelope',raw={
         'id':'resp_example','status':'incomplete','incomplete_details':{'reason':'max_output_tokens'},
-        'output':[{'content':[{'type':'output_text','text':'private-content'}]}],
+        'output':[{'type':'message','role':'assistant','content':[{'type':'output_text','text':'private-content'}]}],
         'usage':{'input_tokens':80,'output_tokens':3000}})
     assert report['code']=='OPENAI_OUTPUT_LIMIT' and report['output_tokens']==3000
     assert 'private-content' not in json.dumps(report)
@@ -101,7 +101,7 @@ def narrative(evidence):
     ('timeout','OPENAI_TIMEOUT'),
 ])
 def test_actual_route_has_safe_actionable_failure(actors,monkeypatch,caplog,scenario,expected):
-    for k,v in {'LIVE_AI':True,'OPENAI_KEY':'sk-private-test-only','OPENAI_MODEL':'mock-model',
+    for k,v in {'LIVE_AI':True,'AI_APPROVED':True,'OPENAI_KEY':'sk-private-test-only','OPENAI_MODEL':'mock-model',
                 'INPUT_USD_PER_M':1.,'OUTPUT_USD_PER_M':2.,'AI_DAILY_REQUESTS':10000,
                 'AI_DAILY_USD':1000.,'AGENT_REQUESTS_PER_MINUTE':10000}.items():
         monkeypatch.setattr(C,k,v)
@@ -121,16 +121,16 @@ def test_actual_route_has_safe_actionable_failure(actors,monkeypatch,caplog,scen
             elif scenario=='timeout':raise httpx.ReadTimeout('sk-private-test-only')
             elif scenario=='invalid_envelope':body=[]
             elif scenario=='incomplete':body.update(status='incomplete',incomplete_details={'reason':'max_output_tokens'})
-            elif scenario=='refusal':body['output']=[{'content':[{'type':'refusal','refusal':'PRIVATE-PROVIDER-TEXT'}]}]
+            elif scenario=='refusal':body['output']=[{'type':'message','role':'assistant','content':[{'type':'refusal','refusal':'PRIVATE-PROVIDER-TEXT'}]}]
             elif scenario!='empty':
                 text=narrative(p['facts'][0]['evidence_ids'][0])
                 if scenario=='invalid_evidence':text['selected_evidence_ids']=['unavailable']
                 if scenario=='invented_number':text['summary']['text']='There was a 999 percent improvement.'
                 text=__import__('json').dumps(text)
                 if scenario=='invalid_json':text='PRIVATE-PROVIDER-TEXT'
-                body['output']=[{'content':[{'type':'output_text','text':text}]}]
+                body['output']=[{'type':'message','role':'assistant','content':[{'type':'output_text','text':text}]}]
             return httpx.Response(status,json=body,headers={'x-request-id':'req_fixture'},request=response_request)
-    monkeypatch.setattr(live_ai,'httpx',types.SimpleNamespace(Client=Fake,HTTPError=httpx.HTTPError))
+    mock_openai(monkeypatch, Fake().post)
     with caplog.at_level(logging.WARNING,logger='actionloop.live_provider'):
         r=actors['analyst'].post('/api/v1/agent/ask',json={
             'question':'Which team needs attention this quarter, and why?','context':CTX,'live':True})

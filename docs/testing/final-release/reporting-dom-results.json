@@ -1,0 +1,25 @@
+{
+  "transport": "Compiled React in jsdom + real FastAPI TestClient over local pipes",
+  "native_browser": "not exercised by this DOM harness",
+  "limitations": [
+    "No native browser rendering, responsive layout, cookie, CORS or CSP acceptance is claimed.",
+    "No external provider or real email delivery is used."
+  ],
+  "checks": [
+    "Original workspace login, scoped Reporting navigation and independent communication/action/outcome overview render with real server data",
+    "Separate email settings UI shows three provider alternatives and console-only mode",
+    "Actual report builder persists selected authorized recipient, manager context and frozen evidence; author cannot approve the draft",
+    "Draft editor changes subject and note while retaining original evidence snapshot",
+    "Report evidence drawer exposes the exact authorized stored snapshot and its SHA-256 fingerprint, preserving provenance inspection",
+    "A separate reviewer approves the exact edited report through the actual React action",
+    "Coordinator confirms exact recipients, queues approved report and sees console-simulated delivery after real worker tick",
+    "Schedule controls persist latest-published-quarter weekly preparation, pause/resume, and worker generates only an unapproved draft",
+    "Manager authenticates independently before the signed deep link resolves; opening the link does not acknowledge or mutate the report",
+    "Explicit manager acknowledgment updates only communication evidence; action completion and outcome counts remain unchanged",
+    "Delivery evidence, immutable snapshot inspection and chronological audit events render for the authorized manager",
+    "Embedded assistant answers accountability question from current records and opens the Reporting workspace without sending messages"
+  ],
+  "browser_errors": [],
+  "status": "passed",
+  "check_count": 12
+}

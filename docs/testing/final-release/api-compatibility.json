@@ -1,0 +1,44 @@
+{
+  "baseline_operations": 96,
+  "merged_operations": 105,
+  "removed": [],
+  "added": [
+    [
+      "/api/v1/agent/history/{turn_id}",
+      "delete"
+    ],
+    [
+      "/api/v1/data/onboarding",
+      "get"
+    ],
+    [
+      "/api/v1/data/onboarding",
+      "post"
+    ],
+    [
+      "/api/v1/data/onboarding/{bid}",
+      "get"
+    ],
+    [
+      "/api/v1/data/onboarding/{bid}/approve",
+      "post"
+    ],
+    [
+      "/api/v1/data/onboarding/{bid}/validate",
+      "post"
+    ],
+    [
+      "/api/v1/insights",
+      "get"
+    ],
+    [
+      "/api/v1/insights",
+      "post"
+    ],
+    [
+      "/api/v1/interventions/{iid}",
+      "delete"
+    ]
+  ],
+  "all_baseline_operations_preserved": true
+}

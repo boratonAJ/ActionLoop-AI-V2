@@ -1,0 +1,15 @@
+{
+  "environment": "Linux; fresh virtual environment; shipped compiled frontend",
+  "status": "passed",
+  "checks": [
+    "First-run launcher created its virtual environment, installed dependencies, migrated, seeded and served version 2.1.0",
+    "Generated private credentials authenticate and the retained 60-team demonstration dashboard loads",
+    "Restored management reporting and accountability answer work through the documented launcher",
+    "Fresh native database has the unified head, 1344 observations and valid foreign keys",
+    "New installation keeps live AI, external egress approval and live email disabled"
+  ],
+  "external_ai_called": false,
+  "live_email_sent": false,
+  "startup_seconds": 35.75,
+  "check_count": 5
+}

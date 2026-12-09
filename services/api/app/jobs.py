@@ -16,7 +16,8 @@ try:
     celery_app=Celery('actionloop',broker=REDIS_URL or 'redis://redis:6379/0',backend=REDIS_URL or 'redis://redis:6379/0')
     celery_app.conf.update(task_serializer='json',accept_content=['json'],result_serializer='json',timezone='UTC',enable_utc=True,
         task_acks_late=True,worker_prefetch_multiplier=1,broker_connection_retry_on_startup=True,
-        beat_schedule={'daily-housekeeping':{'task':'actionloop.housekeeping','schedule':3600.}})
+        beat_schedule={'daily-housekeeping':{'task':'actionloop.housekeeping','schedule':3600.},
+            'management-reporting':{'task':'actionloop.management_reporting','schedule':30.}})
 except ImportError:celery_app=None
 
 
@@ -68,3 +69,7 @@ if celery_app:
     def report_task(jid):execute_report(jid)
     @celery_app.task(name='actionloop.housekeeping')
     def maintenance_task():housekeeping()
+    @celery_app.task(name='actionloop.management_reporting')
+    def management_reporting_task():
+        from .reporting_jobs import process_reporting_tick
+        return process_reporting_tick()

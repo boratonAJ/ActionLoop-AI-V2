@@ -1,0 +1,98 @@
+{
+  "scope": "Frontend comparison and integration against November 19 management-reporting baseline",
+  "incoming_functionality_merged": [
+    "Dashboard-linked questions with anchored metric, quarter, method, lag and filter context",
+    "Conversational clarifications, follow-up questions, per-turn history deletion, stale-response protection, session-scoped live-mode selection and recorded timestamps",
+    "Separate local analytical evidence, approved-guidance retrieval status and conflict disclosures, verified insights and action-option comparisons",
+    "Verified-insight register; editable proposal safeguards and review date; concurrent events; execution timeline; final disposition",
+    "Dataset onboarding for CSV/XLSX with mapping, validation, aggregate preview, coverage questions, independent publication and contextual assistant",
+    "Improved charts, signed associations, labeled distributions, accessible tables, outcome selectors and evaluation comparisons",
+    "Readable source synchronization, multi-team trial, finance ledger, operational status and governance interfaces",
+    "Split/full-width/hidden assistant layouts, pointer and keyboard resizing, font-size preference and local credential-file sign-in"
+  ],
+  "baseline_features_preserved": [
+    "ReportingWorkspace and reporting.css byte-identical to baseline",
+    "Reporting navigation, title, View union, accountability assistant routing and Act-tab shortcut",
+    "Report ID/token initial sign-in and reporting deep-link routing",
+    "Reporting UI stays available if dashboard request fails",
+    "Interactive scripted landing demonstration and three topic tabs",
+    "Animated ActionLoop logo with pause/resume and reduced-motion support",
+    "Animated landing tagline, polished typography and responsive landing layout",
+    "Full trial/ledger input editing retained through optional validated structured-data editors"
+  ],
+  "repairs_beyond_mechanical_merge": [
+    "Trial placebo object renders effect, interval, p-value and warning instead of unavailable numeric formatting",
+    "Baseline-slope diagnostics and complete trial/finance calculation records remain inspectable",
+    "Ledger provenance includes source-line IDs and source-document references",
+    "Line chart supports negative trial values without reversing its scale",
+    "Document fetches verify signed-in identity before opening evidence drawer",
+    "Build checks configuration and TypeScript diagnostics before emit; appends baseline reporting.css",
+    "SVG chart title content uses one text string to avoid React 19 title warnings",
+    "Restored exact saved evidence payloads and fingerprint/provenance in the shared source drawer, including management reports and accountability evidence"
+  ],
+  "verification": {
+    "typescript": "npm run typecheck: PASS",
+    "production_build": "npm run build:production: PASS",
+    "browser_e2e": "Delegated to verification agent; no browser claim in this audit",
+    "targeted_frontend_contracts": "Negative trial scale, placebo object rendering and baseline-slope diagnostics: PASS",
+    "reporting_dom": "12/12 PASS: compiled React with real FastAPI TestClient; includes exact management-report snapshot/fingerprint assertion",
+    "reporting_dom_result": "work/verification/final-evidence/reporting-dom-results.json"
+  },
+  "baseline_preservation_checks": {
+    "reporting.tsx": true,
+    "reporting.css": true
+  },
+  "source_changes": [
+    {
+      "path": "src/agent_support.tsx",
+      "status": "modified",
+      "sha256": "595b47459eb51bf0369771aa9371020621712b5cc5835336e8f5238b256677d0"
+    },
+    {
+      "path": "src/api.ts",
+      "status": "modified",
+      "sha256": "4a2015cc8d09e4be0c22d58aed4ca8ee7ec31ad36fb56def12bffd9d0edf04f1"
+    },
+    {
+      "path": "src/charts.tsx",
+      "status": "modified",
+      "sha256": "fb52c99ee20e861fee49403cad4d027df532cc70452c20e9ee4f4536a4e29cce"
+    },
+    {
+      "path": "src/main.tsx",
+      "status": "modified",
+      "sha256": "d09f4cfd1ca562841e8c14ae56792bf038694cf70d5d1566cdb7b2181e978d36"
+    },
+    {
+      "path": "src/onboarding.tsx",
+      "status": "added",
+      "sha256": "9f4cced2cff54bb2843cd8aa02e0fdb89ecdd19f7cf62fb75edac2fafce45652"
+    },
+    {
+      "path": "src/platform.tsx",
+      "status": "modified",
+      "sha256": "16818dae10b05bc1de419ea5e670bf7768bde714f94fb2b37bb2eceda5099e13"
+    },
+    {
+      "path": "src/store.ts",
+      "status": "modified",
+      "sha256": "4f605449a46260b1915fa8ca973dbf09ace5f23631f78a66dfbb0eaec6e9b129"
+    },
+    {
+      "path": "src/styles.css",
+      "status": "modified",
+      "sha256": "ede05e8be8d047cd55bd0f691e8bc44569a9ca1a83ca8ef9d4bf576545b62e2e"
+    },
+    {
+      "path": "src/types.ts",
+      "status": "modified",
+      "sha256": "f7a5ecb2c6cab87cc5d895e9305e88dcd174ee907741ae57a7cfc70afa41960f"
+    },
+    {
+      "path": "build.cjs",
+      "status": "modified",
+      "sha256": "00f994b5222b33f0dcca1fff1b69e9736d22934bd773199e7adb5baeb28c504c"
+    }
+  ],
+  "additional_regression_script": "scripts/testing/reporting_dom_verify.cjs"
+}

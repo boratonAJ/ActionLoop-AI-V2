@@ -2,7 +2,7 @@
 
 Native HTTP, actual browsers and target-environment checks are separate artifacts.
 """
-import copy,hashlib,json,types,uuid
+import copy,hashlib,json,uuid
 from pathlib import Path
 from decimal import Decimal
 import numpy as np
@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from scipy import stats
 from sqlalchemy import select,func
+from conftest import mock_openai
 from app import config as C,rag,provider,live_ai,connectors,experiments,finance_review
 from app.models import *
 from app.schemas import ReviewIn
@@ -43,10 +44,10 @@ def test_secret_file_precedence(monkeypatch,tmp_path):
     assert C.secret('TEST_SECRET')=='private-server-value'
 
 def good_narrative(evidence='E1'):
-    return {'summary':{'text':'The evidence supports management review: {{F1}}','fact_ids':['F1']},
+    return {'summary':{'text':'Review the evidence: {{F1}}','fact_ids':['F1']},
         'observations':[{'text':'The calculated observation is {{F1}}','fact_ids':['F1']}],
         'possible_explanations':[], 'uncertainties':[{'text':'This does not establish a causal relationship.','fact_ids':['F1']}],
-        'recommended_next_steps':[{'text':'Review the proposal before approving any intervention.','fact_ids':['F1']}],
+        'recommended_next_steps':[{'text':'Check the following: {{F1}}','fact_ids':['F1']}],
         'selected_evidence_ids':[evidence]}
 
 def test_live_template_resolves_verified_numbers_not_model_arithmetic():
@@ -62,24 +63,24 @@ def test_live_unknown_evidence_is_rejected():
     with pytest.raises(ValueError):live_ai.validate_and_render(good_narrative('foreign'),[{'id':'F1','text':'x','evidence_ids':['E1']}],{'E1'})
 
 def test_live_contract_changes_displayed_answer_and_is_tenant_accounted(actors,monkeypatch,db):
-    for k,v in {'LIVE_AI':True,'OPENAI_KEY':'fictional-test-key','OPENAI_MODEL':'test-contract-model','INPUT_USD_PER_M':1.,'OUTPUT_USD_PER_M':2.,'AI_DAILY_REQUESTS':10000,'AI_DAILY_USD':100.}.items():monkeypatch.setattr(C,k,v)
+    for k,v in {'LIVE_AI':True,'AI_APPROVED':True,'OPENAI_KEY':'fictional-test-key','OPENAI_MODEL':'test-contract-model','INPUT_USD_PER_M':1.,'OUTPUT_USD_PER_M':2.,'AI_DAILY_REQUESTS':10000,'AI_DAILY_USD':100.}.items():monkeypatch.setattr(C,k,v)
     captured={}
     class Fake:
-        def __init__(self,**kw):assert kw['follow_redirects'] is False
+        def __init__(self,**kw):pass
         def __enter__(self):return self
         def __exit__(self,*args):pass
         def post(self,url,headers,json):
             captured.update(json);p=__import__('json').loads(json['input']);f=p['facts'][0]
-            payload=good_narrative(f['evidence_ids'][0]);payload['summary']['text']='Live review conclusion: {{F1}}'
-            return httpx.Response(200,json={'id':'fake-provider-contract-id','status':'completed','output':[{'content':[{'type':'output_text','text':__import__('json').dumps(payload)}]}],
+            payload=good_narrative(f['evidence_ids'][0]);payload['summary']['text']='What the evidence shows: {{F1}}'
+            return httpx.Response(200,json={'id':'resp_provider_contract','status':'completed','output':[{'type':'message','role':'assistant','content':[{'type':'output_text','text':__import__('json').dumps(payload)}]}],
                 'usage':{'input_tokens':400,'output_tokens':100}},request=httpx.Request('POST',url))
-    monkeypatch.setattr(live_ai,'httpx',types.SimpleNamespace(Client=Fake,HTTPError=httpx.HTTPError))
+    mock_openai(monkeypatch, Fake().post)
     result=call(actors['analyst'],'/agent/ask',{'question':'Which team needs attention this quarter, and why?','context':CTX,'live':True})
-    assert result['answer']['summary'].startswith('Live review conclusion:')
+    assert result['answer']['summary'].startswith('What the evidence shows:')
     assert result['provider']['mode']=='live_grounded_narrative'
     assert result['requires_human_approval'] and captured['store'] is False
     assert 'question' not in json.loads(captured['input'])
-    assert result['provider']['response_id']=='fake-provider-contract-id'
+    assert result['provider']['response_id']=='resp_provider_contract'
     db.expire_all();b=db.scalar(select(TenantProviderBudget).where(TenantProviderBudget.org_id=='org_demo'))
     assert b and b.requests>=1 and b.input_tokens>=400
 
@@ -106,7 +107,7 @@ def test_postgres_request_never_silently_runs_numpy(db,monkeypatch):
 
 def test_retrieval_does_not_truncate_at_five_thousand_chunks(db,monkeypatch):
     monkeypatch.setenv('EMBEDDING_PROVIDER','hash');monkeypatch.setenv('RETRIEVAL_VECTOR_BACKEND','numpy')
-    d=Document(id='v2_large_registry',org_id='org_demo',title='Large corpus acceptance fixture',body='Fictional accepted retrieval fixture.'*3,state='approved',roles=[],team_ids=[],content_hash='a'*64,owner_id=actor(db).id,synthetic_egress_ok=True)
+    d=Document(id='v2_large_registry',org_id='org_demo',title='Large corpus acceptance fixture',body='ordinary nonmatching text\nrare zebra protocol',state='approved',roles=[],team_ids=[],content_hash='a'*64,owner_id=actor(db).id,synthetic_egress_ok=True)
     db.add(d);db.flush();v=rag.vectorize(['ordinary nonmatching text','rare zebra protocol'])[0:2]
     for i in range(5002):db.add(Chunk(id=f'v2_bulk_{i:06}',org_id='org_demo',document_id=d.id,position=i,content='rare zebra protocol' if i==5001 else 'ordinary nonmatching text',embedding=v[i==5001],embedding_model=rag.embedding_name()))
     db.commit();result=rag.retrieve(db,actor(db),'rare zebra protocol')

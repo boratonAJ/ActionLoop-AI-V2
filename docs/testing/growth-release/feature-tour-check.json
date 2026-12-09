@@ -1,0 +1,247 @@
+{
+  "status": "passed",
+  "artifact": "ActionLoop_AI_v2_2_0_Feature_Tour.html",
+  "sha256": "cb440a427ce1b03033264a1f08e5408426178f396039f1f965f0924c332548b1",
+  "verification": "Installed jsdom executing the standalone wrapper with network loading blocked; parsed every embedded capture. This does not verify native browser layout or sandbox enforcement.",
+  "checks": {
+    "copies_identical": true,
+    "wrapper_scripts_parse": true,
+    "expected_distinct_sources": 26,
+    "chapter_selectors": 26,
+    "next_transitions_including_wrap": 26,
+    "previous_transitions_including_wrap": 26,
+    "return_to_first": 26,
+    "asserted_navigation_states": 105,
+    "wrapper_required_external_resources": 0,
+    "iframe_declares_empty_sandbox": true,
+    "static_and_native_limits_explicit": true,
+    "embedded_captures_resource_audited": 26,
+    "capture_required_external_resources": 0,
+    "embedded_data_url_images": 0,
+    "optional_external_reading_links": 5,
+    "capture_scripts": 0,
+    "signin_or_credential_material": false,
+    "jsdom_errors": 0,
+    "network_requests": 0,
+    "inline_svg_elements": 645,
+    "image_elements": 0
+  },
+  "findings": [
+    "All 26 chapter selectors, previous and next navigation including wraparound, and return-to-first controls update the matching iframe srcdoc/title, chapter metadata and active selector.",
+    "The wrapper and all embedded captures use inline styles and inline SVG visuals with system-font fallbacks; no image, font, stylesheet, script or CSS url/import depends on a network or local-file asset. Five optional external reading hyperlinks are not display dependencies.",
+    "Reviewed labels and values are coherent: native growth units, approved scoring/version identity, CSV/privacy/XLSX states, protocol windows/target/teams, 40 eligible/30 assessed/20 achieved application evidence, outcome limitations, and established workspace headings.",
+    "Corrected two explanatory captions to match the captured stage: the lesson is awaiting independent review and onboarding is validated/ready for independent review. The captions distinguish the subsequent independently verified approval/publication steps.",
+    "All embedded capture body text matches its actual source HTML. No application source or captured application markup was changed. Only the two tour captions and onboarding title were corrected.",
+    "Static/native limitations are explicit. This QA does not establish native browser rendering, iframe sandbox enforcement, cookie, CORS or CSP behavior."
+  ],
+  "chapters": [
+    {
+      "chapter": 1,
+      "title": "A direct measure of growth",
+      "source": "dom/01-native-growth-results.html",
+      "heading": "Growth & development",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 2,
+      "title": "Define the instrument before scoring",
+      "source": "dom/12-measure-definition-editor.html",
+      "heading": "Growth & development",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 3,
+      "title": "Review and freeze the measurement definition",
+      "source": "dom/13-approved-measure-definition.html",
+      "heading": "Growth & development",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 4,
+      "title": "Inspect actual data before publication",
+      "source": "dom/02-native-import-preview.html",
+      "heading": "Growth & development",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 5,
+      "title": "Withhold insufficient cells",
+      "source": "dom/03-protected-import-preview.html",
+      "heading": "Growth & development",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 6,
+      "title": "Correct a source while preserving history",
+      "source": "dom/09-reviewed-excel-correction.html",
+      "heading": "Growth & development",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 7,
+      "title": "Prespecify the managerial decision",
+      "source": "dom/15-pilot-and-decision-rubric-editor.html",
+      "heading": "Growth & development",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 8,
+      "title": "Connect the intervention to a reviewed plan",
+      "source": "dom/04-reviewed-growth-protocol.html",
+      "heading": "Growth & development",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 9,
+      "title": "Record what happened at each stage",
+      "source": "dom/14-delivery-evidence-editor.html",
+      "heading": "Growth & development",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 10,
+      "title": "Corroborate application separately from delivery",
+      "source": "dom/05-reviewed-application-evidence.html",
+      "heading": "Growth & development",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 11,
+      "title": "Use the existing intervention approval workflow",
+      "source": "dom/10-registered-outcome-proposal.html",
+      "heading": "Interventions & approvals",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 12,
+      "title": "Compare the planned outcome in its native units",
+      "source": "dom/07-standard-growth-evaluation.html",
+      "heading": "Impact & learning",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 13,
+      "title": "Evaluate a multi-team registered source",
+      "source": "dom/06-governed-growth-trial.html",
+      "heading": "Growth & development",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 14,
+      "title": "Make insufficient evidence actionable",
+      "source": "dom/08-inconclusive-measurement-lesson.html",
+      "heading": "Impact & learning",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 15,
+      "title": "Keep questions attached to the selected evidence",
+      "source": "dom/11-growth-assistant-context.html",
+      "heading": "Growth & development",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 16,
+      "title": "Preserved workspace: Dashboard",
+      "source": "lifecycle-dom/workspace-dashboard.html",
+      "heading": "Good morning, Jordan",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 17,
+      "title": "Preserved workspace: Teams",
+      "source": "lifecycle-dom/workspace-teams.html",
+      "heading": "Team health & performance",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 18,
+      "title": "Preserved workspace: Feedback",
+      "source": "lifecycle-dom/workspace-feedback.html",
+      "heading": "Feedback intelligence",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 19,
+      "title": "Preserved workspace: Analytics",
+      "source": "lifecycle-dom/workspace-analytics.html",
+      "heading": "Analytics workbench",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 20,
+      "title": "Preserved workspace: Interventions",
+      "source": "lifecycle-dom/workspace-interventions.html",
+      "heading": "Interventions & approvals",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 21,
+      "title": "Preserved workspace: Impact & learning",
+      "source": "lifecycle-dom/workspace-impact-learning.html",
+      "heading": "Impact & learning",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 22,
+      "title": "Preserved workspace: Reporting",
+      "source": "lifecycle-dom/workspace-reporting.html",
+      "heading": "Management reporting & accountability",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 23,
+      "title": "Preserved workspace: Governance",
+      "source": "lifecycle-dom/workspace-governance.html",
+      "heading": "Data & governance",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 24,
+      "title": "Preserved evaluation record",
+      "source": "lifecycle-dom/evaluation-record.html",
+      "heading": "Impact & learning",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 25,
+      "title": "Preserved action-to-learning history",
+      "source": "lifecycle-dom/closed-intervention-timeline.html",
+      "heading": "Interventions & approvals",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    },
+    {
+      "chapter": 26,
+      "title": "Preserved dataset mapping and review",
+      "source": "lifecycle-dom/reviewed-dataset-onboarding.html",
+      "heading": "Data & governance",
+      "required_external_resources": 0,
+      "source_text_matches": true
+    }
+  ]
+}

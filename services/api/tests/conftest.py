@@ -4,8 +4,11 @@ from pathlib import Path
 import pytest
 
 TEST_DIR=Path(tempfile.mkdtemp(prefix='actionloop-tests-'))
-os.environ.update(ACTIONLOOP_DATA_DIR=str(TEST_DIR),DATABASE_URL=f'sqlite:///{TEST_DIR / "test.db"}',ENVIRONMENT='test',
-    JWT_SECRET_KEY=secrets.token_urlsafe(64),ALLOWED_ORIGINS='http://testserver',ENABLE_LIVE_AI='false',APPROVE_SYNTHETIC_EGRESS='false',REDIS_URL='')
+os.environ.update(ACTIONLOOP_DATA_DIR=str(TEST_DIR),DATABASE_URL=f'sqlite:///{TEST_DIR / "test.db"}',
+    DATABASE_URL_FILE='',ENVIRONMENT='test',DATA_MODE='synthetic',JWT_SECRET_KEY=secrets.token_urlsafe(64),
+    JWT_SECRET_KEY_FILE='',ALLOWED_ORIGINS='http://testserver',ENABLE_LIVE_AI='false',APPROVE_SYNTHETIC_EGRESS='false',
+    AI_PROVIDER_MODE='openai',OPENAI_API_KEY='',OPENAI_API_KEY_FILE='',REDIS_URL='',REDIS_URL_FILE='',
+    SEED_CREDENTIALS_JSON='',SEED_CREDENTIALS_FILE=str(TEST_DIR/'credentials.json'))
 from app.db import Base,engine,SessionLocal
 from app.models import *
 from app.seed import seed,ACCOUNTS
@@ -37,3 +40,25 @@ def admin(actors):return actors['admin']
 @pytest.fixture
 def db(database):
     with SessionLocal() as s:yield s
+
+
+@pytest.fixture(autouse=True)
+def block_external_model_transport(monkeypatch):
+    from app import provider
+
+    def offline_only():
+        raise AssertionError('Tests must install a mock transport for the external model.')
+
+    monkeypatch.setattr(provider, '_transport', offline_only)
+
+
+def mock_openai(monkeypatch, responder):
+    import httpx
+    from app import provider
+
+    def send(request):
+        assert request.url == httpx.URL(provider.ENDPOINT)
+        assert request.method == 'POST'
+        return responder(str(request.url), request.headers, json.loads(request.content))
+
+    monkeypatch.setattr(provider, '_transport', lambda: httpx.MockTransport(send))

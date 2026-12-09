@@ -1,0 +1,28 @@
+{
+  "release": "2.2.0",
+  "prepared_on": "2026-12-03",
+  "timezone": "America/New_York",
+  "executed": [
+    "Linux Python 3.12 API and helper tests",
+    "SQLite fresh and additive migrations",
+    "React/TypeScript production build",
+    "Compiled React interactions with real FastAPI through isolated local pipes",
+    "Actual loopback HTTP and API restart",
+    "Synthetic assistant scenarios with mocked transport",
+    "Fresh extracted source archive using shipped POSIX native launcher with an explicitly reused installed virtual environment; clean stop/restart and row-hash preservation"
+  ],
+  "not_executed": [
+    "Native browser rendering, responsive layout and browser-enforced cookie/CORS/CSP acceptance",
+    "Docker, PostgreSQL/pgvector, Redis and Celery service runtime",
+    "Clean Windows/macOS first dependency installation",
+    "Hosted cloud deployment",
+    "Real email delivery",
+    "Real external model response",
+    "Prospective organizational impact or managerial decision-quality pilot"
+  ],
+  "native_browser_reason": "Chromium launcher exists but executable is absent; standard Playwright CDN and built-in fallback denied downloads. Separate cloud browser could not reach the local app and observation was blocked. No workaround attempted.",
+  "external_ai_called": false,
+  "live_email_sent": false,
+  "organizational_data_used": false,
+  "production_certified": false
+}

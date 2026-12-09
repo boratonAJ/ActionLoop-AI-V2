@@ -1,0 +1,42 @@
+[
+  {
+    "team_id": "org_demo_t000",
+    "item_key": "development_opportunity",
+    "native_mean": 3.5,
+    "eligible_n": 24,
+    "responded_n": 20,
+    "valid_n": 18,
+    "unscored_n": 1,
+    "missing_n": 1
+  },
+  {
+    "team_id": "org_demo_t000",
+    "item_key": "skill_application",
+    "native_mean": 2.5,
+    "eligible_n": 24,
+    "responded_n": 20,
+    "valid_n": 18,
+    "unscored_n": 1,
+    "missing_n": 1
+  },
+  {
+    "team_id": "org_demo_t001",
+    "item_key": "development_opportunity",
+    "native_mean": 3.7,
+    "eligible_n": 24,
+    "responded_n": 20,
+    "valid_n": 18,
+    "unscored_n": 1,
+    "missing_n": 1
+  },
+  {
+    "team_id": "org_demo_t001",
+    "item_key": "skill_application",
+    "native_mean": 2.7,
+    "eligible_n": 24,
+    "responded_n": 20,
+    "valid_n": 18,
+    "unscored_n": 1,
+    "missing_n": 1
+  }
+]

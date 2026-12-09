@@ -1,0 +1,38 @@
+{
+  "transport": "Compiled React in jsdom + real FastAPI TestClient over local pipes",
+  "native_browser": "Not exercised: native browser binary unavailable in verification environment",
+  "limitations": [
+    "Functional DOM/API evidence only; no browser layout, native cookie, CORS or CSP acceptance.",
+    "Synthetic data only; live AI, external models and real email are disabled."
+  ],
+  "checks": [
+    "Established landing branding and interactive preview lead to authenticated live-data dashboard",
+    "All eight original workspaces including management reporting remain navigable without React exceptions or API errors",
+    "Incoming assistant full-width, split-view, hide and show controls preserve the active workspace",
+    "Attention diagnosis uses real authorized calculations, transparent retrieval, source versions, readable evidence and multiple action options",
+    "Verified finding persists separately, then links to an editable intervention with review date, safeguards, costs and evaluation plan",
+    "Separate account reviews and approves the versioned proposal; author self-review is rejected by the server",
+    "Approved activation, task confirmation, fidelity check-in, concurrent event and completion evidence remain distinct recorded steps",
+    "Evaluation renders baseline/follow-up coverage, concurrent events and attribution limits, then persists an evaluation-linked learning draft",
+    "Independent lesson approval and final adapt disposition complete the linked observe-to-learn lifecycle with preserved timeline",
+    "Dataset CSV stages through actual multipart upload, confirms mapping and privacy declarations, validates three rows, and blocks self-publication",
+    "Independent publication exposes the new quarter and three team aggregates while preserving historical dashboard records",
+    "Stale assistant result cannot overwrite newer user-selected filters after the interface merge"
+  ],
+  "browser_errors": [],
+  "dom_snapshots": [
+    "workspace-teams.html",
+    "workspace-feedback.html",
+    "workspace-analytics.html",
+    "workspace-interventions.html",
+    "workspace-impact-learning.html",
+    "workspace-reporting.html",
+    "workspace-governance.html",
+    "workspace-dashboard.html",
+    "evaluation-record.html",
+    "closed-intervention-timeline.html",
+    "reviewed-dataset-onboarding.html"
+  ],
+  "status": "passed",
+  "check_count": 12
+}
