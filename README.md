@@ -1,14 +1,57 @@
 # ActionLoop AI
 
-**Unified 2.3.0 candidate:** See [integration decisions and limits](docs/UNIFIED_UPGRADE.md).
+**Unified 2.3.0 integration candidate:** See [integration decisions and limits](docs/UNIFIED_UPGRADE.md). This is not a certified production release.
 
 ### Intelligent Insights. Smarter Actions. Measurable Impact.
 
 ActionLoop AI is a local-first decision-support application that connects employee engagement signals with organizational outcomes and accountable interventions. Its central workflow is **Observe → Diagnose → Recommend → Approve → Intervene → Evaluate → Learn**, supported by a persistent, context-aware **Ask ActionLoop** sidebar.
 
-> **Growth upgrade 2.2.0:** The complete merged capstone release now includes versioned direct growth measures, dated measurement waves, independently reviewed publication, native-unit targets, delivery/skill/application evidence, governed source trials and inconclusive learning. All earlier workspaces remain. Read [START_HERE.md](START_HERE.md), the [growth upgrade guide](GROWTH_UPGRADE_GUIDE.md), the [measurement methods](docs/GROWTH_MEASUREMENT_METHODS.md), and the [current verification record](docs/testing/growth-release/VERIFICATION.md). The prior [2.1 merge report](MERGE_REPORT.md) remains historical provenance.
+> **Growth upgrade 2.2.0:** The complete merged capstone release includes versioned direct growth measures, dated measurement waves, independently reviewed publication, native-unit targets, delivery/skill/application evidence, governed source trials and inconclusive learning. All earlier workspaces remain. Read [START_HERE.md](START_HERE.md), the [growth upgrade guide](GROWTH_UPGRADE_GUIDE.md), the [measurement methods](docs/GROWTH_MEASUREMENT_METHODS.md), and the [historical growth verification record](docs/testing/growth-release/VERIFICATION.md). The prior [2.1 merge report](MERGE_REPORT.md) remains historical provenance.
 
 Inspect the [implemented feature tour](docs/testing/growth-release/ActionLoop_AI_v2_2_0_Feature_Tour.html) for 26 actual captured application states. It is a self-contained static HTML tour; controls in the captured screens are inactive and native-browser visual acceptance remains outstanding.
+
+## Unified upgrade
+
+The objective is one cohesive, agentic employee engagement and performance intelligence platform, not three separate applications or simply a survey dashboard or chatbot. Its evidence-driven operating model uses analytics, retrieval-augmented generation (RAG), orchestration and human oversight to observe signals, diagnose drivers, recommend actions, approve and execute interventions, evaluate impact and learn from reviewed lessons.
+
+| Source application | Role in the consolidation |
+|---|---|
+| ActionLoop AI V1 | Original analytical and agentic foundation |
+| ActionLoop AI V2 | Revised application with subsequent implementation changes |
+| Growth Upgrade v2.2.0 | Expanded growth measurement, development, reporting and governance |
+
+The source archives were compared by file and SHA-256, with divergent logic inspected. Growth v2.2.0 was selected as the broader baseline; its version number alone was not grounds to discard earlier functionality. Missing V2 capabilities were selectively restored rather than replacing entire newer modules. Other divergent shared files were inventoried but not exhaustively reconciled semantically. See the [source comparison](docs/UNIFIED_SOURCE_COMPARISON.json) and [integration decisions](docs/UNIFIED_UPGRADE.md).
+
+### Functional areas
+
+| Functional area | Integration status |
+|---|---|
+| Executive dashboard; engagement and performance analytics | Retained |
+| Team prioritization; Ask ActionLoop; natural-language interpretation; context-aware follow-ups; dashboard evidence investigation | Enhanced |
+| Employee feedback analytics; growth and development | Retained |
+| Intervention management; impact evaluation; continuous organizational learning | Retained |
+| Management reporting; email reporting and accountability; dataset onboarding | Retained |
+| Financial and ROI analysis; LLM and RAG integration | Retained |
+| Authentication and authorization; database migrations; local and cloud deployment configuration | Retained |
+
+**Retained** means the implementation remains in the package, not that every feature was independently retested in this release.
+
+### Improvements in the candidate
+
+**Intelligent Insights:** Restored V2 natural-language interpretation supports these intended analytical behaviors while preserving growth-measurement and reporting-accountability routing:
+
+| Example question | Intended behavior |
+|---|---|
+| Do teams with lower engagement miss more work? | Analyze the association between engagement and absenteeism |
+| And how did attendance change? | Analyze attendance trends separately |
+| Which team should we support first? | Prioritize teams using evidence |
+| Do engagement and productivity move together? | Analyze their association |
+| What should we try first with this team? | Recommend an intervention using the current team context |
+| Which observations are missing from this comparison? | Investigate coverage and protected observations |
+
+**Smarter Actions:** The intervention lifecycle retains evidence-linked recommendations, human verification, independent approval, safeguards, execution tracking and management accountability. Context-aware follow-ups help carry the selected team from diagnosis into intervention discussions.
+
+**Measurable Impact:** Dashboard evidence investigation covers eligible observations and comparable analytical pairs, missing and privacy-protected observations, historical coverage comparisons, team weighting, measurement limitations and suggested reliability follow-ups. These disclosures help distinguish what the evidence indicates from what it can support.
 
 ## Business scenario
 
@@ -38,7 +81,14 @@ The default assistant is a **deterministic analytical orchestrator**. Optional O
 
 ## Getting started
 
-- [GitHub repository QR code](docs/actionloop-github-qr.png): the repository is private; recipients need GitHub access.
+### Access the source
+
+[<img src="docs/actionloop-github-qr.png" alt="QR code for the ActionLoop AI GitHub repository" width="220">](https://github.com/boratonAJ/ActionLoop-AI-V2)
+
+Scan the QR code or open the [GitHub repository](https://github.com/boratonAJ/ActionLoop-AI-V2). The repository is private; recipients need GitHub access. Authorized users can also [download the current main branch as a ZIP](https://github.com/boratonAJ/ActionLoop-AI-V2/archive/refs/heads/main.zip).
+
+The PDF describes an original Unified v2.3.0 source package of **89 MB and 434 files including the release manifest**. Those figures describe that historical package, not necessarily the current GitHub ZIP. The PDF did not supply an accessible package URL; the GitHub ZIP above is the current repository snapshot, not a verified copy of that original archive.
+
 - [Local app QR code](docs/actionloop-local-qr.png): opens `http://localhost:8080` only on the device running the app. It is not a public access link.
 
 Select **Open workspace** on the landing page to sign in. The landing page uses larger, responsive typography for desktop and mobile.
@@ -54,6 +104,8 @@ On Windows, install Python **3.13** with its launcher and pip. Clone or extract 
 py -3.13 scripts/run_local.py
 ```
 
+Alternatively, run `.\Start-ActionLoop.ps1` from PowerShell in the application folder. Read [START_HERE.md](START_HERE.md) before installation and follow the launcher instructions.
+
 On macOS/Linux, run:
 
 ```sh
@@ -68,6 +120,8 @@ The first launch creates an isolated virtual environment, installs pinned Python
 3. Stop the application with Ctrl+C. Data remain under `.local/`; subsequent launches do not reset the dataset.
 
 If port 8080 is occupied, run `python scripts/run_local.py --port 8088` (using the appropriate Python command for your platform). Native mode uses **SQLite and local background tasks**; PostgreSQL, Redis and Celery are not running in this mode.
+
+For a complete source package, run `python scripts/verify_release.py` before startup or modification to check its files against [release-manifest.json](release-manifest.json). This checks consistency with the local inventory, not the authenticity of the inventory. The inventory reflects the README and QR updates after the original package verification; the GitHub checkout omits private email configuration and optional model assets, so it will report those listed files as missing rather than reproduce the original package's integrity result.
 
 ### New: management reporting and email configuration
 
@@ -124,6 +178,8 @@ Docker: PostgreSQL/pgvector + Redis/Celery + mounted local artifacts
 
 The dashboard, assistant, charts, exports and reports share canonical metric definitions and calculation functions. The assistant works with authorized, already-calculated evidence. Docker uses Nginx to serve the compiled frontend and proxy `/api` to FastAPI; native mode serves the frontend from the local application. Both modes use the same application code but maintain separate data. See the [architecture details](docs/ARCHITECTURE.md).
 
+The consolidated source also includes analytical services (KPIs, trends, NLP and associations), growth services (measurements, waves and skill application), intervention services (approval, tasks and execution), impact services (evaluation, ROI and learning), reporting services (briefings, email and accountability), and knowledge services (documents, RAG and citations). The backend provides REST APIs, JWT, role-based access and tenant/team scope. Optional governed LLM paths include OpenAI and Azure configuration alongside local operation. Data and infrastructure options include SQLite or PostgreSQL, pgvector/retrieval, Redis/Celery, model and document assets, synthetic datasets and approved connectors; deployment and governance assets include native installation, Docker, AWS, audit, backup and recovery. Their inclusion does not mean every external service has been deployed or verified.
+
 ## Demonstration data
 
 The retained core synthetic source manifest reconciles **15 CSV files and 30,505 rows**: 3 organizations, 11 business units, 27 departments, 84 teams, 16 quarters, 1,344 team-quarter observations, 13,440 dimension rows, 10,752 theme rows, **4,689 newly generated comments**, 44 interventions and related records. The latest simulated headcount across all organizations is 10,523; the principal demonstration organization has 60 teams and five units.
@@ -163,16 +219,42 @@ actionloop-ai/
 
 ## Validation and readiness
 
-The growth upgrade was checked against the pristine merged 2.1.0 release before integration. Backend regression tests, migrations from both original source builds, strict TypeScript compilation, a production React build, assistant trust scenarios, compiled-UI/real-API interactions, actual loopback HTTP, and persistence across restart are recorded in [the current verification record](docs/testing/growth-release/VERIFICATION.md). The release report explains which behavior was preserved or deliberately strengthened.
+The supplied Unified v2.3.0 upgrade report records the following results for its original integration candidate. These are historical release evidence, not new results from this README update or proof that the current GitHub snapshot has completed acceptance.
+
+| Verification area | Reported result |
+|---|---|
+| Access to all three source archives; file-level comparison | Passed; comparison completed |
+| Focused question-understanding and dashboard-assistant regression tests | 46 passed, 0 failed |
+| Original package SHA-256 inventory | 433 of 433 listed files verified |
+| Full backend regression suite | Incomplete; execution timed out |
+| Native browser acceptance; Docker deployment | Not verified |
+| Live OpenAI integration; live email delivery | Not verified |
+| Organizational effectiveness | Not established |
+
+See the [focused test log](docs/UNIFIED_FOCUSED_TESTS.txt), [partial full-suite log](docs/UNIFIED_PARTIAL_TESTS.txt) and [integration limitations](docs/UNIFIED_UPGRADE.md). The prior Growth v2.2.0 record reported **484 passing backend and helper tests**; that is historical provenance, not a newly completed Unified v2.3.0 full-suite run.
+
+The growth upgrade was checked against the pristine merged 2.1.0 release before integration. Backend regression tests, migrations from both original source builds, strict TypeScript compilation, a production React build, assistant trust scenarios, compiled-UI/real-API interactions, actual loopback HTTP, and persistence across restart are recorded in [the growth verification record](docs/testing/growth-release/VERIFICATION.md). The release report explains which behavior was preserved or deliberately strengthened.
 
 The UI interaction harness uses **compiled React in jsdom connected to the real FastAPI application**. Actual HTTP checks independently exercise Uvicorn, authentication/session rotation, source corrections, trial/finance review and restart. A fresh source-archive native-launcher check passed seven checks using an already installed Python environment with `--skip-install --no-simulator`; it did not test first-time dependency downloads or source-simulator startup through that launcher.
 
-Native browser rendering, responsive layout and browser-enforced cookie/CORS/CSP behavior could not be exercised here. Functional DOM snapshots and the styled tour captures are not native-browser screenshots. First-time network installation on a clean machine, Windows/macOS operation, Docker/PostgreSQL/Redis/Celery execution, cloud deployment, real model calls and real email delivery remain target-environment gates. No live email or paid model request was sent.
+The historical growth verification did not exercise native browser rendering, responsive layout or browser-enforced cookie/CORS/CSP behavior. Functional DOM snapshots and the styled tour captures are not native-browser screenshots. First-time network installation on a clean machine, Windows/macOS operation, Docker/PostgreSQL/Redis/Celery execution, cloud deployment, real model calls and real email delivery were target-environment gates for that verification. No live email or paid model request was sent.
 
 Historical evidence in `artifacts/`, `docs/legacy-v1/`, `docs/testing/management-reporting/` and the original phase guides remains available for provenance. Those earlier results are not the growth upgrade's acceptance record. This remains a synthetic local demonstration release; no organizational sign-off or attributable financial impact is claimed.
 
+### Remaining acceptance requirements
+
+- **Integration:** Complete semantic reconciliation of divergent shared files and demonstrate that required features from all three applications are integrated, enabled and tested.
+- **Data preservation:** Existing synthetic datasets were retained. Private runtime databases were not automatically combined, and complete record-level utilization across all three installations has not been verified. Use the documented installation import and migration utilities rather than overwriting an existing database.
+- **Security and AI:** The original distributable excluded existing credentials, connector secrets, private installation state and Git history. The deterministic analytical orchestrator and optional governed LLM integration remain; no paid external AI requests were made in the reported verification.
+- **Release gates:** Complete comprehensive regression, native-browser and browser-to-provider testing, data reconciliation, deployment verification and security acceptance before claiming production readiness.
+
+The recommended future target is **ActionLoop AI 3.0 — Enterprise Agentic Intelligence Platform** only after these gates are met. Its guiding principles remain: **Intelligent Insights** to understand what is happening and why; **Smarter Actions** to recommend, approve and execute evidence-based interventions; and **Measurable Impact** to evaluate outcomes and improve decisions.
+
 ## Further documentation
 
+- [Installation and startup](START_HERE.md), [unified integration decisions](docs/UNIFIED_UPGRADE.md), [source comparison](docs/UNIFIED_SOURCE_COMPARISON.json), [focused tests](docs/UNIFIED_FOCUSED_TESTS.txt) and [partial test run](docs/UNIFIED_PARTIAL_TESTS.txt)
+- [Historical merge report](MERGE_REPORT.md), [growth upgrade guide](GROWTH_UPGRADE_GUIDE.md), [growth measurement methods](docs/GROWTH_MEASUREMENT_METHODS.md) and [26-state feature tour](docs/testing/growth-release/ActionLoop_AI_v2_2_0_Feature_Tour.html)
+- [Restored workload use case](docs/WORKLOAD_CASE.md), [hosted prototype](docs/HOSTED_PROTOTYPE.md) and [release inventory](release-manifest.json)
 - [Management reporting module](docs/MANAGEMENT_REPORTING.md), [email configuration](docs/EMAIL_CONFIGURATION.md) and [upgrade guide](docs/MANAGEMENT_REPORTING_UPGRADE.md)
 - [Architecture](docs/ARCHITECTURE.md) and [AI/RAG contracts](docs/AI_AND_RAG.md)
 - [Data dictionary](docs/DATA_DICTIONARY.md) and [security](docs/SECURITY.md)

@@ -166,8 +166,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 18104,
-      "sha256": "ac140ae131dcfbb529953a4c5cf6f4338f297f0639fb8196bf630a5ba3669aea"
+      "bytes": 27456,
+      "sha256": "54de17740dcd7cb9853c8a829b5236aa9f5e04981be97a1e2855d93a1596e46c"
     },
     {
       "path": "START_HERE.md",
@@ -861,8 +861,8 @@
     },
     {
       "path": "docs/actionloop-github-qr.png",
-      "bytes": 17926,
-      "sha256": "3436a7cf23c71dfecfa0f1005365ccffe6282456984ad6e242d566e219e5adc0"
+      "bytes": 783,
+      "sha256": "a1451a8903d565232dcc3606314976e4280e43627e132176193e8e981b3eafde"
     },
     {
       "path": "docs/actionloop-local-qr.png",
