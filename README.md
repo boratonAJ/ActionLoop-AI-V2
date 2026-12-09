@@ -91,6 +91,11 @@ The PDF describes an original Unified v2.3.0 source package of **89 MB and 434 f
 
 - [Local app QR code](docs/actionloop-local-qr.png): opens `http://localhost:8080` only on the device running the app. It is not a public access link.
 
+### Presentation materials
+
+- [Executive pitch presentation (PowerPoint)](Presentation/ActionLoop_AI_Executive_Pitch_Updated_V2.pptx)
+- [48 × 36 poster (JPEG)](Presentation/ActionLoop_AI_Poster_48x36.jpg)
+
 Select **Open workspace** on the landing page to sign in. The landing page uses larger, responsive typography for desktop and mobile.
 The landing page also includes an interactive **Ask ActionLoop** preview. Try spotting a trend with the quarterly engagement chart, drafting an action, or evaluating impact. The examples are scripted with fictional data and do not call the assistant API or an external model.
 
