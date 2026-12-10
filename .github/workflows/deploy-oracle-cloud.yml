@@ -156,20 +156,7 @@ jobs:
           if [ -f ./credentials.local.txt ]; then
             cp ./credentials.local.txt ./deployment-output/DEMO_ACCOUNTS.txt
           else
-            echo "Creating credentials from JSON..."
-            python3 << 'PYSCRIPT_END'
-            import json
-            from pathlib import Path
-            creds_file = Path('.local/credentials.json')
-            if creds_file.exists():
-                creds = json.loads(creds_file.read_text())
-                output = Path('./deployment-output/DEMO_ACCOUNTS.txt')
-                lines = ['ACTIONLOOP AI - LOCAL DEMO ACCOUNTS', 'Keep this file private.']
-                lines.extend(f'{email:32s} {password}' for email, password in creds.items())
-                output.write_text('\n'.join(lines) + '\n')
-            else:
-                raise FileNotFoundError('No credentials found')
-          PYSCRIPT_END
+            python3 scripts/generate_creds.py ./deployment-output/DEMO_ACCOUNTS.txt
           fi
           
           # Create deployment info

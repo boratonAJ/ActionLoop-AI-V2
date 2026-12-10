@@ -1,0 +1,14 @@
+ACTIONLOOP AI - LOCAL DEMO ACCOUNTS
+Keep this file private.
+
+admin@actionloop.local           ASpQXEdLtRVdzICrK-PdBOBI
+executive@actionloop.local       rU3TEwb9RVBkQe0MkjRjpEP_
+manager@actionloop.local         p3I3fS4Qq0XJSAv48OyQIpQa
+analyst@actionloop.local         xKt2X7CCL-wdNSMk7TrXOUN9
+approver@actionloop.local        zeoq9VC9SzcqpV9DBzSa-O34
+hr@actionloop.local              D0J1Kof1CuHcti13Agm_dBL-
+reviewer1@actionloop.local       RR7xseX132SuuwBthQLDwWOr
+reviewer2@actionloop.local       EE-kHWm18VVRI5JgOaYZ4-wD
+auditor@actionloop.local         noDpTM_eyBfcryD62Xuo2xgG
+care@actionloop.local            2_i0ikO09NbgqslKrIB6R_Fn
+factory@actionloop.local         lhokzBM5ewUdztDFcWJHacWK
