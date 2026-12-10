@@ -1,4 +1,4 @@
-name: Deploy to Oracle Cloud (Fixed)
+name: Deploy to Oracle Cloud
 
 on:
   workflow_dispatch:
@@ -25,130 +25,46 @@ jobs:
         uses: docker/setup-buildx-action@v3
       
       - name: Run setup.py to create all configuration
-        run: |
-          echo "Setting up configuration using setup.py (the working local method)..."
-          python scripts/setup.py
-          
-          echo ""
-          echo "✅ Configuration files created:"
-          echo "  .env → Main configuration"
-          echo "  .env.connectors → Connector credentials"
-          echo "  .local/credentials.json → Demo account passwords"
-          echo "  .local/source-systems.json → Source systems registry"
-          echo "  config/email.env → Email configuration"
-          
-          echo ""
-          echo "Current .env file:"
-          cat .env
-
-      - name: Display generated credentials
-        run: |
-          echo "✅ Demo account credentials:"
-          cat ./credentials.local.txt 2>/dev/null || echo "Will be generated during deployment"
+        run: python scripts/setup.py
       
-      - name: Clean up old containers and volumes
-        run: |
-          echo "Removing old containers and volumes to avoid conflicts..."
-          docker compose down -v || true
-          docker system prune -f --volumes || true
-          echo "✓ Cleanup complete"
+      - name: Display generated credentials
+        run: cat ./credentials.local.txt 2>/dev/null || echo "Will be generated during deployment"
+      
+      - name: Clean up old containers
+        run: docker compose down -v || true
       
       - name: Build Docker images
-        run: |
-          echo "Building Docker images..."
-          docker compose build
-          echo "✓ Docker images built successfully"
+        run: docker compose build
       
       - name: Start database and redis
-        run: |
-          echo "Starting database and Redis with health checks..."
-          docker compose up -d --wait db redis
-          
-          if [ $? -ne 0 ]; then
-            echo "❌ Failed to start db or redis"
-            docker compose logs db redis
-            exit 1
-          fi
-          
-          echo "✓ Database and Redis are healthy"
-
+        run: docker compose up -d --wait db redis
+      
       - name: Run initialize service
-        run: |
-          echo "Running initialize service (using docker compose run --rm)..."
-          
-          # This follows the exact pattern from local deployment
-          # The --rm flag removes the container after completion
-          # Output is shown directly
-          docker compose run --rm initialize
-          
-          RESULT=$?
-          
-          if [ $RESULT -eq 0 ]; then
-            echo ""
-            echo "✅ Initialize service completed successfully!"
-            echo "   - Database initialized"
-            echo "   - Demo accounts seeded"
-            echo "   - Permissions configured"
-          else
-            echo ""
-            echo "❌ Initialize service failed with exit code $RESULT"
-            echo ""
-            echo "Debug information:"
-            docker compose logs db | tail -50
-            docker compose logs redis | tail -50
-            exit 1
-          fi
-
-      - name: Start remaining services
-        run: |
-          echo "Starting remaining services..."
-          docker compose up -d --wait
-          
-          if [ $? -ne 0 ]; then
-            echo "❌ Failed to start services"
-            docker compose logs
-            exit 1
-          fi
-          
-          echo "✓ All services started successfully"
-
+        run: docker compose run --rm initialize
+      
+      - name: Start all services
+        run: docker compose up -d --wait
+      
       - name: Verify deployment health
         run: |
           echo "Verifying deployment health..."
-          
-          # Check if all services are running
           docker compose ps
           
-          # Check API health using docker compose exec (runs inside the container)
           echo ""
           echo "Checking API health..."
-          for i in {1..15}; do
-            echo "Attempt $i/15: Checking API health..."
-            
-            # Use docker compose exec to run the health check inside the API container
-            if docker compose exec -T api python -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/health", timeout=4)' > /dev/null 2>&1; then
+          for i in {1..10}; do
+            if curl -sf http://localhost:8000/api/health > /dev/null 2>&1; then
               echo "✅ API is healthy"
-              break
+              exit 0
             fi
-            
-            if [ $i -eq 15 ]; then
-              echo "❌ API health check failed after 15 attempts"
-              echo ""
-              echo "API container status:"
-              docker compose ps api
-              echo ""
-              echo "Recent API logs:"
-              docker compose logs api | tail -50
-              exit 1
-            fi
-            
+            echo "Attempt $i/10: Waiting for API..."
             sleep 3
           done
           
-          echo ""
-          echo "✅ All services are running and healthy!"
-
-      - name: Generate deployment credentials file
+          echo "❌ API health check failed"
+          exit 1
+      
+      - name: Generate deployment output
         if: success()
         run: |
           mkdir -p ./deployment-output
@@ -162,6 +78,7 @@ jobs:
           python3 scripts/generate_deployment_info.py "${{ github.run_id }}" "${{ github.repository }}" "${{ github.sha }}" "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           
           cat ./deployment-output/DEPLOYMENT_INFO.txt
+      
       - name: Upload deployment artifacts
         if: success()
         uses: actions/upload-artifact@v4
@@ -172,60 +89,31 @@ jobs:
             .env
             credentials.local.txt
             .local/credentials.json
-
+      
       - name: Failure debugging
         if: failure()
         run: |
           echo "=== DEPLOYMENT FAILED ==="
-          echo ""
-          echo "Collecting detailed logs for debugging..."
-          
           mkdir -p ./debug-logs
           
-          echo "Docker Compose Status:"
-          docker compose ps > ./debug-logs/01-docker-compose-ps.log 2>&1 || true
+          echo "Docker Compose Status:" > ./debug-logs/docker-status.log
+          docker compose ps >> ./debug-logs/docker-status.log 2>&1
           
-          echo "Full Logs:"
-          docker compose logs > ./debug-logs/02-docker-compose-full.log 2>&1 || true
+          echo "Full Logs:" > ./debug-logs/docker-logs.log
+          docker compose logs >> ./debug-logs/docker-logs.log 2>&1
           
-          echo "Database Logs:"
-          docker compose logs db > ./debug-logs/03-db.log 2>&1 || true
+          echo "Database Logs:" > ./debug-logs/db.log
+          docker compose logs db >> ./debug-logs/db.log 2>&1
           
-          echo "Redis Logs:"
-          docker compose logs redis > ./debug-logs/04-redis.log 2>&1 || true
+          echo "API Logs:" > ./debug-logs/api.log
+          docker compose logs api >> ./debug-logs/api.log 2>&1
           
-          echo "Initialize Logs:"
-          docker compose logs initialize > ./debug-logs/05-initialize.log 2>&1 || true
-          
-          echo "API Logs (full):"
-          docker compose logs api > ./debug-logs/06-api.log 2>&1 || true
-          
-          echo "Worker Logs:"
-          docker compose logs worker > ./debug-logs/07-worker.log 2>&1 || true
-          
-          echo "API health check test:"
-          docker compose exec -T api python -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/health", timeout=4)' > ./debug-logs/08-api-health-test.log 2>&1 || true
-          
-          echo "API container info:"
-          docker compose ps api --no-trunc > ./debug-logs/09-api-inspect.log 2>&1 || true
-          
-          echo "System Info:"
-          docker version > ./debug-logs/10-docker-version.log 2>&1 || true
-          docker compose version > ./debug-logs/11-docker-compose-version.log 2>&1 || true
-          
-          echo ""
-          echo "Debug logs saved"
-
-      - name: Upload debug logs
+          echo "Initialize Logs:" > ./debug-logs/initialize.log
+          docker compose logs initialize >> ./debug-logs/initialize.log 2>&1
+      
+      - name: Upload debug artifacts
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: debug-logs
           path: debug-logs/
-
-      - name: Cleanup on failure
-        if: failure()
-        run: |
-          echo "Cleaning up failed deployment..."
-          docker compose down || true
-          echo "Cleanup complete"
