@@ -171,8 +171,11 @@ jobs:
           echo "=== Checking container status ==="
           docker compose ps
           
-          echo "=== Checking logs for errors ==="
-          docker compose logs --tail=50
+          echo "=== Checking initialize service logs ==="
+          docker compose logs initialize
+          
+          echo "=== Checking all logs ==="
+          docker compose logs --tail=100
       
       - name: Health check
         run: |
