@@ -23,14 +23,14 @@ jobs:
       
       - name: Set environment variables and generate credentials
         run: |
-          # Generate secure random passwords for database users
-          DB_PASS=$(openssl rand -base64 32)
+          # Generate secure random passwords for database users (match docker-compose.yml requirements)
+          POSTGRES_APP_PASS=$(openssl rand -base64 32)
           REDIS_PASS=$(openssl rand -base64 32)
-          API_SECRET=$(openssl rand -base64 32)
+          JWT_SECRET=$(openssl rand -base64 32)
           
-          echo "DB_PASSWORD=$DB_PASS" >> $GITHUB_ENV
+          echo "POSTGRES_APP_PASSWORD=$POSTGRES_APP_PASS" >> $GITHUB_ENV
           echo "REDIS_PASSWORD=$REDIS_PASS" >> $GITHUB_ENV
-          echo "API_SECRET=$API_SECRET" >> $GITHUB_ENV
+          echo "JWT_SECRET_KEY=$JWT_SECRET" >> $GITHUB_ENV
           
           # Generate demo account passwords
           ADMIN_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
@@ -86,31 +86,31 @@ jobs:
           print("✓ Seed credentials generated successfully")
           PYSCRIPT
       
-      - name: Create .env file
+      - name: Create .env file (matching local setup)
         run: |
           cat > .env << EOF
-          # Database Configuration
+          # Database Configuration (match docker-compose.yml requirements)
           POSTGRES_DB=actionloop
           POSTGRES_USER=postgres
-          POSTGRES_PASSWORD=${{ env.DB_PASSWORD }}
-          DB_HOST=db
-          DB_PORT=5432
+          POSTGRES_PASSWORD=${{ env.POSTGRES_APP_PASSWORD }}
+          POSTGRES_APP_PASSWORD=${{ env.POSTGRES_APP_PASSWORD }}
           
           # Redis Configuration
-          REDIS_HOST=redis
-          REDIS_PORT=6379
           REDIS_PASSWORD=${{ env.REDIS_PASSWORD }}
           REDIS_URL=redis://:${{ env.REDIS_PASSWORD }}@redis:6379/0
           
           # API Configuration
-          API_SECRET=${{ env.API_SECRET }}
+          JWT_SECRET_KEY=${{ env.JWT_SECRET_KEY }}
           API_HOST=0.0.0.0
           API_PORT=8000
           
-          # Application Settings
+          # Application Settings (match local defaults)
           ENVIRONMENT=production
+          DATA_MODE=synthetic
           DEBUG=false
           LOG_LEVEL=info
+          COOKIE_SECURE=false
+          ALLOWED_ORIGINS=http://localhost:8080,http://127.0.0.1:8080
           
           # Seed credentials path
           SEED_CREDENTIALS_PATH=/app/credentials/seed_credentials.json
