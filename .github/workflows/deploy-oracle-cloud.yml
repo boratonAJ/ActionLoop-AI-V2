@@ -158,7 +158,7 @@ jobs:
             cp ./credentials.local.txt ./deployment-output/DEMO_ACCOUNTS.txt
           else
             echo "Warning: credentials.local.txt not found, creating from credentials.json"
-            python3 << 'PYSCRIPT'
+            python3 << PYSCRIPT
 import json
 from pathlib import Path
 
@@ -166,9 +166,9 @@ creds_file = Path('.local/credentials.json')
 if creds_file.exists():
   creds = json.loads(creds_file.read_text())
   output = Path('./deployment-output/DEMO_ACCOUNTS.txt')
-  lines = ['ACTIONLOOP AI — LOCAL DEMO ACCOUNTS', 'Keep this file private.\n']
+  lines = ['ACTIONLOOP AI — LOCAL DEMO ACCOUNTS', 'Keep this file private.\\n']
   lines.extend(f'{email:32s} {password}' for email, password in creds.items())
-  output.write_text('\n'.join(lines) + '\n')
+  output.write_text('\\n'.join(lines) + '\\n')
 else:
   raise FileNotFoundError("No credentials found")
 PYSCRIPT
