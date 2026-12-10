@@ -11,6 +11,16 @@ on:
         options:
           - production
           - staging
+      resume_from_step:
+        description: 'Resume from step (leave empty for full deploy)'
+        required: false
+        type: choice
+        options:
+          - 'full-deploy'
+          - 'skip-clone'
+          - 'skip-build'
+          - 'only-restart'
+        default: 'full-deploy'
   push:
     branches:
       - main
@@ -56,7 +66,11 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ env.ORACLE_USER }}@${{ env.ORACLE_HOST }} << 'EOF'
           set -e
           
+          RESUME_FROM="${{ github.event.inputs.resume_from_step }}"
+          [ -z "$RESUME_FROM" ] && RESUME_FROM="full-deploy"
+          
           echo "🚀 Starting deployment to Oracle Cloud..."
+          echo "📍 Resume mode: $RESUME_FROM"
           
           # Navigate to app directory
           if [ ! -d "${{ env.APP_DIR }}" ]; then
@@ -66,15 +80,21 @@ jobs:
           
           cd ${{ env.APP_DIR }}
           
-          # Check if repo exists, clone or pull
-          if [ -d ".git" ]; then
-            echo "📥 Pulling latest code..."
-            git fetch origin
-            git checkout main
-            git pull origin main
+          # === CHECKPOINT 1: CODE UPDATE ===
+          if [ "$RESUME_FROM" = "full-deploy" ] || [ "$RESUME_FROM" = "skip-clone" ]; then
+            echo "📥 [CHECKPOINT 1] Updating code..."
+            if [ -d ".git" ]; then
+              echo "   - Pulling latest code..."
+              git fetch origin
+              git checkout main
+              git pull origin main
+            else
+              echo "   - Cloning repository..."
+              git clone https://github.com/boratonAJ/ActionLoop-AI-V2.git .
+            fi
+            echo "✅ Code updated"
           else
-            echo "📥 Cloning repository..."
-            git clone https://github.com/boratonAJ/ActionLoop-AI-V2.git .
+            echo "⏭️  [CHECKPOINT 1] Skipped (resuming from $RESUME_FROM)"
           fi
           
           echo "📝 Creating required environment files..."
@@ -142,10 +162,19 @@ jobs:
           echo "  - .local/source-systems.json exists: $([ -f .local/source-systems.json ] && echo 'YES' || echo 'NO')"
           echo "  - Credentials: passed via SEED_CREDENTIALS_JSON env var"
           
-          echo "🔨 Building Docker images (ARM64 optimized)..."
-          docker-compose build --no-cache
+          # === CHECKPOINT 2: DOCKER BUILD ===
+          if [ "$RESUME_FROM" = "full-deploy" ] || [ "$RESUME_FROM" = "skip-clone" ] || [ "$RESUME_FROM" = "skip-build" ]; then
+            if [ "$RESUME_FROM" != "skip-build" ]; then
+              echo "🔨 [CHECKPOINT 2] Building Docker images (ARM64 optimized)..."
+              docker-compose build --no-cache
+              echo "✅ Docker build complete"
+            else
+              echo "⏭️  [CHECKPOINT 2] Skipped (using existing images)"
+            fi
+          fi
           
-          echo "🚀 Starting application..."
+          # === CHECKPOINT 3: START SERVICES ===
+          echo "🚀 [CHECKPOINT 3] Starting application..."
           docker-compose up -d
           
           echo "⏳ Waiting for services to start..."
