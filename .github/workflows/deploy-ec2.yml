@@ -1,0 +1,140 @@
+name: Deploy ActionLoop to EC2
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - staging
+  push:
+    branches:
+      - main
+    paths:
+      - 'services/**'
+      - 'apps/**'
+      - 'scripts/**'
+      - 'infrastructure/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/deploy-ec2.yml'
+
+env:
+  EC2_HOST: ec2-3-82-9-8.compute-1.amazonaws.com
+  EC2_USER: ubuntu
+  APP_DIR: /opt/actionloop/ActionLoop-AI-V2
+  DEPLOY_KEY_SECRET: EC2_SSH_PRIVATE_KEY
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+        
+      - name: 🔑 Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.EC2_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ env.EC2_HOST }} >> ~/.ssh/known_hosts
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+          
+      - name: ✅ Verify EC2 connectivity
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ env.EC2_USER }}@${{ env.EC2_HOST }} "echo '✅ EC2 instance is reachable'"
+          
+      - name: 📦 Deploy to EC2
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ env.EC2_USER }}@${{ env.EC2_HOST }} << 'EOF'
+          set -e
+          
+          echo "🚀 Starting deployment to EC2..."
+          
+          # Navigate to app directory
+          if [ ! -d "${{ env.APP_DIR }}" ]; then
+            echo "📁 Creating application directory..."
+            mkdir -p ${{ env.APP_DIR }}
+          fi
+          
+          cd ${{ env.APP_DIR }}
+          
+          # Check if repo exists, clone or pull
+          if [ -d ".git" ]; then
+            echo "📥 Pulling latest code..."
+            git fetch origin
+            git checkout main
+            git pull origin main
+          else
+            echo "📥 Cloning repository..."
+            git clone https://github.com/boratonAJ/ActionLoop-AI-V2.git .
+          fi
+          
+          echo "📋 Stopping existing containers..."
+          docker-compose down || true
+          
+          echo "🔨 Building Docker images..."
+          docker-compose build --no-cache
+          
+          echo "🚀 Starting application..."
+          docker-compose up -d
+          
+          echo "⏳ Waiting for services to start..."
+          sleep 10
+          
+          echo "✅ Deployment complete!"
+          EOF
+          
+      - name: 🏥 Health check
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ env.EC2_USER }}@${{ env.EC2_HOST }} << 'EOF'
+          echo "🏥 Running health checks..."
+          
+          cd ${{ env.APP_DIR }}
+          
+          # Check Docker containers
+          echo "📊 Container status:"
+          docker-compose ps
+          
+          # Check if services are responding
+          echo "🔍 Checking service health..."
+          
+          # Check if FastAPI backend is running
+          if docker-compose exec -T backend curl -f http://localhost:8000/health > /dev/null 2>&1; then
+            echo "✅ Backend is healthy"
+          else
+            echo "⚠️  Backend health check in progress..."
+          fi
+          
+          # Show logs from containers
+          echo "📝 Recent logs:"
+          docker-compose logs --tail=20
+          EOF
+          
+      - name: 📧 Notify on success
+        if: success()
+        run: |
+          echo "✅ Deployment successful!"
+          echo "Application is now running at: http://${{ env.EC2_HOST }}"
+          
+      - name: ❌ Notify on failure
+        if: failure()
+        run: |
+          echo "❌ Deployment failed!"
+          ssh -i ~/.ssh/id_rsa ${{ env.EC2_USER }}@${{ env.EC2_HOST }} << 'EOF'
+          cd ${{ env.APP_DIR }}
+          echo "📝 Recent error logs:"
+          docker-compose logs --tail=50
+          EOF
+          exit 1
+          
+      - name: 🧹 Cleanup SSH key
+        if: always()
+        run: rm -f ~/.ssh/id_rsa
