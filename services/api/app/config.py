@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlparse
 from dotenv import load_dotenv
+APP_VERSION = '2.2.0'
 ROOT = Path(__file__).resolve().parents[3]
 load_dotenv(ROOT / '.env', override=False)
 def secret(name: str, default: str = '') -> str:

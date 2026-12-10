@@ -25,6 +25,7 @@ WHY = 'Why did this metric change?'
 CONTRIBUTION = 'Which team contributed most to this result?'
 NEXT = 'What should I investigate next?'
 LIMITS = 'What are the limitations of this comparison?'
+
 COVERAGE = 'Which observations are missing from this comparison?'
 
 DEFINITIONS = {
@@ -34,6 +35,9 @@ DEFINITIONS = {
     'quadrant': ('Engagement and productivity change', 'Quarter-over-quarter changes in team engagement and productivity, compared only for released compatible pairs.'),
     'learning': ('Approved learning records', 'Reviewer-approved implementation and evaluation lessons within the selected scope and quarter.'),
     'evaluation': ('Planned evaluation outcome', 'The outcome recorded in the selected intervention’s evaluation plan.'),
+    'growth': ('Growth and development outcome', 'Native-scale measurements from independently published item or composite evidence, with original scoring version and actual valid counts.'),
+    'custom_growth_development': ('Custom Growth and Development', 'The original custom 0–100 Growth and Development dimension, distinct from overall engagement and authorized external Q12 measures.'),
+    'registered_growth': ('Registered growth outcome', 'The exact independently reviewed item or composite version recorded in the evaluation plan.'),
 }
 
 
@@ -121,6 +125,16 @@ def evidence_for_answer(db, user, catalog, plan, label, intent, data, snapshot, 
     context = plan.context
     scope = scope_text(catalog, context, label, focused if plan.intent == 'evaluation' else ())
     baseline = (snapshot or {}).get('previous_period')
+    if data.get('growth'):
+        result = data['growth']
+        current, previous, measure = result.get('current') or {}, result.get('previous') or {}, result['measure']
+        return AnalyticalEvidence(scope=scope, period=context.period, metric=measure['label'],
+            definition=measure.get('description',measure['label']),
+            sample=f"{current.get('valid_n') or 0} valid responses across {current.get('released_teams',0)} released teams in the latest eligible window",
+            method='Native-scale valid-response-weighted mean of compatible released team cells',
+            baseline=previous.get('end_date') or previous.get('period') or 'No compatible previous window',
+            limitations=list(dict.fromkeys([*limitations,*result['limitations']])),
+            source_type='Independently published measurement aggregates with frozen provenance')
     if intent in ('trend', 'comparison') and 'coverage' in data:
         return metric_card(scope, context, data, limitations, plan.by_team, plan.rank_changes)
     if intent == 'association' and 'outcome' in data:
@@ -150,9 +164,9 @@ def evidence_for_answer(db, user, catalog, plan, label, intent, data, snapshot, 
                     data.get('comparison_period') or 'Same-quarter theme prevalence', limitations, 'Released feedback theme aggregates')
     if intent == 'evaluation' and data.get('evaluation'):
         result = data['evaluation']
-        sample = f"{len(result['trend'])} observed treated-team quarters; {len(result['comparison_team_ids'])} eligible comparison teams"
+        sample = f"{len(result.get('trend',[]))} observed treated-team windows; {len(result['comparison_team_ids'])} eligible comparison teams"
         return card(scope, context.period, result['outcome'], sample, result['method'].replace('_', ' ').capitalize(),
-                    ', '.join(result['baseline_periods']), limitations, 'Released intervention team outcomes and recorded evaluation plan')
+                    ', '.join(result.get('baseline_periods') or result.get('baseline_wave_ids') or ['Recorded baseline windows']), limitations, 'Released intervention team outcomes and recorded evaluation plan')
     if intent == 'learning':
         return card(scope, context.period, 'learning', f"{len(data.get('lessons', []))} approved records",
                     'Filter approved lessons by authorized team and available evaluation periods',

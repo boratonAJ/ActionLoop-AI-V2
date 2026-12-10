@@ -19,7 +19,18 @@ U=Annotated[User,Depends(current_user)]
 D=Annotated[Session,Depends(get_db)]
 
 def experiment_scope(db,user,obj):
-    scope(db,user,list({r['team_id'] for r in obj.observations}));return obj
+    return experiments.authorized_source(db,user,obj)
+
+def experiment_view(row):
+    return {**serialize(row), **experiments.review_eligibility(row)}
+
+def reviewed_calculated_experiment(db, user, experiment_id):
+    row = experiment_scope(db, user, entity(db, Experiment, experiment_id, user))
+    if row.result.get('status') == 'inconclusive':
+        raise HTTPException(409, 'An inconclusive evaluation cannot support a benefit ledger or positive financial interpretation.')
+    if row.protocol.get('growth_protocol_id') and not row.result.get('confidence_interval_95'):
+        raise HTTPException(409, 'A growth comparison without an estimable team-level uncertainty interval cannot support a benefit ledger.')
+    return row
 
 @router.get('/deployment/status')
 def status(user:U,db:D):
@@ -29,7 +40,7 @@ def status(user:U,db:D):
     budget=db.scalar(select(TenantProviderBudget).where(TenantProviderBudget.org_id==user.org_id,TenantProviderBudget.day==date.today().isoformat()))
     try: meta=embedding_metadata();error=None
     except HTTPException as exc: meta={'provider':'unavailable'};error=exc.detail
-    return {'release':'2.0.0-rc1','environment':C.ENVIRONMENT,'data_mode':C.DATA_MODE,
+    return {'release':C.APP_VERSION,'environment':C.ENVIRONMENT,'data_mode':C.DATA_MODE,
         'organization_synthetic':org.synthetic,
         'database':engine.dialect.name,'secure_cookie':C.COOKIE_SECURE,
         'live_model_configured':configured,'live_model_workspace_enabled':configured and organization_enabled(org),
@@ -71,8 +82,14 @@ def publish_source(rid:str,user:U,db:D):return serialize(connectors.publish(db,u
 def trials(user:U,db:D):
     allowed=set(scope(db,user));rows=[]
     for row in db.scalars(select(Experiment).where(Experiment.org_id==user.org_id).order_by(Experiment.created_at.desc())):
-        if {r['team_id'] for r in row.observations}.issubset(allowed):
-            value=serialize(row);value.pop('observations');rows.append(value)
+        planned = {r['team_id'] for r in row.observations} | set(row.protocol.get('all_planned_team_ids', []))
+        if not planned.issubset(allowed):
+            continue
+        try: experiment_scope(db,user,row)
+        except HTTPException as exc:
+            if exc.status_code in (403,404,409): continue
+            raise
+        value=experiment_view(row);value.pop('observations');rows.append(value)
     return rows
 
 @router.get('/experiments/template')
@@ -80,30 +97,42 @@ def trial_template(user:U,db:D,scenario:str='beneficial'):
     require_role(user,ANALYSTS);return experiments.demo_payload(db,user,scenario)
 
 @router.post('/experiments')
-def create_trial(req:experiments.ExperimentIn,user:U,db:D):return serialize(experiments.create(db,user,req))
+def create_trial(req:experiments.ExperimentIn,user:U,db:D):return experiment_view(experiments.create(db,user,req))
 
 @router.get('/experiments/{eid}')
-def read_trial(eid:str,user:U,db:D):return serialize(experiment_scope(db,user,entity(db,Experiment,eid,user)))
+def read_trial(eid:str,user:U,db:D):return experiment_view(experiment_scope(db,user,entity(db,Experiment,eid,user)))
 
 @router.post('/experiments/{eid}/review')
-def review_trial(eid:str,req:ReviewIn,user:U,db:D):return serialize(experiments.review(db,user,entity(db,Experiment,eid,user),req))
+def review_trial(eid:str,req:ReviewIn,user:U,db:D):return experiment_view(experiments.review(db,user,entity(db,Experiment,eid,user),req))
 
 @router.get('/benefits')
 def benefits(user:U,db:D):
     allowed=set(scope(db,user));rows=[]
     for row in db.scalars(select(FinancialRecord).where(FinancialRecord.org_id==user.org_id).order_by(FinancialRecord.created_at.desc())):
         exp=db.get(Experiment,row.experiment_id)
-        if {r['team_id'] for r in exp.observations}.issubset(allowed):rows.append(serialize(row))
+        if not exp: continue
+        planned = {r['team_id'] for r in exp.observations} | set(exp.protocol.get('all_planned_team_ids', []))
+        if not planned.issubset(allowed): continue
+        try: reviewed_calculated_experiment(db,user,exp.id)
+        except HTTPException as exc:
+            if exc.status_code in (403,404,409): continue
+            raise
+        rows.append(serialize(row))
     return rows
 
 @router.get('/benefits/template/{eid}')
 def benefit_template(eid:str,user:U,db:D):
-    require_role(user,ANALYSTS);exp=experiment_scope(db,user,entity(db,Experiment,eid,user))
+    require_role(user,ANALYSTS);exp=reviewed_calculated_experiment(db,user,eid)
     if exp.state!='reviewed':raise HTTPException(409,'Review the synthetic trial before preparing a ledger.')
     return finance_review.sample_payload(exp)
 
 @router.post('/benefits')
-def add_benefit(req:finance_review.FinanceIn,user:U,db:D):return serialize(finance_review.create(db,user,req))
+def add_benefit(req:finance_review.FinanceIn,user:U,db:D):
+    reviewed_calculated_experiment(db,user,req.experiment_id)
+    return serialize(finance_review.create(db,user,req))
 
 @router.post('/benefits/{bid}/review')
-def review_benefit(bid:str,req:ReviewIn,user:U,db:D):return serialize(finance_review.review(db,user,entity(db,FinancialRecord,bid,user),req))
+def review_benefit(bid:str,req:ReviewIn,user:U,db:D):
+    row = entity(db,FinancialRecord,bid,user)
+    reviewed_calculated_experiment(db,user,row.experiment_id)
+    return serialize(finance_review.review(db,user,row,req))

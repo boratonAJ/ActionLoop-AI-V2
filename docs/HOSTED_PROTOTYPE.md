@@ -13,7 +13,7 @@ For a small review group, an Ubuntu virtual server with 2 CPU cores and 4 GB of 
 
 On the server, deploy with `python3 scripts/deploy.py production --domain app.YOUR-DOMAIN.com`. This starts the fictional workspace with local analysis and the default retrieval configuration. Enable optional model services after confirming the shared workflow and checking server capacity.
 
-An AWS Academy Learner Lab can cover a scheduled rehearsal if the course allows a suitable EC2 instance and inbound HTTPS. Check the lab’s **Readme**, credit balance, session timer, and end date. Ending the lab stops EC2, so use a separately authorized, always-on host for a link reviewers need outside that session. [AWS Academy Learner Lab guide](https://d1.awsstatic.com/AWS%20Academy%20Learner%20Lab%20Educator%20Guide.pdf)
+An AWS Academy Learner Lab can cover a scheduled rehearsal if the course allows a suitable EC2 instance and inbound HTTPS. Check the lab’s **Readme**, credit balance, session timer, and end date. Use the [existing EC2 deployment steps](AWS_LEARNER_LAB.md). Ending the lab stops EC2, so use a separately authorized, always-on host for a link reviewers need outside that session. [AWS Academy Learner Lab guide](https://d1.awsstatic.com/AWS%20Academy%20Learner%20Lab%20Educator%20Guide.pdf)
 
 ## Connect an optional AI provider
 

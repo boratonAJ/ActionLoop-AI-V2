@@ -9,16 +9,17 @@ from .schemas import AskIn, AgentResponse, RetrievalDetails
 from .analytics import (
     dashboard, association, evidence, authorized_ids, clean, metric_analysis, dimension_signals, increasing_themes,
 )
-from .question_understanding import understand, describe, normalized, CAUSAL_LANGUAGE, UNSAFE
+from .question_understanding import understand, describe, normalized, CAUSAL_LANGUAGE, UNSAFE, growth_requested, followup_available
 from .onboarding_assistant import onboarding_help
 from .assistant_evidence import dashboard_reading, evidence_for_answer, validate_dashboard
 from .action_guidance import action_basis
 from .registry import METRICS
-from .security import scope, entity, audit
-from .rag import guidance_summary, retrieve_guidance
+from .security import scope, entity, audit, require_role
+from .rag import guidance_summary, retrieve_guidance, retrieve
 from .evaluation import calculate
 from . import live_state
 from .learning_support import support_for
+from .growth_presentations import finite_snapshot
 
 SPECIALISTS=['Query routing & context','Metric & performance analysis','Feedback interpretation','Knowledge retrieval','Intervention planning','Evaluation & explanation']
 
@@ -31,9 +32,10 @@ GUIDANCE_TOPICS = {
     'feedback': 'aggregate feedback privacy governance',
     'evaluation': 'impact evaluation comparison',
     'learning': 'reviewed organizational learning',
+    'growth': 'development opportunities learning application measurement',
 }
 
-def proposal_for(db,team,ctx,ev_id,all_team_ids,synthetic):
+def proposal_for(db,team,ctx,ev_id,all_team_ids,synthetic,growth_only=False):
     from datetime import date
     year=int(ctx.period[:4]);quarter=int(ctx.period[-1]);ordinal=year*4+quarter-1
     def q(n): return f'{n//4}-Q{n%4+1}'
@@ -47,7 +49,10 @@ def proposal_for(db,team,ctx,ev_id,all_team_ids,synthetic):
     start=periods[q(pilot)].start_date if synthetic else today.isoformat()
     end=periods[q(pilot)].end_date
     low=[x['name'].lower() for x in team['weakest_dimensions']]
-    if any('workload' in x or 'manager' in x for x in low):
+    if growth_only:
+        title='Development opportunity and skill application pilot';mechanism='Agree one development goal, protect learning time and provide a work assignment on which to apply the skill. Review delivery, learning evidence and workplace application separately.'
+        outcome, topic='custom_growth_development', 'structured career growth conversations learning opportunities application'
+    elif any('workload' in x or 'manager' in x for x in low):
         title='Workload review and manager check-in pilot';mechanism='Review workload, scheduling and support barriers with the team; pilot one agreed change and monitor implementation fidelity.'
         outcome, topic='absence_rate', 'workload staffing scheduling check-ins'
     elif any('recognition' in x for x in low):
@@ -55,19 +60,23 @@ def proposal_for(db,team,ctx,ev_id,all_team_ids,synthetic):
         outcome, topic='engagement', 'specific fair recognition practice'
     elif any('growth' in x for x in low):
         title='Career development conversation pilot';mechanism='Protect time for structured development conversations and evaluate access and perceived growth opportunities.'
-        outcome, topic='engagement', 'structured career growth conversations learning opportunities'
+        outcome, topic='custom_growth_development', 'structured career growth conversations learning opportunities'
     else:
         title='Role clarity and team collaboration pilot';mechanism='Clarify decision rights and cross-team handoffs, then evaluate delivery fidelity and the pre-specified operational outcome.'
         outcome, topic='quality', 'team goals decision rights and handoffs'
     controls=[tid for tid in all_team_ids if tid!=team['team_id']][:1]
     data_label='Fictional demonstration observations.' if synthetic else 'Released team-level observations.'
+    plan={'outcome':outcome,'method':'difference_in_differences' if controls else 'pre_post',
+          'baseline_periods':baseline,'followup_periods':followup,'comparison_team_ids':controls,
+          'assumptions':('Retrospective synthetic replay. ' if synthetic else 'Prospective organizational pilot. ')+'Confirm comparison eligibility, measurement alignment, parallel trends, composition and spillovers before interpretation.'}
+    if outcome == 'custom_growth_development':
+        plan['measure_reference']={'measure_id':outcome,'definition_version':'legacy-custom-dimension-v1'}
+        plan['target']={'value':5,'unit':'points','direction':'higher','basis':'observed_change',
+                        'rationale':'Provisional planning target for reviewer discussion; confirm feasibility against the baseline and measurement precision before approval. This is not a validated universal threshold.'}
     return {'team_id':team['team_id'],'title':title,'problem':f"Review {team['team']}: engagement is {team['engagement']:.1f} points; the current prioritization score is {team['score'] or 0:.1f}/100. {data_label}",
       'mechanism':mechanism,'owner':'Team manager — confirm before submission','start_date':start,'end_date':end,'review_date':periods[followup[-1]].end_date,
       'costs':{'software':250,'implementation':700,'integration':0,'training':500,'management_time':900,'evaluation':400,'delivery':600},
-      'evidence_ids':[ev_id],'evaluation_plan':{'outcome':outcome,'method':'difference_in_differences' if controls else 'pre_post',
-          'baseline_periods':baseline,'followup_periods':followup,
-          'comparison_team_ids':controls,
-          'assumptions':('Retrospective synthetic replay. ' if synthetic else 'Prospective organizational pilot. ')+'Confirm comparison eligibility, measurement alignment, parallel trends, composition and spillovers before interpretation.'},
+      'evidence_ids':[ev_id],'evaluation_plan':plan,
       'safeguards':'Use team-level reporting, keep participation voluntary, document concurrent changes and pause if the pilot increases burden.',
       'risks':'Pilot participation burden; uncertain adoption; concurrent operational changes; no guaranteed engagement or business improvement.',
       'notice':'An independent reviewer must approve this draft before launch.'}, topic
@@ -104,7 +113,7 @@ def answer(db,user,req:AskIn):
         steps=['Choose one of the answer options, or type a more specific question.']
         uncertainties=[f"Analysis scope: {scope_label}. The analysis will not run until you confirm the clarification.",
                        'All data are fictional. No individual employee risk score or recommendation will be produced.']
-    if intent in ('attention', 'recommendation', 'quadrant', 'feedback', 'drivers'):
+    if intent in ('attention', 'recommendation', 'quadrant', 'feedback', 'drivers', 'accountability'):
         snap=dashboard(db,user,ctx);trace[SPECIALISTS[1]]='completed'
         if snap.get('empty'):intent='abstain';summary=snap['message']
     if intent == 'onboarding':
@@ -139,7 +148,8 @@ def answer(db,user,req:AskIn):
             if (team['score'] or 0)<35:uncertainties.append('No selected team exceeds the configured review threshold; this is a relative ranking, not a triggered high-priority alert.')
             weak=', '.join(x['name'] for x in team['weakest_dimensions']);possibilities=[f'Lower-scoring dimensions include {weak}. These are candidate areas for discussion, not proven causes.']
             evs.append(evidence(db,user,focused,ctx.period,'attention',team))
-            proposal,recommendation_topic=proposal_for(db,team,ctx,evs[0],ids,catalog.organization.synthetic)
+            proposal,recommendation_topic=proposal_for(db,team,ctx,evs[0],ids,catalog.organization.synthetic,
+                                                      growth_only=bool(plan.growth_measure_id))
             steps=['Inspect the evidence and comparison period.']
             if proposal:
                 trace[SPECIALISTS[4]]='completed; proposal only, no mutation'
@@ -147,6 +157,42 @@ def answer(db,user,req:AskIn):
             else:
                 steps.append('Register the baseline, implementation and follow-up quarters before planning a pilot.')
             charts=[{'type':'line','metric':'engagement'},{'type':'bar','metric':'dimensions'},{'type':'scatter','metric':'absence_rate'}]
+    elif intent == 'growth':
+        from .growth_presentations import select_measure, growth_series, measure_catalog
+        if plan.growth_measure_id:
+            measure = next((item for item in measure_catalog(db,user) if item['id']==plan.growth_measure_id),None)
+            reason = 'The selected approved measurement is unavailable.'
+        else:
+            measure, reason = select_measure(db, user, plan.text)
+        if not measure:
+            intent, summary = 'abstain', reason
+            steps = ['Open Growth & development to choose an approved instrument and version, then review its native-scale results and source evidence.']
+        else:
+            growth = growth_series(db,user,ids,ctx.period,measure['id'],
+                                   wave_ids=req.growth_context.wave_ids if req.growth_context else None)
+            extra = {'growth':growth}
+            current = growth['current']
+            if not current or current['value'] is None:
+                summary = f"No released {measure['label'].lower()} result is available for the selected scope and cutoff."
+                steps = ['Review the wave dates, actual valid response counts, privacy screening and independent publication in Growth & development.']
+                intent = 'abstain'
+            else:
+                window = current.get('end_date') or current['period']
+                summary = f"{measure['label']}: {current['value']:.2f} {current['unit']} for the measurement window ending {window}."
+                observations = [f"{current['valid_n']} valid responses across {current['released_teams']} released teams; {current['withheld_cells']} cells withheld or unavailable.",
+                                f"Measurement version: {measure.get('definition_version', 'unavailable')}. The original scale and scoring rules are preserved."]
+                if growth['change'] is not None:
+                    observations.append(f"Change from the previous compatible window: {growth['change']:+.2f} {current['unit']}.")
+                else:
+                    observations.append('A comparable previous-window change is unavailable.')
+                evs.append(evidence(db,user,ids,ctx.period,'growth',growth))
+                charts=[{'type':'line','metric':'growth'}]
+                steps = ['Inspect the item definition, recall window and coverage before deciding whether development access improved.',
+                         'Compare delivery, learning and workplace application evidence in the pilot protocol; review uncertainty before deciding to adapt, stop or expand.']
+                follow_up_questions = ['Show recent development opportunity pulse results.', 'Show workplace skill application results.', 'What lessons have we learned from interventions?']
+            uncertainties.extend(growth['limitations'])
+            if plan.reason and intent=='growth':steps.insert(0,plan.reason)
+            trace[SPECIALISTS[1]]='completed from the shared versioned growth measurement resolver'
     elif intent in ('trend', 'comparison'):
         metric = plan.metric
         meta = METRICS[metric]
@@ -263,23 +309,88 @@ def answer(db,user,req:AskIn):
                 steps = ['Check the planned baseline and follow-up periods for released outcome observations and eligible comparison teams.']
             else:
                 extra={'evaluation':result,'intervention_id':iv.id,'title':iv.title}
-                summary=f"For {iv.title}, the observed {result['outcome'].replace('_',' ')} change was {result['observed_change']:+.2f} in its reported units."
-                if result['estimated_incremental_effect'] is not None:observations=[f"The descriptive comparison-adjusted estimate is {result['estimated_incremental_effect']:+.2f}; this is not validated attributable impact."]
+                measure_label = (result.get('measure') or {}).get('label',result['outcome'].replace('_',' '))
+                if result.get('status') != 'calculated' or result.get('observed_change') is None:
+                    summary=f"The evaluation of {iv.title} is inconclusive. The available evidence does not support an estimated change in {measure_label.lower()}."
+                    steps=['Review measurement coverage, implementation evidence and the recorded limitations; capture a measurement-gap or implementation lesson.']
+                else:
+                    summary=f"For {iv.title}, the observed {measure_label.lower()} change was {result['observed_change']:+.2f} {result.get('unit','in its reported units')}."
+                if result.get('estimated_incremental_effect') is not None:observations=[f"The descriptive comparison-adjusted estimate is {result['estimated_incremental_effect']:+.2f}; this is not validated attributable impact."]
+                if result.get('target_assessment'):
+                    observations.append(f"Pre-specified target assessment: {result['target_assessment'].get('status','unavailable')}. Meeting a target does not establish causal impact.")
                 evs.append(evidence(db,user,[iv.team_id]+result['comparison_team_ids'],ctx.period,'evaluation',result));uncertainties.extend(result['limitations']);charts=[{'type':'line','metric':'evaluation'}]
                 trace[SPECIALISTS[5]]='completed from persisted outcomes'
         else:
-            outcome = f" for {METRICS[plan.metric]['label'].lower()}" if plan.metric else ''
+            outcome = f" for {METRICS.get(plan.metric,{}).get('label',plan.metric.replace('_',' ')).lower()}" if plan.metric else ''
             summary = f"No matching completed intervention has eligible follow-up observations{outcome} within the selected scope and quarter."
             intent='abstain'
     elif intent=='learning':
+        from .workflows import authorized_evaluation
         rows=db.execute(select(Lesson,Evaluation,Intervention).join(Evaluation,Lesson.evaluation_id==Evaluation.id).join(Intervention,Evaluation.intervention_id==Intervention.id).where(Lesson.org_id==user.org_id,Lesson.state=='approved',Intervention.team_id.in_(ids))).all()
         permitted=set(ids)
-        rows=[(l,e,i) for l,e,i in rows if max(i.evaluation_plan['followup_periods'])<=ctx.period and
+        rows=[(l,e,i) for l,e,i in rows if followup_available(db,i,ctx.period) and
               (set(i.evaluation_plan.get('comparison_team_ids',[])) | set(e.result.get('comparison_team_ids',[]))).issubset(permitted)]
-        extra={'lessons':[{'id':l.id,'text':l.text,'evaluation_id':e.id,'intervention_id':i.id} for l,e,i in rows]}
+        current=[]
+        for lesson,evaluation,intervention in rows:
+            try:authorized_evaluation(db,user,evaluation.id)
+            except HTTPException as error:
+                if error.status_code in (403,404,409):continue
+                raise
+            current.append((lesson,evaluation,intervention))
+        rows=current
+        extra={'lessons':[{'id':l.id,'text':l.text,'evaluation_id':e.id,'intervention_id':i.id,
+                          'category':l.category,'source_status':l.source_status,'next_action':l.next_action} for l,e,i in rows]}
         summary=f'{len(rows)} reviewed learning records are available in this scope. Seeded reviews are explicitly fictional demonstration states.'
         observations=[l.text for l,e,i in rows[:3]];charts=[{'type':'table','metric':'learning'}];trace[SPECIALISTS[5]]='completed'
         if rows:evs.append(evidence(db,user,sorted({i.team_id for l,e,i in rows}),ctx.period,'learning',extra))
+    elif intent=='accountability':
+        from .reporting_service import overview, scoped_reports, READERS, NOTICE
+        from .reporting_models import ReportAcknowledgment
+        require_role(user,READERS)
+        # Apply the dashboard's fixed team-quarter release rule before counting
+        # workflow records. History alone is not evidence for a suppressed quarter.
+        released=sorted(t['team_id'] for t in snap.get('teams',[]))
+        if not released:
+            intent='abstain';summary='No released team data are available for this reporting quarter. Select an authorized scope with eligible data.'
+        else:
+            released_ctx=ctx.model_copy(update={'team_ids':released})
+            current=overview(db,user,released_ctx)
+            reports=scoped_reports(db,user,released_ctx)
+            report_ids=[r.id for r in reports]
+            acknowledgments={r.id:set() for r in reports}
+            for report_id,recipient_id in db.execute(select(ReportAcknowledgment.report_id,ReportAcknowledgment.recipient_id).where(
+                    ReportAcknowledgment.org_id==user.org_id,ReportAcknowledgment.report_id.in_(report_ids))):
+                acknowledgments[report_id].add(recipient_id)
+            waiting=[]
+            for report in reports:
+                if report.status not in {'queued','processed'}:continue
+                pending=len(set(report.recipient_ids)-acknowledgments[report.id])
+                if pending:waiting.append({'report_id':report.id,'pending_acknowledgments':pending})
+            # Named aggregate fields only. Never copy a subject, report snapshot,
+            # person, address, note or free-text task/evaluation into agent evidence.
+            communication={k:current['communication'][k] for k in ('reports','drafts','approved','acknowledged','queued','accepted','delivered','failed','simulated','unknown','blocked','bounced','complained')}
+            actions={k:current['actions'][k] for k in ('total','active','completed','overdue_tasks','task_count','tasks_completed','completion_rate')}
+            outcomes={'evaluations':current['outcomes']['evaluations'],'causal_claims':0}
+            extra={'schema_version':'accountability-v1','period':ctx.period,'released_team_count':len(released),
+                'communication':communication,'actions':actions,'outcomes':outcomes,
+                'awaiting_acknowledgment_count':len(waiting),'pending_acknowledgment_count':sum(r['pending_acknowledgments'] for r in waiting),
+                'awaiting_acknowledgment_reports':waiting[:20],'report_list_truncated':len(waiting)>20,
+                'workflow_as_of':current['workflow_as_of'],'metric_time_basis':current['metric_time_basis'],'notice':NOTICE}
+            summary=f"{len(waiting)} released reports await acknowledgment in your selected {ctx.period} scope; {extra['pending_acknowledgment_count']} recipient acknowledgments are pending."
+            observations=[f"{communication['reports']} reports are recorded, including {communication['drafts']} drafts and {communication['approved']} approved reports awaiting queueing.",
+                f"Communication records: {communication['delivered']} provider delivery confirmations, {communication['accepted']} provider acceptances, and {communication['simulated']} previews. Acceptance does not confirm delivery.",
+                f"{actions['tasks_completed']} of {actions['task_count']} tasks are recorded complete; {actions['overdue_tasks']} tasks on approved or active interventions are overdue.",
+                f"{outcomes['evaluations']} evaluation records are available in the authorized scope. These counts do not establish impact."]
+            observations.extend(f"Report {r['report_id']}: {r['pending_acknowledgments']} acknowledgments pending." for r in waiting[:5])
+            uncertainties=[NOTICE,current['metric_time_basis'],'Workflow counts cover current records for released target teams. Acknowledgment and task completion are recorded confirmations, not independent verification of implementation or effectiveness.']
+            steps=['Open Management reporting to review pending report references and delivery status.',
+                'Record acknowledgment through the signed-in report view; review overdue tasks with their owners.',
+                'Inspect the linked intervention and evaluation evidence before making any outcome claim. Obtain human approval before sending a report or intervening.']
+            # Retain the viewer\'s complete source authorization on the evidence:
+            # report/evaluation counts may include authorized comparator teams.
+            evs.append(evidence(db,user,scope(db,user),ctx.period,'accountability',extra))
+            charts=[{'type':'table','metric':'accountability'}]
+            trace[SPECIALISTS[5]]='completed from scoped communication, action and evaluation records'
     if not clarification and not anchor:
         analytical_evidence = evidence_for_answer(db, user, catalog, plan, scope_label, intent, extra,
                                                   snap, uncertainties, focused)
@@ -298,9 +409,9 @@ def answer(db,user,req:AskIn):
             follow_up_questions = ['What about the previous quarter?']
     if intent == 'abstain' and not clarification and not anchor and not steps and not UNSAFE.search(normalized(req.question)):
         steps = ['Name the outcome or decision you want to understand. I can use released measures for the selected scope and quarter.']
-    if intent not in ('abstain', 'onboarding'):
+    if intent not in ('abstain', 'onboarding', 'accountability'):
         metric = anchor.metric if anchor else plan.metric
-        topic = METRICS[metric]['label'] if metric else plan.text
+        topic = METRICS.get(metric,{}).get('label',metric.replace('_',' ')) if metric else plan.text
         query = plan.text if intent == 'guidance' else recommendation_topic or GUIDANCE_TOPICS.get(intent, topic)
         found = retrieve_guidance(db, user, query, limit=3, team_ids=focused if proposal else ids)
         citations, retrieval = found.citations, found.details
@@ -321,7 +432,11 @@ def answer(db,user,req:AskIn):
     mode='Local workspace guidance' if intent == 'onboarding' else 'Local deterministic analytical assistant — no external model call'
     db.commit() # release write transaction before independent budget reservation
     if req.live and intent != 'onboarding':
-        if intent in ('abstain', 'learning') or not evs:
+        if intent == 'accountability':
+            live_status=live_state.record_attempt(db,user,'skipped')
+            live_status['reason']='Accountability uses a local deterministic workflow snapshot.'
+            mode='Local deterministic accountability snapshot'
+        elif intent in ('abstain', 'learning', 'growth') or not evs:
             live_status=live_state.record_attempt(db,user,'skipped',issue={
                 'code':'LIVE_NO_ELIGIBLE_EVIDENCE','stage':'eligibility'})
             mode='Local analytics retained — no eligible evidence for a live call'
@@ -350,6 +465,7 @@ def answer(db,user,req:AskIn):
                 mode='Local analytics retained — live request blocked before completion'
     result_ctx=ctx.model_copy(deep=True)
     if focused:result_ctx.team_ids=focused
+    if intent == 'accountability':result_ctx.team_ids=released
     scope(db,user,result_ctx.team_ids or ids)
     created_at = now()
     result=AgentResponse.model_validate({'intent':intent,'context':ctx.model_dump(),
@@ -357,6 +473,7 @@ def answer(db,user,req:AskIn):
         'interpreted_question': clarification['interpreted_question'] if clarification else describe(plan),
         'scope_label': scope_label,
         'dashboard_context': anchor,
+        'growth_context': req.growth_context,
         'analytical_evidence': analytical_evidence,
         'retrieval': retrieval,
         'data_classification': 'synthetic' if catalog.organization.synthetic else 'organizational',
@@ -366,7 +483,7 @@ def answer(db,user,req:AskIn):
         'local_answer':local_answer,'live_status':live_status,'learning_support':learning,
         'visualization_plan':{'filters':result_ctx.model_dump(),'charts':charts,'highlighted_team_ids':focused,'open_evidence':bool(evs)},
         'evidence_ids':evs,'citations':citations,'proposal':proposal,'action_basis':recommendation_basis,'requires_human_approval':True,'mode':mode,
-        'specialist_trace':[{'specialist':k,'status':v} for k,v in trace.items()],'data':clean(extra),
+        'specialist_trace':[{'specialist':k,'status':v} for k,v in trace.items()],'data':finite_snapshot(extra) if ('growth' in extra or extra.get('evaluation',{}).get('outcome') in ('custom_growth_development','registered_growth')) else clean(extra),
         'latency_ms':round((time.perf_counter()-started)*1000,2),'provider':provider})
     payload = result.model_dump(mode='json')
     payload['_assistant_state'] = {

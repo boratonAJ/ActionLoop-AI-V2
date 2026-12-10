@@ -18,7 +18,7 @@ export function LineChart({data,series,x='period',title,scope,onPoint,sharedScal
  const W=680,H=250,L=48,R=series.length>1&&!sharedScale?55:35,T=18,B=51;
  const caption=React.useId();
  if(!data.length)return <div className="empty-chart">No released observations for this view.</div>;
- const ranges=series.map(s=>{const v=data.map(r=>r[s.key]).filter(v=>typeof v==='number');let lo=Math.min(...v),hi=Math.max(...v);if(!v.length){lo=0;hi=1}const pad=Math.max(1,(hi-lo)*.18);return {lo:Math.max(0,lo-pad),hi:hi+pad}});
+ const ranges=series.map(s=>{const v=data.map(r=>r[s.key]).filter(v=>typeof v==='number'&&Number.isFinite(v));let lo=Math.min(...v),hi=Math.max(...v);if(!v.length){lo=0;hi=1}const pad=Math.max(1,(hi-lo)*.18);return {lo:lo<0?lo-pad:Math.max(0,lo-pad),hi:hi+pad}});
  if(sharedScale){const lo=Math.min(...ranges.map(r=>r.lo)),hi=Math.max(...ranges.map(r=>r.hi));ranges.forEach(r=>{r.lo=lo;r.hi=hi})}
  const px=(i:number)=>L+i*(W-L-R)/Math.max(1,data.length-1);
  const py=(v:number,j:number)=>T+(H-T-B)*(1-(v-ranges[j].lo)/(ranges[j].hi-ranges[j].lo));

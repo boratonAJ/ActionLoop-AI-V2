@@ -1,7 +1,7 @@
 from __future__ import annotations
 from typing import Literal
 from datetime import date
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator, model_serializer
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True, allow_inf_nan=False)
@@ -41,6 +41,12 @@ class OnboardingContext(Strict):
         return self
 
 
+class GrowthContext(Strict):
+    measure_id: str = Field(min_length=1, max_length=240)
+    wave_ids: list[str] = Field(default_factory=list, max_length=24)
+    filters: Context
+
+
 class AskIn(Strict):
     question: str = Field(min_length=1,max_length=1200)
     context: Context
@@ -50,20 +56,21 @@ class AskIn(Strict):
     choice_id: str | None = Field(default=None, min_length=1, max_length=220)
     dashboard_context: DashboardContext | None = None
     onboarding_context: OnboardingContext | None = None
+    growth_context: GrowthContext | None = None
 
     @model_validator(mode='after')
     def validate_turn(self):
         if (self.reply_to and not self.conversation_id) or (self.choice_id and not self.reply_to):
             raise ValueError('A clarification choice must identify its conversation and prior turn.')
-        if self.choice_id and self.dashboard_context:
+        if self.choice_id and (self.dashboard_context or self.growth_context):
             raise ValueError('A dashboard question starts from the dashboard filters, not a previous clarification.')
-        if self.dashboard_context and self.onboarding_context:
-            raise ValueError('Choose either dashboard or dataset onboarding context.')
+        if sum(item is not None for item in (self.dashboard_context,self.onboarding_context,self.growth_context)) > 1:
+            raise ValueError('Choose one dashboard, growth measurement or dataset onboarding context.')
         return self
 
 class ChartSpec(Strict):
     type: Literal['line','bar','scatter','heatmap','histogram','table']
-    metric: Literal['engagement','participation','dimensions','absence_rate','turnover_rate','productivity','quality','customer_satisfaction','safety_incidents','themes','attention','association','quadrant','learning','evaluation']
+    metric: Literal['engagement','participation','dimensions','absence_rate','turnover_rate','productivity','quality','customer_satisfaction','safety_incidents','themes','attention','association','quadrant','learning','evaluation','accountability','growth']
 
 class VizPlan(Strict):
     filters: Context
@@ -78,7 +85,7 @@ class Answer(Strict):
     uncertainties: list[str]
     recommended_next_steps: list[str]
 
-AgentIntent = Literal['attention','association','quadrant','feedback','recommendation','evaluation','learning','trend','comparison','drivers','dashboard','guidance','onboarding','abstain']
+AgentIntent = Literal['attention','association','quadrant','feedback','recommendation','evaluation','learning','trend','comparison','drivers','dashboard','guidance','onboarding','accountability','abstain','growth']
 
 class ClarificationChoice(Strict):
     id: str
@@ -117,6 +124,7 @@ class AgentResponse(Strict):
     correction: dict | None = None
     clarification: Clarification | None = None
     dashboard_context: DashboardContext | None = None
+    growth_context: GrowthContext | None = None
     analytical_evidence: AnalyticalEvidence | None = None
     retrieval: RetrievalDetails | None = None
     data_classification: Literal['synthetic','organizational'] | None = None
@@ -146,20 +154,69 @@ class Costs(Strict):
     evaluation: float = Field(default=0, ge=0, le=1e8)
     delivery: float = Field(default=0, ge=0, le=1e8)
 
+class MeasureReference(Strict):
+    measure_id: str = Field(min_length=1, max_length=240)
+    definition_version: str | int | None = None
+    instrument_id: str | None = Field(default=None, min_length=1, max_length=100)
+
+
+class GrowthTarget(Strict):
+    # A nonnegative change magnitude in the measure's original unit, never a
+    # universal success cutoff or a percentage of engaged employees.
+    value: float = Field(ge=0, le=1e9)
+    unit: str = Field(min_length=1, max_length=100)
+    direction: Literal['higher','lower']
+    basis: Literal['observed_change','adjusted_effect'] = 'observed_change'
+    rationale: str = Field(min_length=20, max_length=3000)
+
+
 class EvaluationPlan(Strict):
-    outcome: Literal['engagement','absence_rate','turnover_rate','productivity','quality'] = 'absence_rate'
+    outcome: Literal['engagement','absence_rate','turnover_rate','productivity','quality','custom_growth_development','registered_growth'] = 'absence_rate'
     method: Literal['pre_post','difference_in_differences','interrupted_time_series','matched_comparison'] = 'difference_in_differences'
-    baseline_periods: list[str] = Field(min_length=1,max_length=12)
-    followup_periods: list[str] = Field(min_length=1,max_length=12)
-    comparison_team_ids: list[str] = Field(default_factory=list,max_length=30)
+    baseline_periods: list[str] = Field(default_factory=list,max_length=12)
+    followup_periods: list[str] = Field(default_factory=list,max_length=12)
+    comparison_team_ids: list[str] = Field(default_factory=list,max_length=100)
     assumptions: str = Field(min_length=12,max_length=2000)
+    measure_reference: MeasureReference | None = None
+    baseline_wave_ids: list[str] = Field(default_factory=list, max_length=24)
+    followup_wave_ids: list[str] = Field(default_factory=list, max_length=24)
+    target: GrowthTarget | None = None
+    protocol_id: str | None = Field(default=None, min_length=1, max_length=100)
+
     @model_validator(mode='after')
     def disjoint(self):
+        growth = self.outcome in ('custom_growth_development', 'registered_growth')
+        if not growth and (self.measure_reference or self.baseline_wave_ids or self.followup_wave_ids or self.target or self.protocol_id):
+            raise ValueError('Registered measures, waves, targets and growth protocols require a direct growth outcome.')
+        if self.outcome == 'registered_growth' and not self.measure_reference:
+            raise ValueError('Select the approved version of the registered growth measure.')
+        if self.outcome == 'custom_growth_development' and self.measure_reference and self.measure_reference.measure_id != 'custom_growth_development':
+            raise ValueError('Use registered_growth for a registered item or composite.')
+        if self.baseline_wave_ids or self.followup_wave_ids:
+            if self.baseline_periods or self.followup_periods:
+                raise ValueError('Use explicit measurement waves or legacy quarters, not both.')
+            if not growth or not self.baseline_wave_ids or not self.followup_wave_ids:
+                raise ValueError('Select baseline and follow-up waves for the direct growth outcome.')
+            if len(set(self.baseline_wave_ids)) != len(self.baseline_wave_ids) or len(set(self.followup_wave_ids)) != len(self.followup_wave_ids):
+                raise ValueError('Each planned measurement wave must be unique.')
+            if set(self.baseline_wave_ids) & set(self.followup_wave_ids):
+                raise ValueError('Baseline and follow-up waves must not overlap.')
+            return self
+        if not self.baseline_periods or not self.followup_periods:
+            raise ValueError('Select at least one baseline and follow-up quarter.')
         if len(set(self.baseline_periods)) != len(self.baseline_periods) or len(set(self.followup_periods)) != len(self.followup_periods):
             raise ValueError('Each planned quarter must be unique.')
         if set(self.baseline_periods) & set(self.followup_periods): raise ValueError('Baseline and follow-up periods must not overlap.')
         if max(self.baseline_periods) >= min(self.followup_periods): raise ValueError('Follow-up must occur after the complete baseline.')
         return self
+
+    @model_serializer(mode='wrap')
+    def preserve_legacy_shape(self, handler):
+        value = handler(self)
+        if self.outcome not in ('custom_growth_development', 'registered_growth'):
+            for key in ('measure_reference','baseline_wave_ids','followup_wave_ids','target','protocol_id'):
+                value.pop(key, None)
+        return value
 
 class ProposalIn(Strict):
     team_id: str = Field(max_length=100)
@@ -233,6 +290,8 @@ class ReviewIn(Strict):
 class LessonIn(Strict):
     evaluation_id: str
     text: str = Field(min_length=30,max_length=3000)
+    category: Literal['outcome','implementation','measurement_gap'] = 'outcome'
+    next_action: str = Field(default='', max_length=3000)
 
 class DocumentIn(Strict):
     title: str = Field(min_length=5,max_length=160)

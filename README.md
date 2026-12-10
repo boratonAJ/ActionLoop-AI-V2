@@ -25,11 +25,15 @@ A separately authorized approver reviews the proposal. Once approved, the owner 
 | Ask ActionLoop | Context-aware questions, authorized calculations, evidence citations, typed chart instructions, automatic chart/filter changes and stale-response protection |
 | Interventions | Evidence-linked proposals, separate approvals, version checks, owners, tasks, progress, fidelity and completion evidence |
 | Impact and learning | Pre/post, difference-in-differences, matched comparison and interrupted-series calculations; ROI assumption scenarios; separately reviewed lessons |
+| Growth and development | Versioned measures, CSV/Excel/JSON staging, independent publication and team-level coverage |
+| Management reporting | Scoped evidence snapshots, independent review and recorded delivery or acknowledgment |
 | Governance and operations | Tenant/team permissions, JWT and rotating sessions, staged CSV/XLSX imports, audit trail, governed documents, scoped report artifacts and backup/restore utilities |
 
 The default assistant is a **deterministic analytical orchestrator**, not a hidden live LLM. Optional OpenAI integration performs constrained selection of already-calculated fictional evidence; it does not generate unrestricted answers, SQL or actions. Default retrieval combines keyword and **lexical hashed-vector** rankings, not semantic language-model embeddings. Optional local semantic embeddings and the PostgreSQL vector path are documented but were not executed here.
 
 ## Getting started
+
+For a course demo on an existing EC2 instance, follow the [AWS Learner Lab guide](docs/AWS_LEARNER_LAB.md).
 
 ### Native mode
 

@@ -1,0 +1,31 @@
+{
+  "instrument_key": "team_growth_custom_demo",
+  "label": "Custom team development measurement example",
+  "version": "1.0",
+  "family": "custom",
+  "description": "Fictional custom measures for workflow practice only. These example labels are not a validated instrument and are not Gallup Q12.",
+  "source_reference": "ActionLoop AI 2.2.0 synthetic measurement examples",
+  "items": [
+    {
+      "key": "development_opportunity",
+      "label": "Recent development opportunity (custom)",
+      "minimum": 1,
+      "maximum": 5,
+      "unit": "native points (1–5)",
+      "direction": "higher",
+      "recall_period": "The preceding four weeks",
+      "step": 1
+    },
+    {
+      "key": "skill_application",
+      "label": "Skill application rubric (custom)",
+      "minimum": 0,
+      "maximum": 4,
+      "unit": "rubric points (0–4)",
+      "direction": "higher",
+      "recall_period": "The preceding four weeks",
+      "step": 1
+    }
+  ],
+  "composites": []
+}

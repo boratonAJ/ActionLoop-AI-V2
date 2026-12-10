@@ -402,11 +402,14 @@ def association(db,user,ctx,outcome='turnover_rate',lag=0,method='correlation'):
 
 def evidence(db,user,team_ids,period,metric,value):
     scope(db,user,team_ids)
-    payload=json.dumps(clean(value),sort_keys=True,separators=(',',':'))
+    from .growth_presentations import finite_snapshot
+    exact = metric in ('growth','custom_growth_development','registered_growth') or (metric=='evaluation' and value.get('outcome') in ('custom_growth_development','registered_growth'))
+    captured = finite_snapshot(value) if exact else clean(value)
+    payload=json.dumps(captured,sort_keys=True,separators=(',',':'))
     fingerprint=hashlib.sha256(payload.encode()).hexdigest()
     eid='ev_'+hashlib.sha256((user.org_id+period+metric+','.join(sorted(team_ids))+fingerprint).encode()).hexdigest()[:28]
     if not db.get(Evidence,eid):
-        db.add(Evidence(id=eid,org_id=user.org_id,team_ids=team_ids,period=period,metric=metric,value=clean(value),
+        db.add(Evidence(id=eid,org_id=user.org_id,team_ids=team_ids,period=period,metric=metric,value=captured,
             definition=METRICS.get(metric,{}).get('definition','Authorized aggregate analytical snapshot. Observed relationships do not establish causes.'),
             source=('Persisted synthetic observations' if db.get(Organization, user.org_id).synthetic else
                     'Persisted authorized observations'),dataset_fingerprint=fingerprint))

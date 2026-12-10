@@ -1,6 +1,6 @@
 {
   "name": "actionloop-ai-web",
-  "version": "2.0.0-rc1",
+  "version": "2.2.0",
   "private": true,
   "description": "Offline-capable React / TypeScript application. Runtime is locally vendored; no CDN requests.",
   "scripts": {

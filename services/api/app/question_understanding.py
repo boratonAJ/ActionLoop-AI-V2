@@ -19,9 +19,7 @@ ALIASES = {
     'participation': ('survey participation', 'response rate', 'participation', 'filled out the survey'),
     'productivity': ('productivity', 'output', 'getting more work done'),
     'quality': ('operational quality', 'quality'),
-    'absence_rate': ('attendance', 'absence', 'absenteeism', 'absence rate', 'sick leave',
-                     'miss work', 'missing work', 'miss more work', 'miss less work',
-                     'miss more shifts', 'miss fewer shifts'),
+    'absence_rate': ('attendance', 'absence', 'absenteeism', 'absence rate', 'sick leave', 'miss work', 'missing work', 'miss more work', 'miss less work', 'miss more shifts', 'miss fewer shifts'),
     'turnover_rate': ('turnover', 'voluntary turnover', 'voluntary exits', 'attrition'),
     'customer_satisfaction': ('customer satisfaction', 'customer score'),
     'safety_incidents': ('safety incidents', 'safety incident count'),
@@ -68,6 +66,14 @@ PILOT_FOLLOW_UP = re.compile(
     r'^(?:and )?what (?:should|could|can) (?:we|i) (?:try|do|test) (?:first|next)(?: with (?:this|that) team)?$'
 )
 
+GROWTH_TERMS = re.compile(r'\b(?:growth|development|gallup|q\s*0?(?:6|11|12)|learning opportunit\w*|skill application|learning transfer|workplace application|employee learning|employees? learn\w*|skill (?:mastery|assessment)|knowledge (?:assessment|gain)|learning gains?)\b')
+
+
+def growth_requested(text):
+    # A malformed year-qualified quarter must keep the quarter clarification.
+    without_quarters = re.sub(r'\b20\d{2}\s+q\s*\d+\b', '', normalized(text))
+    return bool(GROWTH_TERMS.search(without_quarters))
+
 
 class Query(Strict):
     text: str
@@ -76,6 +82,7 @@ class Query(Strict):
     correction: str | None = None
     confirm_correction: bool = False
     metric: str | None = None
+    growth_measure_id: str | None = None
     metric_options: list[str] = []
     outcome_options: list[str] = []
     scope_options: list[str] | None = None
@@ -111,9 +118,23 @@ def corrections(question, replacements):
 def route(text, metrics):
     if UNSAFE.search(text):
         return 'abstain'
+    if any(term in text for term in ('accountability','acknowledg','management report','manager report','report status','overdue tasks','actions taken','outcomes recorded','recorded outcomes')):
+        return 'accountability'
+    if re.search(r'\breports?\b', text) and any(term in text for term in ('awaiting','pending','action','outcome','deliver','email','approved')):
+        return 'accountability'
     if re.search(r'\b(?:approved|organizational|our) (?:guidance|polic(?:y|ies)|playbooks?)\b|'
                  r'\bwhat (?:does|do) (?:the )?(?:policy|policies|guidance|playbooks?) say\b', text):
         return 'guidance'
+    if re.search(r'\b(?:lessons|organizational learning|what (?:have |has )?(?:we |the organization )?learned)\b|previous interventions', text):
+        return 'learning'
+    if re.search(r'\b(concerns|feedback|themes|sentiment)\b', text):
+        return 'feedback'
+    if growth_requested(text):
+        if re.search(r'\b(evaluat\w*|did|impact|effect|improve\w*)\b', text) and re.search(r'\b(interventions?|pilots?)\b', text):
+            return 'evaluation'
+        if re.search(r'\b(recommend\w*|intervention)\b|action plan', text):
+            return 'recommendation'
+        return 'growth'
     if re.search(r'\b(learned|lessons|learning)\b|previous interventions', text):
         return 'learning'
     if re.search(r'\b(evaluat\w*|did|impact|effect|improve\w*)\b', text) and re.search(r'\b(interventions?|pilots?)\b', text):
@@ -125,11 +146,10 @@ def route(text, metrics):
     if ('engagement' in metrics and CAUSAL_LANGUAGE.search(text)
             and (set(metrics).intersection(ASSOCIATION_OUTCOMES) or mentions(text, 'performance') or OUT_OF_CATALOG.search(text))):
         return 'association'
-    if ('engagement' in metrics and (set(metrics).intersection(ASSOCIATION_OUTCOMES) or mentions(text, 'performance'))
-            and (CO_MOVEMENT.search(text) or ENGAGEMENT_TEAM_QUESTION.search(text))):
-        return 'association'
     if re.search(r'\b(concerns|feedback|themes|sentiment)\b', text):
         return 'feedback'
+    if ('engagement' in metrics and (set(metrics).intersection(ASSOCIATION_OUTCOMES) or mentions(text, 'performance')) and (CO_MOVEMENT.search(text) or ENGAGEMENT_TEAM_QUESTION.search(text))):
+        return 'association'
     if re.search(r'\b(recommend\w*|prioriti[sz]\w*|intervention)\b|action plan', text):
         return 'recommendation'
     if re.search(r'\battention\b|team health|review this team', text) or (not metrics and TEAM_PRIORITY.search(text)):
@@ -225,8 +245,7 @@ class QuestionCatalog:
         rows = list(self.db.scalars(select(Intervention).where(
             Intervention.org_id == self.user.org_id, Intervention.team_id.in_(ids),
             Intervention.status.in_(EVALUABLE)).order_by(Intervention.title, Intervention.id)))
-        rows = [iv for iv in rows if iv.evaluation_plan.get('followup_periods')
-                and max(iv.evaluation_plan['followup_periods']) <= plan.context.period
+        rows = [iv for iv in rows if followup_available(self.db, iv, plan.context.period)
                 and set(iv.evaluation_plan.get('comparison_team_ids', [])).issubset(self.teams)]
         text = normalized(plan.text)
         named = [iv for iv in rows if mentions(text, iv.title)]
@@ -234,8 +253,23 @@ class QuestionCatalog:
         if named or short_name:
             rows = named or [iv for iv in rows if mentions(normalized(iv.title), short_name[1])]
         rows = [iv for iv in rows if plan.metric in (None, iv.evaluation_plan.get('outcome'))]
+        if plan.growth_measure_id:
+            rows = [iv for iv in rows if (iv.evaluation_plan.get('measure_reference') or {}).get('measure_id', iv.evaluation_plan.get('outcome')) == plan.growth_measure_id]
         chosen = next((iv for iv in rows if iv.id == plan.context.intervention_id), None)
         return [chosen] if chosen else rows
+
+
+def followup_available(db, intervention, period):
+    """A reporting cutoff applies equally to quarterly and dated-wave evidence."""
+    plan = intervention.evaluation_plan
+    if plan.get('followup_wave_ids'):
+        from .growth_models import GrowthWave
+        from .growth_measurements import period_cutoff
+        wave_ids = plan['followup_wave_ids']
+        rows = list(db.scalars(select(GrowthWave).where(GrowthWave.id.in_(wave_ids),
+                         GrowthWave.org_id == intervention.org_id)))
+        return len(rows) == len(wave_ids) and max(wave.end_date for wave in rows) <= period_cutoff(db, period)
+    return bool(plan.get('followup_periods') and max(plan['followup_periods']) <= period)
 
 
 def resolve_scope(plan, catalog, text):
@@ -267,6 +301,11 @@ def resolve_scope(plan, catalog, text):
 
 def resolve_period(plan, catalog, question):
     ctx = plan.context
+    if growth_requested(question):
+        # Bare Q06/Q11/Q12 in a growth request identifies a measurement item;
+        # a year-qualified invalid quarter must still be clarified explicitly.
+        question = re.sub(r'(?:(20\d{2})[\s-]*)?\bq\s*0?(?:6|11|12)\b',
+                          lambda match: match[0] if match[1] else '', question, flags=re.I)
     text = normalized(question)
     if invalid_quarter(question):
         plan.period_options = []
@@ -301,8 +340,12 @@ def make_plan(question, context, catalog):
     obvious = corrections(question, OBVIOUS_TYPOS)
     corrected = corrections(obvious, MEANING_CHANGES)
     text = normalized(corrected)
-    metrics = matching_metrics(text)
-    intent = route(text, metrics)
+    topic_text = text
+    for scope_key in catalog.scope_matches(text):
+        name = normalized(catalog.scopes[scope_key])
+        topic_text = re.sub(r'(?<!\w)'+re.escape(name)+r'(?!\w)', ' ', topic_text)
+    metrics = matching_metrics(topic_text)
+    intent = route(topic_text, metrics)
     plan = Query(text=corrected, intent=intent, context=context.model_copy(deep=True),
                  correction=corrected if corrected != question else None,
                  confirm_correction=corrected != obvious and intent != 'abstain')
@@ -322,6 +365,27 @@ def make_plan(question, context, catalog):
         plan.choose_comparison = not plan.by_team
     resolve_scope(plan, catalog, text)
     resolve_period(plan, catalog, corrected)
+    if intent == 'recommendation' and growth_requested(topic_text):
+        from .growth_presentations import select_measure
+        measure, reason = select_measure(catalog.db, catalog.user, corrected)
+        if not measure:
+            plan.intent, plan.reason = 'abstain', reason
+            return plan
+        if measure['id'] != 'custom_growth_development':
+            plan.intent = 'growth'
+            plan.growth_measure_id = measure['id']
+            plan.reason = 'Use a reviewed growth protocol with this exact registered measure and its collection waves.'
+            return plan
+        plan.growth_measure_id = measure['id']
+    if intent == 'evaluation' and growth_requested(topic_text) and not metrics:
+        from .growth_presentations import select_measure
+        measure, reason = select_measure(catalog.db, catalog.user, corrected)
+        if not measure:
+            plan.intent, plan.reason = 'abstain', reason
+        else:
+            plan.growth_measure_id = measure['id']
+            plan.metric = 'custom_growth_development' if measure['id'] == 'custom_growth_development' else 'registered_growth'
+        return plan
     if intent == 'association':
         outcomes = matching_metrics(text, ASSOCIATION_OUTCOMES)
         if OUT_OF_CATALOG.search(text):
@@ -408,7 +472,7 @@ def describe(plan):
     refinements = []
     if plan.metric and plan.intent in ('association', 'trend', 'comparison', 'evaluation'):
         label = 'Outcome' if plan.intent in ('association', 'evaluation') else 'Metric'
-        refinements.append(f"{label} · {METRICS[plan.metric]['label']}")
+        refinements.append(f"{label} · {METRICS.get(plan.metric, {}).get('label', plan.metric.replace('_', ' ').capitalize())}")
     if plan.comparison_period:
         refinements.append(f'{plan.comparison_period} comparison')
     return ' · '.join([plan.text, *refinements])
@@ -555,6 +619,17 @@ def understand(db, user, req: AskIn):
 
     if req.dashboard_context:
         return Query(text=req.question, intent='dashboard', context=req.context.model_copy(deep=True)), None, conversation_id, catalog
+    if req.growth_context:
+        if req.growth_context.filters != req.context:
+            raise HTTPException(409,'The growth filters changed. Ask again from the current measurement view.')
+        from .growth_presentations import measure_catalog
+        if req.growth_context.measure_id not in {m['id'] for m in measure_catalog(db,user)}:
+            raise HTTPException(404,'This approved growth measurement is unavailable in your organization.')
+        text = normalized(req.question)
+        safe = not (UNSAFE.search(text) or FORECAST.search(text))
+        return Query(text=req.question,intent='growth' if safe else 'abstain',context=req.context.model_copy(deep=True),
+            growth_measure_id=req.growth_context.measure_id,
+            reason=None if safe else 'This view supports released team-level growth measurements and their limitations; individual predictions and forecasts are not supported.'), None, conversation_id, catalog
 
     text = normalized(req.question)
     plan = None

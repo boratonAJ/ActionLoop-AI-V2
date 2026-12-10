@@ -88,14 +88,28 @@ def index_document(db,doc):
         if db.bind.dialect.name=='postgresql':
             db.execute(text('UPDATE chunks SET embedding_vector = CAST(:v AS vector) WHERE id=:id AND org_id=:org'),{'v':'['+','.join(map(str,v))+']','id':c.id,'org':doc.org_id})
 
+def lesson_source_current(db,user,doc):
+    # New reviewed lessons use a deterministic source-linked document ID.
+    # Existing documents keep their original IDs and historical behavior.
+    if not doc.id.startswith('lesson_source_'):
+        return True
+    from .workflows import authorized_lesson
+    try:authorized_lesson(db,user,doc.id.removeprefix('lesson_source_'))
+    except HTTPException as error:
+        if error.status_code in (403,404,409):return False
+        raise
+    return True
+
+
 def eligible_documents(db,user):
     allowed=set(scope(db,user));now=datetime.now(timezone.utc).isoformat()
     docs=db.scalars(select(Document).where(Document.org_id==user.org_id,Document.state=='approved')).all()
-    return [d for d in docs if (not d.roles or user.role in d.roles) and (not d.team_ids or set(d.team_ids).issubset(allowed)) and (not d.expires_at or d.expires_at>now)]
+    return [d for d in docs if (not d.roles or user.role in d.roles) and (not d.team_ids or set(d.team_ids).issubset(allowed)) and (not d.expires_at or d.expires_at>now) and lesson_source_current(db,user,d)]
 
 def accessible_document(db,user,id):
     d=entity(db,Document,id,user)
     if d.roles and user.role not in d.roles: raise HTTPException(404,'Document not found.')
+    if not lesson_source_current(db,user,d):raise HTTPException(409,'The lesson source changed or is no longer released. Re-evaluate and review the learning record before reuse.')
     # Drafts visible only to owner or governance personnel, never to retrieval.
     if d.state!='approved' and d.owner_id!=user.id and user.role not in ['platform_admin','org_admin','hr_partner','people_analyst','approver']:
         raise HTTPException(404,'Document not found.')

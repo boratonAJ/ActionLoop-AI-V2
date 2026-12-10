@@ -10,3 +10,5 @@ credentials.local.txt
 **/node_modules/
 backups/
 artifacts/local*/
+# Private server-only mail settings. Keep the safe template in source control.
+/config/email.env

@@ -4,7 +4,7 @@ from sqlalchemy import and_, delete, select, update
 from fastapi import HTTPException
 from .models import Intervention, Evidence, Task, Decision, Progress, Evaluation, Lesson, Notification, Organization, VerifiedInsight, now
 from .security import entity, scope, require_role, EDITORS, REVIEWERS, ANALYSTS, ADMINS, audit
-from .schemas import ProposalIn, TransitionIn
+from .schemas import ProposalIn, TransitionIn, EvaluationPlan
 from .evaluation import calculate, evaluation_schedule
 from .live_claim_policy import ClaimLanguageError, validate_claim_language
 
@@ -26,12 +26,15 @@ def proposal_values(db, user, request):
     if request.team_id in plan.comparison_team_ids:
         raise HTTPException(422, 'A team cannot be its own comparison.')
     valid_evidence(db, user, request.team_id, request.evidence_ids)
+    if plan.outcome in ('custom_growth_development', 'registered_growth'):
+        from .growth_evaluation import validate_plan
+        validate_plan(db, user, plan, request.team_id)
     if request.insight_id:
         insight = entity(db, VerifiedInsight, request.insight_id, user)
         if not set(insight.evidence_ids).issubset(request.evidence_ids):
             raise HTTPException(422, 'Include the evidence from the linked insight in the proposal.')
     values = request.model_dump(mode='json')
-    values['review_date'] = evaluation_schedule(db, plan, values['start_date'], values['end_date'], values['review_date'])
+    values['review_date'] = evaluation_schedule(db, plan, values['start_date'], values['end_date'], values['review_date'], user=user)
     values['safeguards'] = request.safeguards or 'Use team-level reporting, keep participation voluntary, and document concerns before continuing.'
     return values
 
@@ -107,6 +110,13 @@ def transition(db,user,iv,req:TransitionIn):
         valid_evidence(db,user,iv.team_id,iv.evidence_ids)
         if not iv.review_date or not iv.safeguards:
             raise HTTPException(422, 'Record a review date and safeguards before approval. Update the draft.')
+        if iv.evaluation_plan.get('outcome') in ('custom_growth_development', 'registered_growth'):
+            from .growth_evaluation import validate_plan
+            plan = EvaluationPlan.model_validate(iv.evaluation_plan)
+            if not plan.target:
+                raise HTTPException(422, 'Prespecify a practical growth target in the measure’s native units and explain its rationale before submission or approval.')
+            validate_plan(db, user, plan, iv.team_id)
+            evaluation_schedule(db, plan, iv.start_date, iv.end_date, iv.review_date, user=user)
     if req.status == 'active':
         approval = db.scalar(select(Decision.id).where(
             Decision.org_id == user.org_id, Decision.intervention_id == iv.id,
@@ -161,18 +171,23 @@ def evaluate(db,user,iv):
     audit(db,user,'evaluation_calculated',er.id,{'intervention_id':iv.id,'attributable':False,'status':result['status']});db.commit();return er
 
 def evaluation_teams(evaluation, intervention):
-    return set(intervention.evaluation_plan.get('comparison_team_ids', [])) | set(evaluation.result.get('comparison_team_ids', []))
+    return (set(intervention.evaluation_plan.get('comparison_team_ids', [])) | set(evaluation.result.get('comparison_team_ids', []))
+            | set(evaluation.result.get('source_provenance', {}).get('team_ids', [])))
 
 def latest_evaluation(db, user, intervention):
     latest = db.scalar(select(Evaluation).where(Evaluation.org_id == user.org_id,
         Evaluation.intervention_id == intervention.id).order_by(Evaluation.created_at.desc(), Evaluation.id.desc()).limit(1))
     if latest:
         scope(db, user, sorted(evaluation_teams(latest, intervention)))
+        from .growth_evaluation import authorize_frozen_evaluation
+        authorize_frozen_evaluation(db, user, latest)
     return latest
 
 def authorized_evaluation(db,user,eid):
     er=entity(db,Evaluation,eid,user);iv=entity(db,Intervention,er.intervention_id,user)
     scope(db,user,sorted(evaluation_teams(er, iv)))
+    from .growth_evaluation import authorize_frozen_evaluation
+    authorize_frozen_evaluation(db, user, er)
     return er
 
 def authorized_lesson(db,user,lid):

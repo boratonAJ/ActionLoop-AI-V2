@@ -1,0 +1,16 @@
+{
+  "name": "actionloop-reporting-dom-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Isolated functional DOM acceptance for the management reporting module",
+  "scripts": {
+    "test:reporting": "node reporting_dom_verify.cjs",
+    "test:release": "node final_release_dom_verify.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0"
+  }
+}

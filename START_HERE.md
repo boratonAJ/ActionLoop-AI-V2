@@ -113,6 +113,8 @@ The down action intentionally does not remove data volumes. The supplied stack w
 
 ## 6. Host on a Linux server with HTTPS
 
+If your course already provides an EC2 instance, start with the [AWS Learner Lab guide](docs/AWS_LEARNER_LAB.md).
+
 For browser access, hosted accounts, and optional API keys, use the [hosted prototype guide](docs/HOSTED_PROTOTYPE.md).
 
 Use an approved Linux server with Docker/Compose, a domain name and DNS pointing at the server. Permit inbound 80/443 for the Caddy TLS edge and restrict administrative access. Do not open database, Redis or API ports. Copy the application, not a developer's database or secrets, to the host.

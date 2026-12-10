@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ActionLoop AI",
-    "description": "Synthetic engagement-to-performance decision support. No automated employment decisions.",
-    "version": "2.0.0-rc1"
+    "description": "Governed engagement, growth measurement and intervention decision support. No automated employment decisions.",
+    "version": "2.2.0"
   },
   "paths": {
     "/api/health": {
@@ -436,6 +436,48 @@
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/agent/live-status": {
+      "get": {
+        "summary": "Agent Live Status",
+        "operationId": "agent_live_status_api_v1_agent_live_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/agent/learning-guide": {
+      "get": {
+        "summary": "Agent Learning Guide",
+        "operationId": "agent_learning_guide_api_v1_agent_learning_guide_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           }
@@ -959,10 +1001,10 @@
         }
       }
     },
-    "/api/v1/insights": {
+    "/api/v1/interventions": {
       "get": {
-        "summary": "Insights",
-        "operationId": "insights_api_v1_insights_get",
+        "summary": "Interventions",
+        "operationId": "interventions_api_v1_interventions_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -980,13 +1022,13 @@
         ]
       },
       "post": {
-        "summary": "Verify Insight",
-        "operationId": "verify_insight_api_v1_insights_post",
+        "summary": "Propose",
+        "operationId": "propose_api_v1_interventions_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/InsightIn"
+                "$ref": "#/components/schemas/ProposalIn"
               }
             }
           },
@@ -1019,10 +1061,10 @@
         ]
       }
     },
-    "/api/v1/interventions": {
+    "/api/v1/insights": {
       "get": {
-        "summary": "Interventions",
-        "operationId": "interventions_api_v1_interventions_get",
+        "summary": "Insights",
+        "operationId": "insights_api_v1_insights_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1040,13 +1082,13 @@
         ]
       },
       "post": {
-        "summary": "Propose",
-        "operationId": "propose_api_v1_interventions_post",
+        "summary": "Verify Insight",
+        "operationId": "verify_insight_api_v1_insights_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProposalIn"
+                "$ref": "#/components/schemas/InsightIn"
               }
             }
           },
@@ -3339,10 +3381,2138 @@
           }
         }
       }
+    },
+    "/api/v1/reporting/status": {
+      "get": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Status",
+        "operationId": "status_api_v1_reporting_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reporting/recipients": {
+      "get": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Recipients",
+        "operationId": "recipients_api_v1_reporting_recipients_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "2026-Q3",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "team_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Team Ids"
+            }
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Department Id"
+            }
+          },
+          {
+            "name": "unit_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Unit Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reporting/overview": {
+      "get": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Overview",
+        "operationId": "overview_api_v1_reporting_overview_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "2026-Q3",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "team_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Team Ids"
+            }
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Department Id"
+            }
+          },
+          {
+            "name": "unit_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Unit Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reporting/reports": {
+      "get": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Reports",
+        "operationId": "reports_api_v1_reporting_reports_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 250,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "2026-Q3",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "team_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Team Ids"
+            }
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Department Id"
+            }
+          },
+          {
+            "name": "unit_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Unit Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Create",
+        "operationId": "create_api_v1_reporting_reports_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reporting/reports/{rid}": {
+      "get": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Read",
+        "operationId": "read_api_v1_reporting_reports__rid__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Edit",
+        "operationId": "edit_api_v1_reporting_reports__rid__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reporting/reports/{rid}/approve": {
+      "post": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Approve",
+        "operationId": "approve_api_v1_reporting_reports__rid__approve_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reporting/reports/{rid}/queue": {
+      "post": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Queue",
+        "operationId": "queue_api_v1_reporting_reports__rid__queue_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueueReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reporting/reports/{rid}/cancel": {
+      "post": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Cancel",
+        "operationId": "cancel_api_v1_reporting_reports__rid__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reporting/reports/{rid}/acknowledge": {
+      "post": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Acknowledge",
+        "operationId": "acknowledge_api_v1_reporting_reports__rid__acknowledge_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcknowledgeReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reporting/deliveries/{did}/retry": {
+      "post": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Retry",
+        "operationId": "retry_api_v1_reporting_deliveries__did__retry_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "did",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Did"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryDelivery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reporting/link": {
+      "get": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Link",
+        "operationId": "link_api_v1_reporting_link_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 2500,
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reporting/reports/{rid}/export": {
+      "get": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Export",
+        "operationId": "export_api_v1_reporting_reports__rid__export_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reporting/schedules": {
+      "get": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Schedules",
+        "operationId": "schedules_api_v1_reporting_schedules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Create Schedule",
+        "operationId": "create_schedule_api_v1_reporting_schedules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reporting/schedules/{sid}": {
+      "patch": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Update Schedule",
+        "operationId": "update_schedule_api_v1_reporting_schedules__sid__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reporting/webhooks/sendgrid": {
+      "post": {
+        "tags": [
+          "Management reporting and accountability"
+        ],
+        "summary": "Sendgrid Events",
+        "operationId": "sendgrid_events_api_v1_reporting_webhooks_sendgrid_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/definitions": {
+      "get": {
+        "tags": [
+          "growth-measurement"
+        ],
+        "summary": "List Definitions",
+        "operationId": "list_definitions_api_v1_growth_definitions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "growth-measurement"
+        ],
+        "summary": "Create Definition",
+        "operationId": "create_definition_api_v1_growth_definitions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/growth/definitions/{definition_id}/review": {
+      "post": {
+        "tags": [
+          "growth-measurement"
+        ],
+        "summary": "Review Definition",
+        "operationId": "review_definition_api_v1_growth_definitions__definition_id__review_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "definition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Definition Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__growth_schemas__ReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/registry": {
+      "get": {
+        "tags": [
+          "growth-measurement"
+        ],
+        "summary": "Catalog",
+        "operationId": "catalog_api_v1_growth_registry_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/growth/catalog": {
+      "get": {
+        "tags": [
+          "growth-measurement"
+        ],
+        "summary": "Catalog",
+        "operationId": "catalog_api_v1_growth_catalog_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/growth/waves": {
+      "get": {
+        "tags": [
+          "growth-measurement"
+        ],
+        "summary": "List Waves",
+        "operationId": "list_waves_api_v1_growth_waves_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "definition_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Definition Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "growth-measurement"
+        ],
+        "summary": "Create Wave",
+        "operationId": "create_wave_api_v1_growth_waves_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaveIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/imports": {
+      "get": {
+        "tags": [
+          "growth-measurement"
+        ],
+        "summary": "List Imports",
+        "operationId": "list_imports_api_v1_growth_imports_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "growth-measurement"
+        ],
+        "summary": "Create Import",
+        "operationId": "create_import_api_v1_growth_imports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/growth/imports/upload": {
+      "post": {
+        "tags": [
+          "growth-measurement"
+        ],
+        "summary": "Upload Import",
+        "operationId": "upload_import_api_v1_growth_imports_upload_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_import_api_v1_growth_imports_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/growth/imports/{batch_id}": {
+      "get": {
+        "tags": [
+          "growth-measurement"
+        ],
+        "summary": "Read Import",
+        "operationId": "read_import_api_v1_growth_imports__batch_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/imports/{batch_id}/review": {
+      "post": {
+        "tags": [
+          "growth-measurement"
+        ],
+        "summary": "Review Import",
+        "operationId": "review_import_api_v1_growth_imports__batch_id__review_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__growth_schemas__ReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/measurements": {
+      "get": {
+        "tags": [
+          "growth-measurement"
+        ],
+        "summary": "Measurements",
+        "operationId": "measurements_api_v1_growth_measurements_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "measure_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "custom_growth_development",
+              "title": "Measure Id"
+            }
+          },
+          {
+            "name": "team_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Team Ids"
+            }
+          },
+          {
+            "name": "periods",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Periods"
+            }
+          },
+          {
+            "name": "wave_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Wave Ids"
+            }
+          },
+          {
+            "name": "instrument_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrument Id"
+            }
+          },
+          {
+            "name": "as_of_period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of Period"
+            }
+          },
+          {
+            "name": "as_of_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/readings/{reading_id}": {
+      "get": {
+        "tags": [
+          "growth-measurement"
+        ],
+        "summary": "Reading",
+        "operationId": "reading_api_v1_growth_readings__reading_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "reading_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Reading Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/evidence": {
+      "post": {
+        "tags": [
+          "growth-measurement"
+        ],
+        "summary": "Evidence",
+        "operationId": "evidence_api_v1_growth_evidence_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/growth/protocols": {
+      "get": {
+        "tags": [
+          "growth-protocols"
+        ],
+        "summary": "Protocols",
+        "operationId": "protocols_api_v1_growth_protocols_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "growth-protocols"
+        ],
+        "summary": "Add Protocol",
+        "operationId": "add_protocol_api_v1_growth_protocols_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrowthProtocolIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/growth/protocols/{protocol_id}": {
+      "get": {
+        "tags": [
+          "growth-protocols"
+        ],
+        "summary": "Read Protocol",
+        "operationId": "read_protocol_api_v1_growth_protocols__protocol_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "protocol_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Protocol Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/protocols/{protocol_id}/versions": {
+      "post": {
+        "tags": [
+          "growth-protocols"
+        ],
+        "summary": "Version Protocol",
+        "operationId": "version_protocol_api_v1_growth_protocols__protocol_id__versions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "protocol_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Protocol Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrowthProtocolIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/protocols/{protocol_id}/submit": {
+      "post": {
+        "tags": [
+          "growth-protocols"
+        ],
+        "summary": "Submit",
+        "operationId": "submit_api_v1_growth_protocols__protocol_id__submit_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "protocol_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Protocol Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/protocols/{protocol_id}/review": {
+      "post": {
+        "tags": [
+          "growth-protocols"
+        ],
+        "summary": "Review",
+        "operationId": "review_api_v1_growth_protocols__protocol_id__review_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "protocol_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Protocol Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProtocolReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/protocols/{protocol_id}/evidence": {
+      "get": {
+        "tags": [
+          "growth-protocols"
+        ],
+        "summary": "Read Evidence",
+        "operationId": "read_evidence_api_v1_growth_protocols__protocol_id__evidence_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "protocol_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Protocol Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "growth-protocols"
+        ],
+        "summary": "Add Evidence",
+        "operationId": "add_evidence_api_v1_growth_protocols__protocol_id__evidence_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "protocol_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Protocol Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/evidence/{record_id}/review": {
+      "post": {
+        "tags": [
+          "growth-protocols"
+        ],
+        "summary": "Corroborate",
+        "operationId": "corroborate_api_v1_growth_evidence__record_id__review_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProtocolReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/growth/protocols/{protocol_id}/evaluate": {
+      "post": {
+        "tags": [
+          "growth-protocols"
+        ],
+        "summary": "Run Trial",
+        "operationId": "run_trial_api_v1_growth_protocols__protocol_id__evaluate_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "protocol_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Protocol Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AcknowledgeReport": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1200,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version"
+        ],
+        "title": "AcknowledgeReport"
+      },
       "AdjudicationIn": {
         "properties": {
           "comment_id": {
@@ -3388,7 +5558,9 @@
               "dashboard",
               "guidance",
               "onboarding",
-              "abstain"
+              "accountability",
+              "abstain",
+              "growth"
             ],
             "title": "Intent"
           },
@@ -3470,6 +5642,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/DashboardContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "growth_context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GrowthContext"
               },
               {
                 "type": "null"
@@ -3790,6 +5972,28 @@
         ],
         "title": "Answer"
       },
+      "Approval": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 12,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "note"
+        ],
+        "title": "Approval"
+      },
       "AskIn": {
         "properties": {
           "question": {
@@ -3864,6 +6068,16 @@
                 "type": "null"
               }
             ]
+          },
+          "growth_context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GrowthContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -3873,6 +6087,20 @@
           "context"
         ],
         "title": "AskIn"
+      },
+      "Body_stage_api_v1_data_onboarding_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_stage_api_v1_data_onboarding_post"
       },
       "Body_stage_data_api_v1_data_stage_post": {
         "properties": {
@@ -3907,6 +6135,73 @@
         ],
         "title": "Body_upload_document_api_v1_knowledge_upload_post"
       },
+      "Body_upload_import_api_v1_growth_imports_upload_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "title": "File"
+          },
+          "definition_id": {
+            "type": "string",
+            "title": "Definition Id"
+          },
+          "wave_id": {
+            "type": "string",
+            "title": "Wave Id"
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "aggregate",
+              "respondent"
+            ],
+            "title": "Profile"
+          },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name",
+            "default": ""
+          },
+          "supersedes_id": {
+            "type": "string",
+            "title": "Supersedes Id",
+            "default": ""
+          },
+          "scoring_evidence": {
+            "type": "string",
+            "title": "Scoring Evidence",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "definition_id",
+          "wave_id",
+          "profile"
+        ],
+        "title": "Body_upload_import_api_v1_growth_imports_upload_post"
+      },
+      "Body_validate_api_v1_data_onboarding__bid__validate_post": {
+        "properties": {
+          "mapping": {
+            "type": "string",
+            "title": "Mapping"
+          },
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mapping",
+          "file"
+        ],
+        "title": "Body_validate_api_v1_data_onboarding__bid__validate_post"
+      },
       "ChartSpec": {
         "properties": {
           "type": {
@@ -3938,7 +6233,9 @@
               "association",
               "quadrant",
               "learning",
-              "evaluation"
+              "evaluation",
+              "accountability",
+              "growth"
             ],
             "title": "Metric"
           }
@@ -4010,6 +6307,86 @@
           "label"
         ],
         "title": "ClarificationChoice"
+      },
+      "CompositeDefinition": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{1,79}$",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Label"
+          },
+          "item_keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 2,
+            "title": "Item Keys"
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Weights"
+          },
+          "missing_policy": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "available"
+            ],
+            "title": "Missing Policy",
+            "default": "complete"
+          },
+          "minimum_answered": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Minimum Answered"
+          },
+          "scale": {
+            "type": "string",
+            "enum": [
+              "native",
+              "normalized"
+            ],
+            "title": "Scale",
+            "default": "native"
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Unit",
+            "default": "points"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "higher",
+              "lower"
+            ],
+            "title": "Direction",
+            "default": "higher"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "item_keys",
+          "minimum_answered"
+        ],
+        "title": "CompositeDefinition"
       },
       "ConnectorIn": {
         "properties": {
@@ -4219,6 +6596,241 @@
         ],
         "title": "DashboardContext"
       },
+      "DecisionRubric": {
+        "properties": {
+          "continue_criteria": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 20,
+            "title": "Continue Criteria"
+          },
+          "adapt_criteria": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 20,
+            "title": "Adapt Criteria"
+          },
+          "stop_criteria": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 20,
+            "title": "Stop Criteria"
+          },
+          "uncertainty_criteria": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 20,
+            "title": "Uncertainty Criteria"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "continue_criteria",
+          "adapt_criteria",
+          "stop_criteria",
+          "uncertainty_criteria"
+        ],
+        "title": "DecisionRubric"
+      },
+      "DefinitionIn": {
+        "properties": {
+          "instrument_key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{1,79}$",
+            "title": "Instrument Key"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 4,
+            "title": "Label"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Version"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "custom",
+              "authorized_external"
+            ],
+            "title": "Family",
+            "default": "custom"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 12,
+            "title": "Description"
+          },
+          "source_reference": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 5,
+            "title": "Source Reference"
+          },
+          "authorization_note": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Authorization Note",
+            "default": ""
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemDefinition"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "composites": {
+            "items": {
+              "$ref": "#/components/schemas/CompositeDefinition"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Composites"
+          },
+          "supersedes_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "instrument_key",
+          "label",
+          "version",
+          "description",
+          "source_reference",
+          "items"
+        ],
+        "title": "DefinitionIn"
+      },
+      "DeliveryIn": {
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Team Id"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "delivery",
+              "skill",
+              "application",
+              "guardrail",
+              "manager_decision"
+            ],
+            "title": "Stage"
+          },
+          "window_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Window Id"
+          },
+          "eligible_count": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Eligible Count"
+          },
+          "assessed_count": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Assessed Count"
+          },
+          "achieved_count": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Achieved Count"
+          },
+          "source_refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Source Refs"
+          },
+          "source_description": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 20,
+            "title": "Source Description"
+          },
+          "interpretation": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 20,
+            "title": "Interpretation"
+          },
+          "recorded_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Recorded On"
+          },
+          "minutes_spent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes Spent"
+          },
+          "supersedes_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "team_id",
+          "stage",
+          "window_id",
+          "eligible_count",
+          "assessed_count",
+          "achieved_count",
+          "source_refs",
+          "source_description",
+          "interpretation",
+          "recorded_on"
+        ],
+        "title": "DeliveryIn"
+      },
       "DocumentIn": {
         "properties": {
           "title": {
@@ -4278,7 +6890,9 @@
               "absence_rate",
               "turnover_rate",
               "productivity",
-              "quality"
+              "quality",
+              "custom_growth_development",
+              "registered_growth"
             ],
             "title": "Outcome",
             "default": "absence_rate"
@@ -4300,7 +6914,6 @@
             },
             "type": "array",
             "maxItems": 12,
-            "minItems": 1,
             "title": "Baseline Periods"
           },
           "followup_periods": {
@@ -4309,7 +6922,6 @@
             },
             "type": "array",
             "maxItems": 12,
-            "minItems": 1,
             "title": "Followup Periods"
           },
           "comparison_team_ids": {
@@ -4317,7 +6929,7 @@
               "type": "string"
             },
             "type": "array",
-            "maxItems": 30,
+            "maxItems": 100,
             "title": "Comparison Team Ids"
           },
           "assumptions": {
@@ -4325,16 +6937,121 @@
             "maxLength": 2000,
             "minLength": 12,
             "title": "Assumptions"
+          },
+          "measure_reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeasureReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "baseline_wave_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "title": "Baseline Wave Ids"
+          },
+          "followup_wave_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "title": "Followup Wave Ids"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GrowthTarget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "protocol_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol Id"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "baseline_periods",
-          "followup_periods",
           "assumptions"
         ],
         "title": "EvaluationPlan"
+      },
+      "EvidenceIn": {
+        "properties": {
+          "measure_id": {
+            "type": "string",
+            "title": "Measure Id",
+            "default": "custom_growth_development"
+          },
+          "team_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Team Ids"
+          },
+          "periods": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Periods"
+          },
+          "wave_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Wave Ids"
+          },
+          "instrument_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Id"
+          },
+          "as_of_period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of Period"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EvidenceIn"
       },
       "ExperimentIn": {
         "properties": {
@@ -4397,6 +7114,310 @@
         ],
         "title": "FinanceIn"
       },
+      "GrowthContext": {
+        "properties": {
+          "measure_id": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Measure Id"
+          },
+          "wave_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "title": "Wave Ids"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/Context"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "measure_id",
+          "filters"
+        ],
+        "title": "GrowthContext"
+      },
+      "GrowthProtocolIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 8,
+            "title": "Title"
+          },
+          "goal": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 20,
+            "title": "Goal"
+          },
+          "mechanism": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 20,
+            "title": "Mechanism"
+          },
+          "skill_definition": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 20,
+            "title": "Skill Definition"
+          },
+          "delivery_plan": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 20,
+            "title": "Delivery Plan"
+          },
+          "application_opportunity": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 20,
+            "title": "Application Opportunity"
+          },
+          "application_evidence_rule": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 20,
+            "title": "Application Evidence Rule"
+          },
+          "guardrails": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 20,
+            "title": "Guardrails"
+          },
+          "design": {
+            "type": "string",
+            "enum": [
+              "pre_post",
+              "cluster_randomized",
+              "difference_in_differences"
+            ],
+            "title": "Design"
+          },
+          "measure_reference": {
+            "$ref": "#/components/schemas/MeasureReference"
+          },
+          "target": {
+            "$ref": "#/components/schemas/GrowthTarget"
+          },
+          "treated_team_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Treated Team Ids"
+          },
+          "comparison_team_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Comparison Team Ids"
+          },
+          "baseline_periods": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Baseline Periods"
+          },
+          "followup_periods": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Followup Periods"
+          },
+          "baseline_wave_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "title": "Baseline Wave Ids"
+          },
+          "followup_wave_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "title": "Followup Wave Ids"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "review_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Review Date"
+          },
+          "assignment_document": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 20,
+            "title": "Assignment Document"
+          },
+          "comparator_rationale": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 20,
+            "title": "Comparator Rationale"
+          },
+          "assumptions": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 30,
+            "title": "Assumptions"
+          },
+          "missing_data_policy": {
+            "type": "string",
+            "const": "complete_case_no_imputation",
+            "title": "Missing Data Policy",
+            "default": "complete_case_no_imputation"
+          },
+          "power_plan": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 30,
+            "title": "Power Plan"
+          },
+          "minimum_coverage_percent": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Minimum Coverage Percent",
+            "default": 70
+          },
+          "minimum_teams_per_arm": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 4.0,
+            "title": "Minimum Teams Per Arm",
+            "default": 4
+          },
+          "manager_decision_rubric": {
+            "$ref": "#/components/schemas/DecisionRubric"
+          },
+          "intervention_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Intervention Ids"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Evidence Ids"
+          },
+          "registration_timing": {
+            "type": "string",
+            "enum": [
+              "prospective",
+              "retrospective"
+            ],
+            "title": "Registration Timing",
+            "default": "prospective"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "goal",
+          "mechanism",
+          "skill_definition",
+          "delivery_plan",
+          "application_opportunity",
+          "application_evidence_rule",
+          "guardrails",
+          "design",
+          "measure_reference",
+          "target",
+          "treated_team_ids",
+          "start_date",
+          "end_date",
+          "review_date",
+          "assignment_document",
+          "comparator_rationale",
+          "assumptions",
+          "power_plan",
+          "manager_decision_rubric"
+        ],
+        "title": "GrowthProtocolIn"
+      },
+      "GrowthTarget": {
+        "properties": {
+          "value": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Unit"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "higher",
+              "lower"
+            ],
+            "title": "Direction"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "observed_change",
+              "adjusted_effect"
+            ],
+            "title": "Basis",
+            "default": "observed_change"
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 20,
+            "title": "Rationale"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "unit",
+          "direction",
+          "rationale"
+        ],
+        "title": "GrowthTarget"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -4409,6 +7430,73 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ImportIn": {
+        "properties": {
+          "definition_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Definition Id"
+          },
+          "wave_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Wave Id"
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "aggregate",
+              "respondent"
+            ],
+            "title": "Profile"
+          },
+          "source_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Source Name",
+            "default": "measurement.json"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 20000,
+            "minItems": 1,
+            "title": "Rows"
+          },
+          "supersedes_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Id"
+          },
+          "scoring_evidence": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Scoring Evidence",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "definition_id",
+          "wave_id",
+          "profile",
+          "rows"
+        ],
+        "title": "ImportIn"
       },
       "InsightIn": {
         "properties": {
@@ -4455,6 +7543,103 @@
           "version"
         ],
         "title": "InstrumentIn"
+      },
+      "ItemDefinition": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{1,79}$",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Label"
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Unit",
+            "default": "points"
+          },
+          "minimum": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Minimum"
+          },
+          "maximum": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Maximum"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "higher",
+              "lower"
+            ],
+            "title": "Direction",
+            "default": "higher"
+          },
+          "recall_period": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 3,
+            "title": "Recall Period"
+          },
+          "na_values": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Na Values"
+          },
+          "reverse_scored": {
+            "type": "boolean",
+            "title": "Reverse Scored",
+            "default": false
+          },
+          "wording": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wording"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "minimum",
+          "maximum",
+          "recall_period"
+        ],
+        "title": "ItemDefinition"
       },
       "LedgerLine": {
         "properties": {
@@ -4570,6 +7755,22 @@
             "maxLength": 3000,
             "minLength": 30,
             "title": "Text"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "outcome",
+              "implementation",
+              "measurement_gap"
+            ],
+            "title": "Category",
+            "default": "outcome"
+          },
+          "next_action": {
+            "type": "string",
+            "maxLength": 3000,
+            "title": "Next Action",
+            "default": ""
           }
         },
         "additionalProperties": false,
@@ -4602,6 +7803,81 @@
           "password"
         ],
         "title": "LoginIn"
+      },
+      "MeasureReference": {
+        "properties": {
+          "measure_id": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Measure Id"
+          },
+          "definition_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Definition Version"
+          },
+          "instrument_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "measure_id"
+        ],
+        "title": "MeasureReference"
+      },
+      "OnboardingContext": {
+        "properties": {
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OnboardingContext"
       },
       "PanelRow": {
         "properties": {
@@ -4917,6 +8193,33 @@
         ],
         "title": "Protocol"
       },
+      "ProtocolReviewIn": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "approve": {
+            "type": "boolean",
+            "title": "Approve"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 20,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "approve",
+          "note"
+        ],
+        "title": "ProtocolReviewIn"
+      },
       "PullIn": {
         "properties": {
           "idempotency_key": {
@@ -4933,6 +8236,40 @@
           "idempotency_key"
         ],
         "title": "PullIn"
+      },
+      "QueueReport": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1200,
+            "minLength": 10,
+            "title": "Reason"
+          },
+          "send_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Send At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "reason"
+        ],
+        "title": "QueueReport"
       },
       "ROIIn": {
         "properties": {
@@ -4985,6 +8322,126 @@
         ],
         "title": "ROIIn"
       },
+      "ReportCommand": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1200,
+            "minLength": 10,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "reason"
+        ],
+        "title": "ReportCommand"
+      },
+      "ReportCreate": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "insight",
+              "progress",
+              "outcome",
+              "executive"
+            ],
+            "title": "Kind",
+            "default": "insight"
+          },
+          "context": {
+            "$ref": "#/components/schemas/Context"
+          },
+          "recipient_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Recipient Ids"
+          },
+          "intervention_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intervention Id"
+          },
+          "manager_note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Manager Note",
+            "default": ""
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "context",
+          "recipient_ids"
+        ],
+        "title": "ReportCreate"
+      },
+      "ReportEdit": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "manager_note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Manager Note"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 6
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "manager_note"
+        ],
+        "title": "ReportEdit"
+      },
       "RetrievalDetails": {
         "properties": {
           "method": {
@@ -5031,6 +8488,45 @@
         ],
         "title": "RetrievalDetails"
       },
+      "RetryDelivery": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1200,
+            "minLength": 10,
+            "title": "Reason"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "console",
+                  "sendgrid",
+                  "ses",
+                  "smtp"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "reason"
+        ],
+        "title": "RetryDelivery"
+      },
       "ReviewIn": {
         "properties": {
           "approve": {
@@ -5051,6 +8547,146 @@
           "note"
         ],
         "title": "ReviewIn"
+      },
+      "ScheduleCreate": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "insight",
+              "progress",
+              "outcome",
+              "executive"
+            ],
+            "title": "Kind",
+            "default": "insight"
+          },
+          "context": {
+            "$ref": "#/components/schemas/Context"
+          },
+          "recipient_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Recipient Ids"
+          },
+          "intervention_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intervention Id"
+          },
+          "manager_note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Manager Note",
+            "default": ""
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Name"
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "monthly",
+              "quarterly",
+              "event"
+            ],
+            "title": "Cadence"
+          },
+          "period_strategy": {
+            "type": "string",
+            "enum": [
+              "latest",
+              "selected"
+            ],
+            "title": "Period Strategy",
+            "default": "latest"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Timezone",
+            "default": "UTC"
+          },
+          "next_run_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Next Run At"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "attention",
+                  "overdue",
+                  "intervention_approved",
+                  "evaluation_completed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "context",
+          "recipient_ids",
+          "name",
+          "cadence",
+          "next_run_at"
+        ],
+        "title": "ScheduleCreate"
+      },
+      "ScheduleUpdate": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "active"
+        ],
+        "title": "ScheduleUpdate"
       },
       "SettingsIn": {
         "properties": {
@@ -5323,6 +8959,21 @@
         ],
         "title": "ValidationError"
       },
+      "VersionIn": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "VersionIn"
+      },
       "VizPlan": {
         "properties": {
           "filters": {
@@ -5357,16 +9008,59 @@
         ],
         "title": "VizPlan"
       },
-      "Approval": {
+      "WaveIn": {
         "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Version"
+          "definition_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Definition Id"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Label"
+          },
+          "start_date": {
+            "type": "string",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "title": "End Date"
+          },
+          "reporting_period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reporting Period"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "definition_id",
+          "label",
+          "start_date",
+          "end_date"
+        ],
+        "title": "WaveIn"
+      },
+      "app__growth_schemas__ReviewIn": {
+        "properties": {
+          "approve": {
+            "type": "boolean",
+            "title": "Approve"
           },
           "note": {
             "type": "string",
-            "maxLength": 2000,
+            "maxLength": 4000,
             "minLength": 12,
             "title": "Note"
           }
@@ -5374,75 +9068,10 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "version",
+          "approve",
           "note"
         ],
-        "title": "Approval"
-      },
-      "Body_stage_api_v1_data_onboarding_post": {
-        "properties": {
-          "file": {
-            "type": "string",
-            "format": "binary",
-            "title": "File"
-          }
-        },
-        "type": "object",
-        "required": [
-          "file"
-        ],
-        "title": "Body_stage_api_v1_data_onboarding_post"
-      },
-      "Body_validate_api_v1_data_onboarding__bid__validate_post": {
-        "properties": {
-          "mapping": {
-            "type": "string",
-            "title": "Mapping"
-          },
-          "file": {
-            "type": "string",
-            "format": "binary",
-            "title": "File"
-          }
-        },
-        "type": "object",
-        "required": [
-          "mapping",
-          "file"
-        ],
-        "title": "Body_validate_api_v1_data_onboarding__bid__validate_post"
-      },
-      "OnboardingContext": {
-        "properties": {
-          "dataset_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Dataset Id"
-          },
-          "version": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Version"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "OnboardingContext"
+        "title": "ReviewIn"
       }
     },
     "securitySchemes": {

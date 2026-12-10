@@ -15,6 +15,10 @@ export function applyAgent(result) {
         setState({ toast: 'The answer is available, but your filters changed while it was running. No stale chart changes were applied.' });
         return false;
     }
+    if (result.growth_context) {
+        setState({ result, view: 'growth' });
+        return true;
+    }
     if (result.dashboard_context || result.clarification || result.intent === 'guidance' || result.intent === 'onboarding' || result.intent === 'abstain') {
         setState({ result });
         return true;
@@ -30,10 +34,19 @@ export function applyAgent(result) {
         setState({ view: 'impact', selectedEvaluation: null, learningEvaluation: null });
     else if (result.intent === 'learning')
         setState({ view: 'impact' });
+    else if (result.intent === 'accountability')
+        setState({ view: 'reporting' });
+    else if (result.intent === 'growth')
+        setState({ view: 'growth' });
     return true;
 }
 export function focusAssistant() { setState({ questionRequest: { id: ++nextQuestionId, focus: true } }); }
 export function askQuestion(text, draft = false) { setState({ questionRequest: { id: ++nextQuestionId, text, draft } }); }
+export function askGrowth(text, scope) {
+    if (scope.team_ids)
+        filters({ team_ids: scope.team_ids });
+    setState({ questionRequest: { id: ++nextQuestionId, text, growth: { measure_id: scope.measure_id, wave_ids: scope.wave_ids, filters: state.context } } });
+}
 export function askDashboard(item) {
     setState({ questionRequest: { id: ++nextQuestionId, dashboard: { ...item, filters: state.context } } });
 }

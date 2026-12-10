@@ -235,6 +235,9 @@ class Lesson(TenantRow, Base):
     reviewer_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     review_note: Mapped[str] = mapped_column(Text, default='')
     version: Mapped[int] = mapped_column(Integer, default=1)
+    category: Mapped[str] = mapped_column(String(24), default='outcome')
+    source_status: Mapped[str] = mapped_column(String(24), default='calculated')
+    next_action: Mapped[str] = mapped_column(Text, default='')
 
 class DatasetOnboarding(TenantRow, Base):
     __tablename__ = 'dataset_onboarding'
@@ -391,3 +394,12 @@ class FinancialLine(TenantRow, Base):
     source_line_id: Mapped[str] = mapped_column(String(150))
     amount: Mapped[str] = mapped_column(String(50))
     kind: Mapped[str] = mapped_column(String(40))
+
+# Register additive reporting tables in the shared metadata used by migrations,
+# backup/restore and tests. Existing data models and workflows remain unchanged.
+from .reporting_models import (ManagementReport, ReportDelivery, ReportEvent,
+    ReportAcknowledgment, ReportingSchedule, ReportingScheduleRun)
+
+# Register the additive growth tables for every migration, native launcher and test.
+from .growth_models import GrowthDefinition, GrowthWave, GrowthImport, GrowthReading
+from .growth_workflow_models import GrowthProtocol, GrowthDeliveryRecord

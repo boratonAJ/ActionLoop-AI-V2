@@ -1,6 +1,6 @@
 from __future__ import annotations
-import calendar, csv, hashlib, io, json, re, time
-from contextlib import asynccontextmanager
+import asyncio, calendar, csv, hashlib, io, json, re, time, logging
+from contextlib import asynccontextmanager, suppress
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Annotated
@@ -33,9 +33,28 @@ from . import ingestion, annotations, provider
 async def lifespan(app):
     C.validate()
     with engine.connect() as conn:conn.execute(text('SELECT 1'))
-    yield
+    async def local_reporting_loop():
+        from .email_settings import load_email_settings
+        from .reporting_jobs import process_reporting_tick
+        while True:
+            delay=30
+            try:
+                settings=load_email_settings();delay=settings.poll_interval_seconds
+                if settings.worker_enabled:await asyncio.to_thread(process_reporting_tick)
+            except asyncio.CancelledError:raise
+            except Exception:
+                logging.getLogger(__name__).warning('Management reporting worker unavailable; other application functions remain active.')
+            await asyncio.sleep(delay)
+    # Hosted deployments use the existing Celery beat/worker stack. Test suites
+    # run the worker explicitly against an isolated database.
+    report_worker=asyncio.create_task(local_reporting_loop()) if not C.REDIS_URL and C.ENVIRONMENT!='test' else None
+    try:yield
+    finally:
+        if report_worker:
+            report_worker.cancel()
+            with suppress(asyncio.CancelledError):await report_worker
 
-app=FastAPI(title='ActionLoop AI',version='2.0.0-rc1',description='Synthetic engagement-to-performance decision support. No automated employment decisions.',docs_url='/api/docs',openapi_url='/api/openapi.json',lifespan=lifespan)
+app=FastAPI(title='ActionLoop AI',version=C.APP_VERSION,description='Governed engagement, growth measurement and intervention decision support. No automated employment decisions.',docs_url='/api/docs',openapi_url='/api/openapi.json',lifespan=lifespan)
 app.add_middleware(CORSMiddleware,allow_origins=C.ORIGINS,allow_credentials=True,allow_methods=['GET','POST','PUT','PATCH','DELETE'],allow_headers=['Authorization','Content-Type','X-Requested-With'])
 
 @app.middleware('http')
@@ -65,7 +84,7 @@ def ctx(period,team_ids='',department_id=None,unit_id=None):
 @app.get('/api/health')
 def health(db:D):
     db.execute(text('SELECT 1'))
-    return {'status':'ok','application':'ActionLoop AI','database':engine.dialect.name,'external_model_enabled':provider.enabled() and C.AI_PROVIDER_MODE in C.EXTERNAL_AI_MODES,'synthetic_only':C.DATA_MODE=='synthetic','environment':C.ENVIRONMENT,'version':'2.0.0-rc1'}
+    return {'status':'ok','application':'ActionLoop AI','database':engine.dialect.name,'external_model_enabled':provider.enabled() and C.AI_PROVIDER_MODE in C.EXTERNAL_AI_MODES,'synthetic_only':C.DATA_MODE=='synthetic','environment':C.ENVIRONMENT,'version': app.version}
 
 @app.post(PREFIX+'/auth/login')
 def signin(req:LoginIn,request:Request,response:Response,db:D):
@@ -93,6 +112,7 @@ def change_password(req:PasswordIn,user:U,db:D):
 
 @app.get(PREFIX+'/bootstrap')
 def bootstrap(user:U,db:D):
+    from .growth_presentations import measure_catalog
     ids=scope(db,user);teams=list(db.scalars(select(Team).where(Team.id.in_(ids))))
     deps=list(db.scalars(select(Department).where(Department.org_id==user.org_id,Department.id.in_({t.department_id for t in teams}))))
     units=list(db.scalars(select(Unit).where(Unit.org_id==user.org_id,Unit.id.in_({d.unit_id for d in deps}))))
@@ -102,6 +122,7 @@ def bootstrap(user:U,db:D):
         'periods':[serialize(p) for p in db.scalars(select(Period).order_by(Period.ordinal))],
         'default_period':db.scalar(select(func.max(Observation.period)).where(Observation.org_id==user.org_id,Observation.team_id.in_(ids))),
         'dimensions':DIMENSIONS,'themes':THEMES,'metrics':METRICS,'chart_registry':CHART_REGISTRY,
+        'growth_measures':measure_catalog(db,user),
         'instruments':[serialize(i) for i in db.scalars(select(Instrument).where(Instrument.org_id==user.org_id))],
         'live_ai_enabled':provider.organization_enabled(org),'model_mode':C.AI_PROVIDER_MODE,'minimum_cell_size':C.MIN_CELL}
 
@@ -320,8 +341,15 @@ def intervention_detail(iid:str,user:U,db:D):
     results=list(db.scalars(select(Evaluation).where(Evaluation.org_id==user.org_id,Evaluation.intervention_id==iid)
         .order_by(Evaluation.created_at.desc(),Evaluation.id.desc())))
     newest=results[0] if results else None
-    latest=newest if newest and evaluation_teams(newest,iv).issubset(allowed) else None
-    results=[e for e in results if evaluation_teams(e,iv).issubset(allowed)]
+    visible_results=[]
+    for item in results:
+        try:authorized_evaluation(db,user,item.id)
+        except HTTPException as error:
+            if error.status_code in (403,404,409):continue
+            raise
+        visible_results.append(item)
+    results=visible_results
+    latest=newest if newest in results else None
     lessons_for_latest = list(db.scalars(select(Lesson).where(
         Lesson.org_id==user.org_id, Lesson.evaluation_id==latest.id).order_by(Lesson.created_at.desc(), Lesson.id))) if latest else []
     visible_lessons = [{'id': l.id, 'state': l.state, 'own': l.author_id == user.id,
@@ -399,8 +427,14 @@ def run_evaluation(iid:str,user:U,db:D):return serialize(evaluate(db,user,entity
 @app.get(PREFIX+'/evaluations')
 def evaluations(user:U,db:D):
     allowed=set(scope(db,user));rows=db.execute(select(Evaluation,Intervention).join(Intervention,Evaluation.intervention_id==Intervention.id).where(Evaluation.org_id==user.org_id,Intervention.team_id.in_(allowed))).all()
-    return [dict(**serialize(e),title=i.title,team_id=i.team_id,intervention_start=i.start_date,intervention_end=i.end_date)
-            for e,i in rows if evaluation_teams(e,i).issubset(allowed)]
+    visible=[]
+    for e,i in rows:
+        try:authorized_evaluation(db,user,e.id)
+        except HTTPException as error:
+            if error.status_code in (403,404,409):continue
+            raise
+        visible.append(dict(**serialize(e),title=i.title,team_id=i.team_id,intervention_start=i.start_date,intervention_end=i.end_date))
+    return visible
 
 @app.get(PREFIX+'/evaluations/{eid}')
 def get_evaluation(eid:str,user:U,db:D):return serialize(authorized_evaluation(db,user,eid))
@@ -408,13 +442,32 @@ def get_evaluation(eid:str,user:U,db:D):return serialize(authorized_evaluation(d
 @app.get(PREFIX+'/lessons')
 def lessons(user:U,db:D):
     allowed=set(scope(db,user));rows=db.execute(select(Lesson,Evaluation,Intervention).join(Evaluation,Lesson.evaluation_id==Evaluation.id).join(Intervention,Evaluation.intervention_id==Intervention.id).where(Lesson.org_id==user.org_id,Intervention.team_id.in_(allowed))).all()
-    return [serialize(l) for l,e,i in rows if evaluation_teams(e,i).issubset(allowed) and (l.state=='approved' or l.author_id==user.id or user.role in REVIEWERS)]
+    visible=[]
+    for l,e,i in rows:
+        if not (l.state=='approved' or l.author_id==user.id or user.role in REVIEWERS):continue
+        try:authorized_evaluation(db,user,e.id)
+        except HTTPException as error:
+            if error.status_code in (403,404,409):continue
+            raise
+        visible.append(serialize(l))
+    return visible
 
 @app.post(PREFIX+'/lessons')
 def propose_lesson(req:LessonIn,user:U,db:D):
     require_role(user,ANALYSTS);er=authorized_evaluation(db,user,req.evaluation_id)
-    if er.result.get('status')!='calculated':raise HTTPException(409,'Recalculate the evaluation before recording a lesson.')
-    l=Lesson(org_id=user.org_id,evaluation_id=req.evaluation_id,text=req.text,author_id=user.id);db.add(l);db.flush();audit(db,user,'lesson_proposed',l.id);db.commit();return serialize(l)
+    source_status=er.result.get('status','inconclusive')
+    if source_status!='calculated' and req.category=='outcome':
+        raise HTTPException(409,'An inconclusive evaluation can support an implementation or measurement-gap lesson, not an outcome lesson.')
+    if source_status not in ('calculated','inconclusive'):
+        raise HTTPException(409,'This evaluation is not available for reviewed learning.')
+    from .live_claim_policy import validate_claim_language, ClaimLanguageError
+    try:
+        validate_claim_language(req.text,field='summary')
+        validate_claim_language(req.next_action,field='recommended_next_steps')
+    except ClaimLanguageError:raise HTTPException(422,'Describe findings and uncertainty without claiming validated causal impact.')
+    l=Lesson(org_id=user.org_id,evaluation_id=req.evaluation_id,text=req.text,author_id=user.id,
+             category=req.category,source_status=source_status,next_action=req.next_action)
+    db.add(l);db.flush();audit(db,user,'lesson_proposed',l.id,{'category':req.category,'source_status':source_status});db.commit();return serialize(l)
 
 @app.post(PREFIX+'/lessons/{lid}/review')
 def review_lesson(lid:str,req:ReviewIn,user:U,db:D):
@@ -424,7 +477,11 @@ def review_lesson(lid:str,req:ReviewIn,user:U,db:D):
     l.state='approved' if req.approve else 'rejected';l.reviewer_id=user.id;l.review_note=req.note
     if req.approve:
         er=authorized_evaluation(db,user,l.evaluation_id);iv=entity(db,Intervention,er.intervention_id,user)
-        d=Document(org_id=user.org_id,title=f'Reviewed lesson: {iv.title}'[:160],body=l.text+'\n\nLimitations: '+ '; '.join(er.result.get('limitations',[])),version=1,state='approved',roles=[],team_ids=[iv.team_id]+iv.evaluation_plan.get('comparison_team_ids',[]),
+        body=(f'Lesson category: {l.category}. Source evaluation: {l.source_status}.\n\n'+l.text+
+              ('\n\nNext operational action: '+l.next_action if l.next_action else '')+
+              ('\n\nNo supported effect was estimated. This lesson concerns implementation or measurement only.' if l.source_status!='calculated' else '')+
+              '\n\nLimitations: '+ '; '.join(er.result.get('limitations',[])))
+        d=Document(id='lesson_source_'+l.id,org_id=user.org_id,title=f'Reviewed lesson: {iv.title}'[:160],body=body,version=1,state='approved',roles=[],team_ids=sorted({iv.team_id,*evaluation_teams(er,iv)}),
             content_hash=hashlib.sha256(l.text.encode()).hexdigest(),synthetic_egress_ok=False,owner_id=l.author_id,reviewer_id=user.id)
         d.content_hash=hashlib.sha256(d.body.encode()).hexdigest();db.add(d);db.flush();index_document(db,d)
     audit(db,user,'lesson_reviewed',lid,{'approved':req.approve});db.commit();return serialize(l)
@@ -603,6 +660,12 @@ from .onboarding import router as onboarding_router
 from .platform_api import router as platform_router
 app.include_router(platform_router)
 app.include_router(onboarding_router)
+from .reporting_api import router as reporting_router
+app.include_router(reporting_router)
+from .growth_api import router as growth_measurement_router
+from .growth_workflows import router as growth_workflow_router
+app.include_router(growth_measurement_router)
+app.include_router(growth_workflow_router)
 
 # Native and Docker modes serve the EXACT same compiled React application.
 WEB=C.ROOT/'apps'/'web'/'dist'

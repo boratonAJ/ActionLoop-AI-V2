@@ -1,0 +1,5 @@
+team_id,item_key,native_mean,eligible_n,responded_n,valid_n,unscored_n,missing_n
+org_demo_t000,development_opportunity,3.5,24,20,18,1,1
+org_demo_t000,skill_application,2.5,24,20,18,1,1
+org_demo_t001,development_opportunity,3.7,24,20,18,1,1
+org_demo_t001,skill_application,2.7,24,20,18,1,1

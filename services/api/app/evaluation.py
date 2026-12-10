@@ -16,7 +16,12 @@ def planned_periods(db, plan):
     return periods
 
 
-def evaluation_schedule(db, plan, start, end, review):
+def evaluation_schedule(db, plan, start, end, review, user=None):
+    if plan.outcome in ('custom_growth_development', 'registered_growth'):
+        from .growth_evaluation import schedule
+        if user is None:
+            raise HTTPException(422, 'Authorize the selected growth measurement windows before scheduling.')
+        return schedule(db, user, plan, start, end, review)
     periods = planned_periods(db, plan)
     if max(periods[p].end_date for p in plan.baseline_periods) >= start:
         raise HTTPException(422, 'Every baseline quarter must end before the intervention starts.')
@@ -42,6 +47,9 @@ def sample_coverage(rows, team_ids, periods, outcome):
 
 def calculate(db,user,intervention,record_inconclusive=False):
     plan=EvaluationPlan.model_validate(intervention.evaluation_plan)
+    if plan.outcome in ('custom_growth_development', 'registered_growth'):
+        from .growth_evaluation import calculate as calculate_growth
+        return calculate_growth(db, user, intervention, plan, record_inconclusive=record_inconclusive)
     scope(db,user,[intervention.team_id]+plan.comparison_team_ids)
     if intervention.team_id in plan.comparison_team_ids: raise HTTPException(422,'The treated team cannot also be its own comparison.')
     periods = planned_periods(db, plan)

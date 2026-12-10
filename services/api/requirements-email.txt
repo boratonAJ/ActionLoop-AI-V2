@@ -1,0 +1,3 @@
+# Server-side email delivery and signed provider receipts. No browser credentials.
+boto3==1.44.6
+cryptography==50.0.2

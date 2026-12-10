@@ -1,8 +1,8 @@
-# API reference
+# Unified ActionLoop AI 2.1.0 API
 
-The generated OpenAPI schema in `openapi.json` describes the exact methods, parameter limits, Pydantic schemas and error responses for this build. The running API serves the schema at `/api/openapi.json`; the versioned domain routes are `/api/v1/*`. Authentication is required except for login/session bootstrap and health. No route grants arbitrary SQL access. The operational response bodies include scope-specific data and must not be cached across users.
+`openapi.json` is regenerated from the merged FastAPI application. Interactive documentation is served at `/api/docs` and the live schema at `/api/openapi.json`.
 
-Use the application's client or a disposable fictional test account. Do not put bearer tokens or passwords in screenshots or source control. Refresh cookies are scoped to `/api/v1/auth`, with origin/header safeguards. Cross-tenant errors intentionally do not expose whether a guessed record exists.
+All 96 path/method operations in the identified final baseline remain present. Nine operations are added: individual conversation-turn deletion; dataset onboarding list/upload/detail/validation/approval; verified insight list/creation; and deletion of an eligible, unreviewed intervention draft. The current schema contains 105 operations.
 
 The primary endpoint groups are authentication, bootstrap/dashboard, analytics, agent/history/evidence, knowledge, interventions/tasks/progress, evaluations/lessons, feedback/annotations/models, data/batches/exports, administration, audit, jobs and notifications. Endpoint presence does not supersede the verification boundaries in `../VALIDATION.md`.
 

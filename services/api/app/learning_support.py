@@ -11,6 +11,9 @@ from .registry import METRICS
 VERSION = 'analytics-reading-1'
 CHECKED_AT = '2026-11-16'
 SOURCES = {
+    'growth_measurement': {'title': 'ActionLoop growth measurement and decision methods', 'publisher': 'Installed application',
+        'kind': 'application_method', 'path': 'services/api/app/growth_measurements.py', 'url': None,
+        'note': 'Versioned native-scale outcomes, actual valid counts, reviewed sources and explicit uncertainty.'},
     'metric_registry': {'title': 'ActionLoop KPI definitions', 'publisher': 'Installed application',
         'kind': 'application_definition', 'path': 'services/api/app/registry.py', 'url': None,
         'note': 'Definitions used by the dashboard. Local source, not an external benchmark.'},
@@ -47,6 +50,18 @@ def metric_term(key, formula, caution):
 
 
 TERMS = {
+    'growth_outcome': {
+        'id':'growth_outcome','label':'Direct growth outcome','definition':'The specific registered opportunity, skill or workplace-application measure selected before the pilot.',
+        'unit':'The native unit in the approved measurement definition','denominator':'Actual valid answers to the selected item or scored composite.',
+        'calculation':'Compatible team means are weighted by their valid answer counts within a window. Missing, unscored and protected cells do not become zero.',
+        'interpretation':'A custom measure is not an authorized external Q12 score. Compare compatible versions and collection windows; a changed mix of respondents can affect results.',
+        'reference_ids':['growth_measurement']},
+    'growth_chain': {
+        'id':'growth_chain','label':'Delivery, learning and application','definition':'Distinct evidence stages: access and delivery, demonstrated learning, and use of the skill in work.',
+        'unit':'Stage-specific counts and rates','denominator':'Eligible and assessed populations recorded independently for each stage.',
+        'calculation':'Coverage = assessed / eligible. Achievement = achieved / assessed. Both require sufficient privacy-safe counts and corroboration.',
+        'interpretation':'A completed meeting, course or action does not by itself establish learning, workplace application or improved employee growth.',
+        'reference_ids':['growth_measurement']},
     'engagement': metric_term('engagement',
         'Organization score = sum(team engagement × eligible responses) / sum(eligible responses), using non-missing compatible scores.',
         'Read changes in index points. Missing dimensions and changing survey composition can affect comparability; incompatible instrument versions are not pooled.'),
@@ -136,6 +151,7 @@ TERMS = {
 }
 
 INTENT_TERMS = {
+    'growth': ['growth_outcome','growth_chain','observed_vs_attributable','fidelity'],
     'attention': ['attention_score', 'engagement', 'absence_rate', 'percentage_points', 'participation', 'observed_vs_attributable'],
     'association': ['spearman', 'pearson', 'turnover_rate', 'confidence_interval', 'observed_vs_attributable'],
     'quadrant': ['engagement', 'productivity', 'percentage_points', 'observed_vs_attributable'],

@@ -7,9 +7,9 @@ import argparse,json,time,uuid
 import httpx
 ROOT=Path(__file__).resolve().parents[1]
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--base-url',default='http://localhost:8080');p.add_argument('--confirm-synthetic-writes',action='store_true');p.add_argument('--output',type=Path,default=ROOT/'artifacts/platform-http-acceptance.json');a=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--base-url',default='http://localhost:8080');p.add_argument('--confirm-synthetic-writes',action='store_true');p.add_argument('--credentials-file',type=Path,default=ROOT/'.local/credentials.json');p.add_argument('--output',type=Path,default=ROOT/'artifacts/platform-http-acceptance.json');a=p.parse_args()
  if not a.confirm_synthetic_writes:p.error('--confirm-synthetic-writes is required; this changes test data.')
- credentials=json.loads((ROOT/'.local/credentials.json').read_text());checks=[];clients={};report={'transport':'actual HTTP to running API and synthetic source service','checks':checks,'status':'failed'}
+ credentials=json.loads(a.credentials_file.read_text());checks=[];clients={};report={'transport':'actual HTTP to running API and synthetic source service','checks':checks,'status':'failed'}
  try:
   for role in ('admin','approver'):
    c=httpx.Client(base_url=a.base_url,timeout=90,trust_env=False,headers={'Origin':a.base_url,'X-Requested-With':'ActionLoop'});r=c.post('/api/v1/auth/login',json={'email':role+'@actionloop.local','password':credentials[role+'@actionloop.local']});r.raise_for_status();c.headers['Authorization']='Bearer '+r.json()['access_token'];clients[role]=c

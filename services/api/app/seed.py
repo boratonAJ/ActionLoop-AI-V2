@@ -68,6 +68,8 @@ def seed(export=True):
     rng=np.random.default_rng(SEED)
     with SessionLocal() as db:
         if db.scalar(select(func.count()).select_from(Organization)):
+            from .growth_measurements import seed_demo
+            seed_demo(db)
             print('Existing dataset retained; seed is idempotent.'); return
         passwords=load_seed_passwords()
         orgs=[('org_demo','Meridian Works','Professional services',60),('org_care','Northstar Care','Healthcare',12),('org_factory','Atlas Manufacturing','Manufacturing',12)]
@@ -221,6 +223,8 @@ def seed(export=True):
                 item.created_at='2026-10-01T00:00:00+00:00'
                 if hasattr(item,'updated_at'):item.updated_at='2026-10-01T00:00:00+00:00'
         db.commit()
+        from .growth_measurements import seed_demo
+        seed_demo(db)
         if export:
             out=ROOT/'data'/'synthetic';out.mkdir(parents=True,exist_ok=True)
             manifest={'dataset':'ActionLoop newly generated synthetic fixture','version':'1.0','seed':SEED,

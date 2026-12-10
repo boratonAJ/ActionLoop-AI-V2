@@ -1,4 +1,10 @@
 name: actionloop-ai
+# Compose 2.30+ preserves literal credential values without dollar interpolation.
+x-email-environment: &email-environment
+  - path: ./.env.connectors
+  - path: ./config/email.env
+    required: false
+    format: raw
 x-runtime: &runtime
   build:
     context: .
@@ -79,6 +85,7 @@ services:
     restart: 'no'
   api:
     <<: *runtime
+    env_file: *email-environment
     environment:
       <<: *environment
       ENABLE_LIVE_AI: ${ENABLE_LIVE_AI:-false}
@@ -106,6 +113,7 @@ services:
     restart: unless-stopped
   worker:
     <<: *runtime
+    env_file: *email-environment
     command: [celery, -A, app.jobs:celery_app, worker, --loglevel=INFO, --concurrency=2]
     depends_on:
       api: {condition: service_healthy}
@@ -117,6 +125,7 @@ services:
     restart: unless-stopped
   scheduler:
     <<: *runtime
+    env_file: *email-environment
     command: [celery, -A, app.jobs:celery_app, beat, --loglevel=INFO, --schedule=/app/.local/celerybeat-schedule]
     depends_on:
       api: {condition: service_healthy}

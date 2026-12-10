@@ -1,10 +1,12 @@
+import { GrowthWorkspace, GrowthPlanFields, GrowthEvaluationDetails, evaluationMetric } from './growth.js';
+import { ReportingWorkspace } from './reporting.js';
 import { LiveStatusPanel, LiveIssue, LearningSupport, ApprovedGuidance } from './agent_support.js';
 import { DatasetOnboarding } from './onboarding.js';
 import { SourceSystems, TrialWorkbench, BenefitLedger, DeploymentStatus } from './platform.js';
 import { APIError, api, post, useQuery, setSession, principal, renew, clearSession, download } from './api.js';
 import { useStore, getState, setState, filters, resetFilters, restoreFilters, applyAgent, askQuestion, askDashboard, refresh, toast, clearStore, query } from './store.js';
 import { LineChart, Bars, Scatter, Histogram, Heatmap, DataTable, ReadableValue, fmt } from './charts.js';
-const titles = { overview: 'Executive overview', teams: 'Team health & performance', feedback: 'Feedback intelligence', interventions: 'Interventions & approvals', impact: 'Impact & learning', analytics: 'Analytics workbench', governance: 'Data & governance' };
+const titles = { overview: 'Executive overview', teams: 'Team health & performance', feedback: 'Feedback intelligence', interventions: 'Interventions & approvals', impact: 'Impact & learning', analytics: 'Analytics workbench', governance: 'Data & governance', reporting: 'Management reporting & accountability', growth: 'Growth & development' };
 const analystRoles = ['org_admin', 'platform_admin', 'hr_partner', 'people_analyst'];
 const reviewerRoles = ['org_admin', 'platform_admin', 'hr_partner', 'approver'];
 const editorRoles = [...analystRoles, 'team_manager'];
@@ -943,10 +945,12 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
     const assistantBody = React.useRef(null);
     const lastRequest = React.useRef(0);
     const [dashboard, setDashboard] = React.useState(null);
+    const [growthContext, setGrowthContext] = React.useState(null);
     const [starter, setStarter] = React.useState(null);
     const activeDataset = s.onboardingContext;
     const previousDataset = React.useRef(activeDataset);
     const activeDashboard = !activeDataset && dashboard?.filters === s.context ? dashboard : null;
+    const activeGrowth = !activeDataset && !activeDashboard && growthContext?.filters === s.context ? growthContext : null;
     const activeStarter = starter?.context === s.context ? starter.text : null;
     const [clarification, setPendingClarification] = React.useState(null);
     const thread = React.useRef(null);
@@ -1024,8 +1028,10 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
             }
             if (!id || getState().result?.turn_id === id)
                 setState({ result: null });
-            if (!id)
+            if (!id) {
                 setDashboard(null);
+                setGrowthContext(null);
+            }
             toast(id ? 'Question deleted.' : 'Conversation history cleared.');
         }
         catch (e) {
@@ -1036,7 +1042,7 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
             setDeleting(false);
         }
     }
-    const send = React.useCallback(async (text, choiceId, source = activeDashboard) => {
+    const send = React.useCallback(async (text, choiceId, source = activeDashboard, growthSource = activeGrowth) => {
         if (!text.trim() || deletePending.current)
             return;
         controller.current?.abort();
@@ -1046,11 +1052,11 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
         const requestLive = live && !onboardingContext;
         const previousTurn = thread.current;
         const origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        if (source && source.filters !== context) {
+        if ((source && source.filters !== context) || (growthSource && growthSource.filters !== context)) {
             setBusy(false);
             return;
         }
-        const replyTo = !source && previousTurn?.context === context && previousTurn.dataset === onboardingContext ? previousTurn.turnId : undefined;
+        const replyTo = !source && previousTurn?.growth === growthSource && previousTurn?.context === context && previousTurn.dataset === onboardingContext ? previousTurn.turnId : undefined;
         if (choiceId && !replyTo) {
             setBusy(false);
             return;
@@ -1068,12 +1074,12 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
         let refreshLiveStatus = false;
         try {
             const response = await api('/agent/ask', { method: 'POST', body: JSON.stringify({
-                    question: text, context, live: requestLive, conversation_id: previousTurn?.conversationId, reply_to: replyTo, choice_id: choiceId, dashboard_context: source ?? undefined, onboarding_context: source ? undefined : onboardingContext ?? undefined
+                    question: text, context, live: requestLive, conversation_id: previousTurn?.conversationId, reply_to: replyTo, choice_id: choiceId, dashboard_context: source ?? undefined, growth_context: growthSource ?? undefined, onboarding_context: source || growthSource ? undefined : onboardingContext ?? undefined
                 }), signal: request.signal });
             if (!isCurrentRequest() || !hasCurrentContext() || !applyAgent(response))
                 return;
             if (response.conversation_id && response.turn_id) {
-                thread.current = { conversationId: response.conversation_id, turnId: response.turn_id, context: getState().context, dataset: onboardingContext };
+                thread.current = { conversationId: response.conversation_id, turnId: response.turn_id, context: getState().context, dataset: onboardingContext, growth: growthSource };
             }
             const id = response.turn_id ?? String(Date.now());
             focusAfterAnswer.current = origin?.closest('.agent-composer, .clarification-card, .dashboard-followups, .answer-guide, .question-starter') ? origin : null;
@@ -1098,9 +1104,9 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
                 }
             }
         }
-    }, [live, userId, organizationId, activeDashboard]);
-    function sendGeneralQuestion(text) { setDashboard(null); send(text, undefined, null); }
-    function editGeneralQuestion(text) { setDashboard(null); editQuestion(text); }
+    }, [live, userId, organizationId, activeDashboard, activeGrowth]);
+    function sendGeneralQuestion(text) { setDashboard(null); setGrowthContext(null); send(text, undefined, null, null); }
+    function editGeneralQuestion(text) { setDashboard(null); setGrowthContext(null); editQuestion(text); }
     React.useEffect(() => {
         if (previousDataset.current === activeDataset)
             return;
@@ -1111,6 +1117,7 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
         setBusy(false);
         setError('');
         setDashboard(null);
+        setGrowthContext(null);
         setStarter(null);
         setPendingClarification(null);
         setActiveTurnId(null);
@@ -1123,6 +1130,13 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
         setDashboard(null);
         setQuestion('');
     }, [dashboard, activeDashboard]);
+    React.useEffect(() => {
+        if (!growthContext || activeGrowth)
+            return;
+        controller.current?.abort();
+        setBusy(false);
+        setGrowthContext(null);
+    }, [growthContext, activeGrowth]);
     React.useEffect(() => {
         const pending = s.questionRequest;
         if (deleting || !pending || pending.id === lastRequest.current)
@@ -1137,6 +1151,7 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
                 return;
             cancelRequest();
             setDashboard(pending.dashboard);
+            setGrowthContext(null);
             thread.current = null;
             setStarter(null);
             setPendingClarification(null);
@@ -1146,9 +1161,20 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
             setTab('Ask');
             requestAnimationFrame(() => assistantBody.current?.querySelector('.question-starter h3')?.focus());
         }
+        else if ('growth' in pending) {
+            if (pending.growth.filters !== getState().context)
+                return;
+            setDashboard(null);
+            setGrowthContext(pending.growth);
+            setStarter(null);
+            thread.current = null;
+            setPendingClarification(null);
+            send(pending.text, undefined, null, pending.growth);
+        }
         else if (pending.draft) {
             cancelRequest();
             setDashboard(null);
+            setGrowthContext(null);
             thread.current = null;
             setPendingClarification(null);
             setActiveTurnId(null);
@@ -1160,8 +1186,9 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
         }
         else {
             setDashboard(null);
+            setGrowthContext(null);
             setStarter(null);
-            send(pending.text, undefined, null);
+            send(pending.text, undefined, null, null);
         }
     }, [s.questionRequest, send, deleting]);
     const contextLabel = scopeName(b, s.context);
@@ -1240,6 +1267,11 @@ function AgentSidebar({ b, d, layout, onLayoutChange, onNavigate }) {
                         React.createElement("summary", null, "More questions for managers"),
                         React.createElement(QuestionChoices, { questions: qlist.slice(5), onAsk: sendGeneralQuestion, onEdit: editGeneralQuestion, disabled: busy || deleting })))),
             tab === 'Ask' && React.createElement(React.Fragment, null,
+                activeGrowth && React.createElement("div", { className: "dashboard-anchor" },
+                    React.createElement("span", null,
+                        "Selected growth measure \u00B7 ",
+                        activeGrowth.filters.period),
+                    React.createElement("button", { className: "link", type: "button", onClick: () => { cancelRequest(); setGrowthContext(null); thread.current = null; } }, "Clear growth context")),
                 activeDashboard && React.createElement("div", { className: "dashboard-anchor" },
                     React.createElement("span", null,
                         "About ",
@@ -1759,11 +1791,7 @@ function ProposalForm({ initial, b, onSave }) {
                 React.createElement("label", null,
                     "Design",
                     React.createElement("select", { value: p.evaluation_plan.method, onChange: (e) => plan({ method: e.target.value }) }, ['pre_post', 'difference_in_differences', 'matched_comparison', 'interrupted_time_series'].map(m => React.createElement("option", { key: m, value: m }, human(m))))),
-                React.createElement("label", null,
-                    "Success metric (primary outcome)",
-                    React.createElement("select", { value: p.evaluation_plan.outcome, onChange: (e) => plan({ outcome: e.target.value }) }, ['absence_rate', 'engagement', 'turnover_rate', 'productivity', 'quality'].map(m => React.createElement("option", { key: m, value: m }, human(m))))),
-                React.createElement(MultiPeriods, { label: "Baseline quarters", value: p.evaluation_plan.baseline_periods, onChange: v => plan({ baseline_periods: v }), periods: b.periods }),
-                React.createElement(MultiPeriods, { label: "Follow-up quarters", value: p.evaluation_plan.followup_periods, onChange: v => plan({ followup_periods: v }), periods: b.periods })),
+                React.createElement(GrowthPlanFields, { b: b, plan: p.evaluation_plan, onChange: plan, onProtocol: protocol => setP(old => ({ ...old, start_date: protocol.start_date, end_date: protocol.end_date, review_date: protocol.review_date })) })),
             React.createElement("label", null,
                 "Comparison teams",
                 React.createElement("select", { multiple: true, size: 4, value: p.evaluation_plan.comparison_team_ids, onChange: (e) => plan({ comparison_team_ids: Array.from(e.target.selectedOptions, (o) => o.value) }) }, b.teams.filter(t => t.id !== p.team_id).map(t => React.createElement("option", { key: t.id, value: t.id }, t.name))),
@@ -2033,9 +2061,9 @@ function InterventionWorkflow({ detail, b, onEdit, onEvaluate }) {
         evaluation && React.createElement("div", { className: "workflow-outcome" },
             React.createElement("strong", null, observed ? 'Observed team outcome' : 'Comparison withheld'),
             React.createElement("p", null, observed ? React.createElement(React.Fragment, null,
-                b.metrics[evaluation.outcome]?.label ?? human(evaluation.outcome),
+                evaluationMetric(evaluation.result, b).label,
                 " changed ",
-                outcomeValue(evaluation.result.observed_change, b.metrics[evaluation.outcome]?.unit ?? '', true),
+                outcomeValue(evaluation.result.observed_change, evaluationMetric(evaluation.result, b).unit, true),
                 " over the planned evaluation window. This is a descriptive result for the target team.") : (evaluation.result.interpretation ?? 'The available data did not support a comparison.')),
             React.createElement(Button, { secondary: true, onClick: () => openInterventionResult(evaluation.id) }, "Open evaluation in Impact & learning"),
             iv.status === 'closed' && observed && React.createElement("div", { className: "workflow-learning" },
@@ -2418,7 +2446,7 @@ function outcomeValue(value, unit, change = false) {
 function EvaluationComparison({ result, b }) {
     const ids = result.comparison_team_ids ?? [];
     const names = ids.flatMap(id => b.teams.find(team => team.id === id)?.name ?? []);
-    const unit = b.metrics[result.outcome]?.unit ?? '';
+    const unit = evaluationMetric(result, b).unit;
     if (!ids.length && !result.model)
         return null;
     return React.createElement("details", { className: "intervention-plan" },
@@ -2487,7 +2515,7 @@ function Impact({ b }) {
                         "%")),
                 result.status === 'calculated' ? React.createElement("div", { className: "metric-grid four" }, [['Baseline', result.treated_baseline], [followupLabel, result.treated_followup], ['Observed change', result.observed_change], ['Descriptive adjusted change', result.estimated_incremental_effect]].map(([label, value]) => React.createElement("div", { className: "metric-box", key: label },
                     React.createElement("span", null, label),
-                    React.createElement("strong", null, outcomeValue(value, b.metrics[result.outcome]?.unit ?? '', label === 'Observed change' || label === 'Descriptive adjusted change'))))) : React.createElement("div", { className: "inline-note amber" },
+                    React.createElement("strong", null, outcomeValue(value, evaluationMetric(result, b).unit, label === 'Observed change' || label === 'Descriptive adjusted change'))))) : React.createElement("div", { className: "inline-note amber" },
                     React.createElement("strong", null, "Comparison withheld"),
                     React.createElement("p", null, result.interpretation ?? result.notice ?? 'Review the evidence before drawing a conclusion.')),
                 React.createElement(SourceNote, null, "These observational comparisons describe change. Causal impact requires a credible design and evidence."),
@@ -2497,6 +2525,7 @@ function Impact({ b }) {
                     React.createElement(Button, { secondary: true, onClick: () => openIntervention(chosen.intervention_id) }, "Open decision and handoff"))),
             React.createElement(Panel, { title: "Baseline, follow-up & comparison" },
                 result.status === 'calculated' && React.createElement(LineChart, { data: result.trend ?? [], series: [{ key: 'treated', label: 'Target team', unit: b.metrics[result.outcome]?.unit }, { key: 'comparison', label: 'Comparison teams', unit: b.metrics[result.outcome]?.unit }], title: `${b.metrics[result.outcome]?.label ?? human(chosen.outcome)} by reporting quarter`, scope: b.teams.find(team => team.id === chosen.team_id)?.name ?? 'Selected team', sharedScale: true }),
+                React.createElement(GrowthEvaluationDetails, { result: result }),
                 React.createElement(EvaluationCoverage, { result: result }),
                 React.createElement("div", { className: "form-grid" },
                     React.createElement("div", null,
@@ -3004,7 +3033,7 @@ function Workspace({ user, onLogout }) {
             React.createElement(Brand, { dark: true }),
             React.createElement(Loading, null));
     const b = bootstrap.data;
-    const nav = [['overview', 'Dashboard', 'chart'], ['teams', 'Teams', 'team'], ['interventions', 'Interventions', 'target'], ['feedback', 'Feedback', 'book'], ['analytics', 'Analytics', 'chart'], ['impact', 'Impact & learning', 'spark'], ['governance', 'Governance', 'shield']];
+    const nav = [['overview', 'Dashboard', 'chart'], ['teams', 'Teams', 'team'], ['growth', 'Growth', 'target'], ['interventions', 'Interventions', 'target'], ['feedback', 'Feedback', 'book'], ['analytics', 'Analytics', 'chart'], ['impact', 'Impact & learning', 'spark'], ['reporting', 'Reporting', 'book'], ['governance', 'Governance', 'shield']];
     return React.createElement("div", { className: "workspace", "data-layout": layout },
         React.createElement("header", { className: "topbar" },
             React.createElement(Brand, { compact: true }),
@@ -3064,6 +3093,10 @@ function Workspace({ user, onLogout }) {
                     s.view === 'interventions' && React.createElement(Interventions, { b: b }),
                     " ",
                     s.view === 'impact' && React.createElement(Impact, { b: b }),
+                    " ",
+                    s.view === 'growth' && React.createElement(GrowthWorkspace, { b: b }),
+                    " ",
+                    s.view === 'reporting' && React.createElement(ReportingWorkspace, { b: b }),
                     " ",
                     s.view === 'governance' && React.createElement(Governance, { b: b, d: d.data })),
                 React.createElement("footer", { className: "canvas-footer" },

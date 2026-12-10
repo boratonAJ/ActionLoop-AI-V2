@@ -4,7 +4,7 @@
   "files": [
     {
       "path": "services/api/app/agent.py",
-      "sha256": "2ceb08744c291da7d7a7c9562cd476410cc640f24db0bb6ba8c63f4c04691998"
+      "sha256": "223dc88d549bc4c5c2bd98a8a65f7207c2507d4779beb0afc811b79a58258eb7"
     },
     {
       "path": "services/api/app/live_ai.py",
@@ -24,15 +24,15 @@
     },
     {
       "path": "services/api/app/learning_support.py",
-      "sha256": "dc4e77d77d6c2a9e1d7af8c73980ac8392f1c7c90595c635b398b286ebca8566"
+      "sha256": "97b6adf01151da10310ee38eefe21a5732cbca641141280c0380662e83afa7ec"
     },
     {
       "path": "services/api/app/main.py",
-      "sha256": "6f3880300735fe3e31ab4d5620a45c285b1732fd51ee5174d172f0b02fdb3a73"
+      "sha256": "166148445001dcd68e0eb7982a17a8a35180dfa6a9b561d8e46c3ffa50827013"
     },
     {
       "path": "services/api/app/schemas.py",
-      "sha256": "9558bf3fa807f166456c68db82c6fc88b013f0f53f8f1681046fe661586bc5b0"
+      "sha256": "2816355eeeb3d8ea4e04baedf96023fc0be4ba95e936bae864930456fd4411e1"
     },
     {
       "path": "scripts/check_hybrid_assistant.py",
@@ -48,7 +48,7 @@
     },
     {
       "path": "services/api/app/config.py",
-      "sha256": "7e72722a8967a9b4c3afbe17a6607bf87d53df2c1733ded10312629ef8f51b6d"
+      "sha256": "bf16acd05e5453d5d63778cfa8a8ebda5150fe1e17ef7b8d1dfd417b63f46a2b"
     }
   ]
 }

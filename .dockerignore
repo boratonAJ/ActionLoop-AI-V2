@@ -11,3 +11,5 @@ credentials.local.txt
 artifacts
 backups
 models
+# Never bake a configured mail account or credentials into an image.
+config/email.env
