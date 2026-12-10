@@ -1,9 +1,8 @@
 name: actionloop-ai
 # Compose 2.30+ preserves literal credential values without dollar interpolation.
 x-email-environment: &email-environment
-  - path: ./.env.connectors
-  - path: ./config/email.env
-    format: raw
+  - ./.env.connectors
+  - ./config/email.env
 x-runtime: &runtime
   build:
     context: .
@@ -11,7 +10,8 @@ x-runtime: &runtime
     args:
       INSTALL_SEMANTIC: ${INSTALL_SEMANTIC:-false}
   user: '1000:1000'
-  env_file: [./.env.connectors]
+  env_file:
+    - ./.env.connectors
   volumes:
     - appdata:/app/.local
     - ./models:/app/models:ro
