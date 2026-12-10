@@ -44,7 +44,7 @@ jobs:
       - name: Display generated credentials
         run: |
           echo "✅ Demo account credentials:"
-          cat .local/credentials.local.txt 2>/dev/null || echo "Will be generated during deployment"
+          cat ./credentials.local.txt 2>/dev/null || echo "Will be generated during deployment"
       
       - name: Clean up old containers and volumes
         run: |
