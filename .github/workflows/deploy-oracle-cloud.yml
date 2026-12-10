@@ -122,6 +122,14 @@ jobs:
           # Copy this to .env.connectors in production deployments.
           # This file is intentionally empty as a template.
           EOF
+          
+          # Create config/email.env (empty template for email configuration)
+          mkdir -p ./config
+          cat > ./config/email.env << EOF
+          # Email connector configuration
+          # Leave empty for demo deployments
+          # Configure in production as needed
+          EOF
       
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
