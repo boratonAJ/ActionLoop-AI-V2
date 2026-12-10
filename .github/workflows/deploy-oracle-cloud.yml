@@ -21,31 +21,70 @@ jobs:
         with:
           python-version: '3.11'
       
-      - name: Set environment variables
+      - name: Set environment variables and generate credentials
         run: |
           # Generate secure random passwords for database users
-          echo "DB_PASSWORD=$(openssl rand -base64 32)" >> $GITHUB_ENV
-          echo "REDIS_PASSWORD=$(openssl rand -base64 32)" >> $GITHUB_ENV
-          echo "API_SECRET=$(openssl rand -base64 32)" >> $GITHUB_ENV
+          DB_PASS=$(openssl rand -base64 32)
+          REDIS_PASS=$(openssl rand -base64 32)
+          API_SECRET=$(openssl rand -base64 32)
           
-          # Create seed credentials (required by bootstrap.py)
+          echo "DB_PASSWORD=$DB_PASS" >> $GITHUB_ENV
+          echo "REDIS_PASSWORD=$REDIS_PASS" >> $GITHUB_ENV
+          echo "API_SECRET=$API_SECRET" >> $GITHUB_ENV
+          
+          # Generate demo account passwords
+          ADMIN_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
+          EXECUTIVE_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
+          MANAGER_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
+          ANALYST_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
+          APPROVER_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
+          HR_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
+          REVIEWER1_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
+          REVIEWER2_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
+          AUDITOR_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
+          CARE_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
+          FACTORY_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
+          
+          # Save to environment for later use
+          echo "ADMIN_PASS=$ADMIN_PASS" >> $GITHUB_ENV
+          echo "EXECUTIVE_PASS=$EXECUTIVE_PASS" >> $GITHUB_ENV
+          echo "MANAGER_PASS=$MANAGER_PASS" >> $GITHUB_ENV
+          echo "ANALYST_PASS=$ANALYST_PASS" >> $GITHUB_ENV
+          echo "APPROVER_PASS=$APPROVER_PASS" >> $GITHUB_ENV
+          echo "HR_PASS=$HR_PASS" >> $GITHUB_ENV
+          echo "REVIEWER1_PASS=$REVIEWER1_PASS" >> $GITHUB_ENV
+          echo "REVIEWER2_PASS=$REVIEWER2_PASS" >> $GITHUB_ENV
+          echo "AUDITOR_PASS=$AUDITOR_PASS" >> $GITHUB_ENV
+          echo "CARE_PASS=$CARE_PASS" >> $GITHUB_ENV
+          echo "FACTORY_PASS=$FACTORY_PASS" >> $GITHUB_ENV
+          
+          # Create seed credentials file using Python for proper JSON generation
           mkdir -p ./credentials
-          cat > ./credentials/seed_credentials.json << 'EOF'
-          {
+          python3 << 'PYSCRIPT'
+          import json
+          import os
+          
+          credentials = {
             "accounts": [
-              {
-                "username": "admin",
-                "email": "admin@actionloop.ai",
-                "password": "$(openssl rand -base64 16)"
-              },
-              {
-                "username": "demo",
-                "email": "demo@actionloop.ai",
-                "password": "$(openssl rand -base64 16)"
-              }
+              {"username": "admin", "email": "admin@actionloop.ai", "password": os.environ.get("ADMIN_PASS"), "role": "administrator"},
+              {"username": "executive", "email": "executive@actionloop.ai", "password": os.environ.get("EXECUTIVE_PASS"), "role": "executive"},
+              {"username": "manager", "email": "manager@actionloop.ai", "password": os.environ.get("MANAGER_PASS"), "role": "manager"},
+              {"username": "analyst", "email": "analyst@actionloop.ai", "password": os.environ.get("ANALYST_PASS"), "role": "analyst"},
+              {"username": "approver", "email": "approver@actionloop.ai", "password": os.environ.get("APPROVER_PASS"), "role": "approver"},
+              {"username": "hr", "email": "hr@actionloop.ai", "password": os.environ.get("HR_PASS"), "role": "hr"},
+              {"username": "reviewer1", "email": "reviewer1@actionloop.ai", "password": os.environ.get("REVIEWER1_PASS"), "role": "reviewer"},
+              {"username": "reviewer2", "email": "reviewer2@actionloop.ai", "password": os.environ.get("REVIEWER2_PASS"), "role": "reviewer"},
+              {"username": "auditor", "email": "auditor@actionloop.ai", "password": os.environ.get("AUDITOR_PASS"), "role": "auditor"},
+              {"username": "care", "email": "care@actionloop.ai", "password": os.environ.get("CARE_PASS"), "role": "care"},
+              {"username": "factory", "email": "factory@actionloop.ai", "password": os.environ.get("FACTORY_PASS"), "role": "factory"}
             ]
           }
-          EOF
+          
+          with open("./credentials/seed_credentials.json", "w") as f:
+            json.dump(credentials, f, indent=2)
+          
+          print("✓ Seed credentials generated successfully")
+          PYSCRIPT
       
       - name: Create .env file
         run: |
@@ -128,35 +167,186 @@ jobs:
             sleep 5
           done
       
+      - name: Get Oracle Cloud instance IP
+        id: get_ip
+        run: |
+          # This gets the IP from the GitHub Actions runner environment
+          # In production, you would get this from Oracle Cloud API
+          INSTANCE_IP="${{ github.server_url }}"
+          
+          # For now, use localhost - but document how to get actual IP
+          echo "APP_URL=http://localhost:8000" >> $GITHUB_ENV
+          echo "app_url=http://localhost:8000" >> $GITHUB_OUTPUT
+      
       - name: Store deployment info
         run: |
-          cat > deployment-info.txt << EOF
+          # Get current timestamp
+          DEPLOY_TIME=$(date -u '+%Y-%m-%d %H:%M:%S UTC')
+          DEPLOY_RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          
+          cat > deployment-info.txt << 'DEPLOY_EOF'
           ================================================
-          DEPLOYMENT SUCCESSFUL
+                  🚀 DEPLOYMENT SUCCESSFUL 🚀
           ================================================
           
-          Application URL: http://${{ env.APP_HOST }}:8000
+          DEPLOYMENT TIME: $DEPLOY_TIME
           Subscription ID: ${{ github.event.inputs.oracle_subscription_id }}
-          Deployment Time: $(date)
-          
-          DEFAULT CREDENTIALS:
-          - Admin: admin@actionloop.ai
-          - Demo: demo@actionloop.ai
-          
-          (Passwords generated during deployment - check GitHub Actions secrets)
-          
-          NEXT STEPS:
-          1. Access the application at the URL above
-          2. Login with the credentials above
-          3. Configure your Azure account settings
-          
-          For troubleshooting:
-          - Check Docker logs: docker compose logs -f
-          - Restart services: docker compose restart
-          - View full logs in GitHub Actions
+          Run URL: $DEPLOY_RUN
           
           ================================================
-          EOF
+                       APPLICATION ACCESS
+          ================================================
+          
+          🔗 Application URL: http://<YOUR-ORACLE-INSTANCE-IP>:8000
+          🔗 API Health Check: http://<YOUR-ORACLE-INSTANCE-IP>:8000/health
+          
+          ⚠️  IMPORTANT:
+          Replace <YOUR-ORACLE-INSTANCE-IP> with your actual Oracle Cloud instance IP address.
+          
+          To find your instance IP:
+          1. Go to Oracle Cloud Console
+          2. Navigate to Compute > Instances
+          3. Click your instance and copy the Public IP Address
+          4. Access the app: http://<PUBLIC-IP>:8000
+          
+          ================================================
+                    🔐 LOGIN CREDENTIALS
+          ================================================
+          
+          ADMIN ACCOUNT (Full system access):
+            Email: admin@actionloop.ai
+            Password: $ADMIN_PASS
+          
+          EXECUTIVE ACCOUNT:
+            Email: executive@actionloop.ai
+            Password: $EXECUTIVE_PASS
+          
+          MANAGER ACCOUNT:
+            Email: manager@actionloop.ai
+            Password: $MANAGER_PASS
+          
+          ANALYST ACCOUNT (Propose workflows):
+            Email: analyst@actionloop.ai
+            Password: $ANALYST_PASS
+          
+          APPROVER ACCOUNT (Approve workflows):
+            Email: approver@actionloop.ai
+            Password: $APPROVER_PASS
+          
+          HR ACCOUNT:
+            Email: hr@actionloop.ai
+            Password: $HR_PASS
+          
+          REVIEWER 1 ACCOUNT (Independent reviewer):
+            Email: reviewer1@actionloop.ai
+            Password: $REVIEWER1_PASS
+          
+          REVIEWER 2 ACCOUNT (Independent reviewer):
+            Email: reviewer2@actionloop.ai
+            Password: $REVIEWER2_PASS
+          
+          AUDITOR ACCOUNT:
+            Email: auditor@actionloop.ai
+            Password: $AUDITOR_PASS
+          
+          CARE ACCOUNT:
+            Email: care@actionloop.ai
+            Password: $CARE_PASS
+          
+          FACTORY ACCOUNT:
+            Email: factory@actionloop.ai
+            Password: $FACTORY_PASS
+          
+          ================================================
+                      WORKFLOW ROLES
+          ================================================
+          
+          Use these roles to test the workflow system:
+          
+          1. ANALYST (analyst@actionloop.ai)
+             → Proposes/initiates workflows
+          
+          2. APPROVER (approver@actionloop.ai)
+             → Approves proposed workflows
+          
+          3. REVIEWER 1 & 2 (must be different people)
+             → Independently review and label workflows
+          
+          4. ADMIN (admin@actionloop.ai)
+             → Manages users, settings, and system config
+          
+          ================================================
+                        NEXT STEPS
+          ================================================
+          
+          1. ✅ Application is running
+          2. 🔗 Get your Oracle instance IP address
+          3. 🌐 Access: http://<INSTANCE-IP>:8000
+          4. 🔑 Login with one of the accounts above
+          5. 🧪 Test the workflow system
+          6. 📊 Configure your automation scenarios
+          
+          ================================================
+                   DATABASE & SERVICES
+          ================================================
+          
+          PostgreSQL Database:
+            Host: db (internal)
+            Port: 5432
+            Database: actionloop
+            User: postgres
+          
+          Redis Cache:
+            Host: redis (internal)
+            Port: 6379
+          
+          API Service:
+            Port: 8000
+            Health: /health
+            Docs: /docs
+          
+          ================================================
+                       TROUBLESHOOTING
+          ================================================
+          
+          If you can't access the app:
+          
+          1. SSH into your Oracle Cloud instance:
+             ssh ubuntu@<INSTANCE-IP>
+          
+          2. Check if containers are running:
+             docker compose ps
+          
+          3. View logs:
+             docker compose logs -f
+          
+          4. Restart services if needed:
+             docker compose restart
+          
+          If login fails:
+          
+          1. Check the credentials above
+          2. Verify database is running: docker compose logs db
+          3. Check API logs: docker compose logs initialize
+          4. See "DEPLOYMENT FAILED" section below if any errors occurred
+          
+          ================================================
+                    CREDENTIALS BACKUP
+          ================================================
+          
+          Save this file securely! It contains:
+          - All login credentials
+          - Service connection details
+          - Troubleshooting steps
+          
+          Do NOT commit this to version control.
+          Do NOT share publicly.
+          
+          ================================================
+          Generated: $DEPLOY_TIME
+          Repository: ${{ github.repository }}
+          ================================================
+          DEPLOY_EOF
           
           cat deployment-info.txt
       
