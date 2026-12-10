@@ -77,6 +77,39 @@ jobs:
             git clone https://github.com/boratonAJ/ActionLoop-AI-V2.git .
           fi
           
+          echo "📝 Creating required environment files..."
+          
+          # Create .env.connectors if it doesn't exist
+          if [ ! -f ".env.connectors" ]; then
+            echo "# Server-side connector credentials" > .env.connectors
+            echo "# Add your connector API keys here" >> .env.connectors
+          fi
+          
+          # Create config/email.env if it doesn't exist
+          mkdir -p config
+          if [ ! -f "config/email.env" ]; then
+            cp config/email.env.example config/email.env 2>/dev/null || {
+              echo "# Email configuration" > config/email.env
+              echo "EMAIL_PROVIDER=console" >> config/email.env
+              echo "EMAIL_LIVE_ENABLED=false" >> config/email.env
+              echo "EMAIL_FROM_ADDRESS=notifications@example.invalid" >> config/email.env
+              echo "EMAIL_FROM_NAME=ActionLoop AI" >> config/email.env
+              echo "EMAIL_APP_BASE_URL=http://${{ env.ORACLE_HOST }}:8080" >> config/email.env
+            }
+          fi
+          
+          # Create .local directory for secrets if needed
+          mkdir -p .local
+          
+          # Create placeholder credentials if they don't exist
+          if [ ! -f ".local/credentials.json" ]; then
+            echo '{"demo": "credentials"}' > .local/credentials.json
+          fi
+          
+          if [ ! -f ".local/source-systems.json" ]; then
+            echo '{}' > .local/source-systems.json
+          fi
+          
           echo "📋 Stopping existing containers..."
           docker-compose down || true
           
