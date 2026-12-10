@@ -93,7 +93,7 @@ jobs:
           cat > .env << EOF
           # Database Configuration (match docker-compose.yml requirements)
           POSTGRES_DB=actionloop
-          POSTGRES_USER=postgres
+          POSTGRES_USER=actionloop
           POSTGRES_PASSWORD=${{ env.POSTGRES_APP_PASSWORD }}
           POSTGRES_APP_PASSWORD=${{ env.POSTGRES_APP_PASSWORD }}
           DATABASE_URL=postgresql+psycopg://actionloop:${{ env.POSTGRES_APP_PASSWORD }}@db:5432/actionloop
