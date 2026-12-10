@@ -115,6 +115,13 @@ jobs:
           # Seed credentials path
           SEED_CREDENTIALS_PATH=/app/credentials/seed_credentials.json
           EOF
+          
+          # Create .env.connectors (empty template for connector credentials)
+          cat > .env.connectors << EOF
+          # Server-side connector credentials only. Never commit this file.
+          # Copy this to .env.connectors in production deployments.
+          # This file is intentionally empty as a template.
+          EOF
       
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v3

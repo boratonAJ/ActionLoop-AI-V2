@@ -1,4 +1,3 @@
-version: '3.8'
 # Compose 2.30+ preserves literal credential values without dollar interpolation.
 x-email-environment: &email-environment
   - ./.env.connectors
