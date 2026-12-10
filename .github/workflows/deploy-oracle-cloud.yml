@@ -153,8 +153,26 @@ jobs:
         run: |
           mkdir -p ./deployment-output
           
-          # Copy generated credentials
-          cp .local/credentials.local.txt ./deployment-output/DEMO_ACCOUNTS.txt
+          # Copy generated credentials (they're in the root directory)
+          if [ -f ./credentials.local.txt ]; then
+            cp ./credentials.local.txt ./deployment-output/DEMO_ACCOUNTS.txt
+          else
+            echo "Warning: credentials.local.txt not found, creating from credentials.json"
+            python3 << 'PYSCRIPT'
+            import json
+            from pathlib import Path
+            
+            creds_file = Path('.local/credentials.json')
+            if creds_file.exists():
+              creds = json.loads(creds_file.read_text())
+              output = Path('./deployment-output/DEMO_ACCOUNTS.txt')
+              lines = ['ACTIONLOOP AI — LOCAL DEMO ACCOUNTS', 'Keep this file private.\n']
+              lines.extend(f'{email:32s} {password}' for email, password in creds.items())
+              output.write_text('\n'.join(lines) + '\n')
+            else:
+              raise FileNotFoundError("No credentials found")
+            PYSCRIPT
+          fi
           
           # Create deployment info
           cat > ./deployment-output/DEPLOYMENT_INFO.txt << EOF
@@ -324,7 +342,7 @@ jobs:
           cat ./deployment-output/DEPLOYMENT_INFO.txt
 
       - name: Upload deployment artifacts
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: deployment-artifacts
