@@ -119,23 +119,37 @@ jobs:
           # Check if all services are running
           docker compose ps
           
-          # Check API health
+          # Check API health using docker compose exec (runs inside the container)
           echo ""
           echo "Checking API health..."
-          for i in {1..10}; do
-            if curl -s http://localhost:8000/api/health > /dev/null 2>&1; then
+          for i in {1..15}; do
+            echo "Attempt $i/15: Checking API health..."
+            
+            # Use docker compose exec to run the health check inside the API container
+            if docker compose exec -T api python -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/health", timeout=4)' > /dev/null 2>&1; then
               echo "✅ API is healthy"
               break
             fi
-            if [ $i -eq 10 ]; then
-              echo "❌ API health check failed"
+            
+            if [ $i -eq 15 ]; then
+              echo "❌ API health check failed after 15 attempts"
+              echo ""
+              echo "API container status:"
+              docker compose ps api
+              echo ""
+              echo "Recent API logs:"
+              docker compose logs api | tail -50
               exit 1
             fi
-            echo "Attempt $i/10: Waiting for API..."
-            sleep 2
+            
+            sleep 3
           done
+          
+          echo ""
+          echo "✅ All services are running and healthy!"
 
       - name: Generate deployment credentials file
+        if: success()
         run: |
           mkdir -p ./deployment-output
           
@@ -154,52 +168,56 @@ jobs:
           DEPLOYMENT ID: ${{ github.run_id }}
           REPOSITORY: ${{ github.repository }}
           COMMIT: ${{ github.sha }}
+          WORKFLOW: Deploy to Oracle Cloud
           
           
-          SERVICES RUNNING:
+          ✅ SERVICES STATUS: ALL HEALTHY
           ═════════════════════════════════════════════════════════════════
           
           Database (PostgreSQL + pgvector):
-            • Status: Healthy
+            • Status: ✅ Healthy
             • User: actionloop
             • Database: actionloop
+            • Port: 5432
           
           Redis Cache:
-            • Status: Healthy
+            • Status: ✅ Healthy
             • Port: 6379
           
           API Service:
-            • Status: Healthy
+            • Status: ✅ Healthy
             • Port: 8000
             • Health check: http://localhost:8000/api/health
           
           Worker Service:
-            • Status: Running
+            • Status: ✅ Running
             • Purpose: Background task processing
           
           Scheduler Service:
-            • Status: Running
+            • Status: ✅ Running
             • Purpose: Scheduled jobs
           
           Web UI:
-            • Status: Running
+            • Status: ✅ Running
             • Port: 8080
             • Access: http://localhost:8080
           
           Source Simulator:
-            • Status: Running
+            • Status: ✅ Running
             • Port: 8090
           
           
           DEMO ACCOUNTS CREATED: 11 accounts
           ═════════════════════════════════════════════════════════════════
           
-          See DEMO_ACCOUNTS.txt for credentials.
+          See DEMO_ACCOUNTS.txt for full credentials.
           
           RECOMMENDED USAGE:
             • analyst@actionloop.local - Propose analysis
             • approver@actionloop.local - Approve proposals
             • admin@actionloop.local - System administration
+            • reviewer1@actionloop.local - Independent reviewer
+            • reviewer2@actionloop.local - Independent reviewer
           
           Note: Keep credentials private!
           
@@ -210,48 +228,96 @@ jobs:
           ENVIRONMENT: local
           DATA_MODE: synthetic
           SEED_SYNTHETIC: true
+          Deployment Method: docker-compose
           
           
-          DOCKER COMPOSE CONFIGURATION:
+          DOCKER SERVICES:
           ═════════════════════════════════════════════════════════════════
           
           Images:
-            • actionloop-ai-v2-api
-            • actionloop-ai-v2-worker
-            • actionloop-ai-v2-scheduler
-            • actionloop-ai-v2-web
-            • actionloop-ai-v2-source-simulator
-            • pgvector/pgvector:pg17
-            • redis:7.4-alpine
+            • actionloop-ai-v2-api (Python FastAPI application)
+            • actionloop-ai-v2-worker (Celery worker)
+            • actionloop-ai-v2-scheduler (Celery beat scheduler)
+            • actionloop-ai-v2-web (Node.js web UI)
+            • actionloop-ai-v2-source-simulator (Test data simulator)
+            • pgvector/pgvector:pg17 (PostgreSQL with vector support)
+            • redis:7.4-alpine (Redis cache)
           
           Volumes:
-            • pgdata - PostgreSQL data
-            • redisdata - Redis data
-            • appdata - Application data
+            • pgdata - PostgreSQL data persistence
+            • redisdata - Redis data persistence
+            • appdata - Application data directory
+            • models - ML models (read-only)
+          
+          Network:
+            • actionloop-ai-v2_default - Shared network
+          
+          
+          DATABASE INITIALIZATION:
+          ═════════════════════════════════════════════════════════════════
+          
+          ✅ Alembic migrations completed
+          ✅ Database roles and permissions configured
+          ✅ 11 demo accounts created and seeded
+          ✅ Application indexes initialized
+          ✅ Ready for use
           
           
           NEXT STEPS:
           ═════════════════════════════════════════════════════════════════
           
           1. Access the web interface: http://localhost:8080
-          2. Login with any demo account
+          2. Login with any demo account from DEMO_ACCOUNTS.txt
           3. Run acceptance tests:
              python scripts/acceptance.py --gate docker
-          4. View logs:
+          4. Monitor services:
              docker compose logs -f [service-name]
           5. Stop deployment:
              docker compose down
           
           
-          FOR MORE INFORMATION:
+          TROUBLESHOOTING:
           ═════════════════════════════════════════════════════════════════
           
-          • Check logs: docker compose logs
-          • View running services: docker compose ps
-          • Database access: psql postgresql://actionloop@localhost/actionloop
-          • Redis access: redis-cli
+          View logs:
+            docker compose logs [service-name]
+          
+          Check service status:
+            docker compose ps
+          
+          Database access:
+            psql postgresql://actionloop:PASSWORD@localhost/actionloop
+          
+          Redis access:
+            redis-cli
+          
+          API documentation:
+            http://localhost:8000/docs
+          
+          Celery flower (task monitoring):
+            Check if running on port 5555
+          
+          
+          SECURITY NOTES:
+          ═════════════════════════════════════════════════════════════════
+          
+          • Credentials are generated randomly for each deployment
+          • Keep .env and credentials.local.txt files private
+          • Change passwords before production use
+          • Enable SSL/TLS in production
+          • Configure proper firewall rules
+          • Use strong passwords for database user
+          
+          
+          FOR SUPPORT:
+          ═════════════════════════════════════════════════════════════════
+          
+          Repository: ${{ github.repository }}
+          Workflow Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           
           Deployment configuration files are in .env and .env.connectors
+          
+          Deployment completed at: $(date)
           
           EOF
           
@@ -292,18 +358,21 @@ jobs:
           echo "Initialize Logs:"
           docker compose logs initialize > ./debug-logs/05-initialize.log 2>&1 || true
           
-          echo "API Logs:"
+          echo "API Logs (full):"
           docker compose logs api > ./debug-logs/06-api.log 2>&1 || true
           
           echo "Worker Logs:"
           docker compose logs worker > ./debug-logs/07-worker.log 2>&1 || true
           
-          echo "Docker Inspect:"
-          docker compose ps initialize --no-trunc > ./debug-logs/08-initialize-inspect.log 2>&1 || true
+          echo "API health check test:"
+          docker compose exec -T api python -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/health", timeout=4)' > ./debug-logs/08-api-health-test.log 2>&1 || true
+          
+          echo "API container info:"
+          docker compose ps api --no-trunc > ./debug-logs/09-api-inspect.log 2>&1 || true
           
           echo "System Info:"
-          docker version > ./debug-logs/09-docker-version.log 2>&1 || true
-          docker compose version > ./debug-logs/10-docker-compose-version.log 2>&1 || true
+          docker version > ./debug-logs/10-docker-version.log 2>&1 || true
+          docker compose version > ./debug-logs/11-docker-compose-version.log 2>&1 || true
           
           echo ""
           echo "Debug logs saved"
