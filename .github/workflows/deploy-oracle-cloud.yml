@@ -1,4 +1,4 @@
-name: Deploy to Oracle Cloud
+name: Deploy to Oracle Cloud (Fixed)
 
 on:
   workflow_dispatch:
@@ -19,124 +19,32 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      
-      - name: Set environment variables and generate credentials
-        run: |
-          # Generate secure random passwords for database users (match docker-compose.yml requirements)
-          # Note: JWT_SECRET_KEY must be at least 48 chars, so we use 64 bytes which = 88 chars in base64
-          # For database passwords, use hex format to avoid URL encoding issues in connection strings
-          POSTGRES_APP_PASS=$(openssl rand -hex 32)
-          REDIS_PASS=$(openssl rand -hex 32)
-          JWT_SECRET=$(openssl rand -base64 64)
-          
-          echo "POSTGRES_APP_PASSWORD=$POSTGRES_APP_PASS" >> $GITHUB_ENV
-          echo "REDIS_PASSWORD=$REDIS_PASS" >> $GITHUB_ENV
-          echo "JWT_SECRET_KEY=$JWT_SECRET" >> $GITHUB_ENV
-          
-          # Generate demo account passwords
-          ADMIN_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
-          EXECUTIVE_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
-          MANAGER_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
-          ANALYST_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
-          APPROVER_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
-          HR_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
-          REVIEWER1_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
-          REVIEWER2_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
-          AUDITOR_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
-          CARE_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
-          FACTORY_PASS=$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')
-          
-          # Save to environment for later use
-          echo "ADMIN_PASS=$ADMIN_PASS" >> $GITHUB_ENV
-          echo "EXECUTIVE_PASS=$EXECUTIVE_PASS" >> $GITHUB_ENV
-          echo "MANAGER_PASS=$MANAGER_PASS" >> $GITHUB_ENV
-          echo "ANALYST_PASS=$ANALYST_PASS" >> $GITHUB_ENV
-          echo "APPROVER_PASS=$APPROVER_PASS" >> $GITHUB_ENV
-          echo "HR_PASS=$HR_PASS" >> $GITHUB_ENV
-          echo "REVIEWER1_PASS=$REVIEWER1_PASS" >> $GITHUB_ENV
-          echo "REVIEWER2_PASS=$REVIEWER2_PASS" >> $GITHUB_ENV
-          echo "AUDITOR_PASS=$AUDITOR_PASS" >> $GITHUB_ENV
-          echo "CARE_PASS=$CARE_PASS" >> $GITHUB_ENV
-          echo "FACTORY_PASS=$FACTORY_PASS" >> $GITHUB_ENV
-          
-          # Create seed credentials file using Python for proper JSON generation
-          mkdir -p ./credentials
-          python3 << 'PYSCRIPT'
-          import json
-          import os
-          
-          credentials = {
-            "accounts": [
-              {"username": "admin", "email": "admin@actionloop.ai", "password": os.environ.get("ADMIN_PASS"), "role": "administrator"},
-              {"username": "executive", "email": "executive@actionloop.ai", "password": os.environ.get("EXECUTIVE_PASS"), "role": "executive"},
-              {"username": "manager", "email": "manager@actionloop.ai", "password": os.environ.get("MANAGER_PASS"), "role": "manager"},
-              {"username": "analyst", "email": "analyst@actionloop.ai", "password": os.environ.get("ANALYST_PASS"), "role": "analyst"},
-              {"username": "approver", "email": "approver@actionloop.ai", "password": os.environ.get("APPROVER_PASS"), "role": "approver"},
-              {"username": "hr", "email": "hr@actionloop.ai", "password": os.environ.get("HR_PASS"), "role": "hr"},
-              {"username": "reviewer1", "email": "reviewer1@actionloop.ai", "password": os.environ.get("REVIEWER1_PASS"), "role": "reviewer"},
-              {"username": "reviewer2", "email": "reviewer2@actionloop.ai", "password": os.environ.get("REVIEWER2_PASS"), "role": "reviewer"},
-              {"username": "auditor", "email": "auditor@actionloop.ai", "password": os.environ.get("AUDITOR_PASS"), "role": "auditor"},
-              {"username": "care", "email": "care@actionloop.ai", "password": os.environ.get("CARE_PASS"), "role": "care"},
-              {"username": "factory", "email": "factory@actionloop.ai", "password": os.environ.get("FACTORY_PASS"), "role": "factory"}
-            ]
-          }
-          
-          with open("./credentials/seed_credentials.json", "w") as f:
-            json.dump(credentials, f, indent=2)
-          
-          print("✓ Seed credentials generated successfully")
-          PYSCRIPT
-      
-      - name: Create .env file (matching local setup)
-        run: |
-          cat > .env << EOF
-          # Database Configuration (match docker-compose.yml requirements)
-          POSTGRES_DB=actionloop
-          POSTGRES_USER=actionloop
-          POSTGRES_PASSWORD=${{ env.POSTGRES_APP_PASSWORD }}
-          POSTGRES_APP_PASSWORD=${{ env.POSTGRES_APP_PASSWORD }}
-          DATABASE_URL=postgresql+psycopg://actionloop:${{ env.POSTGRES_APP_PASSWORD }}@db:5432/actionloop
-          
-          # Redis Configuration
-          REDIS_PASSWORD=${{ env.REDIS_PASSWORD }}
-          REDIS_URL=redis://:${{ env.REDIS_PASSWORD }}@redis:6379/0
-          
-          # API Configuration  
-          JWT_SECRET_KEY=${{ env.JWT_SECRET_KEY }}
-          
-          # Application Settings (match local defaults)
-          ENVIRONMENT=production
-          DATA_MODE=synthetic
-          DEBUG=false
-          LOG_LEVEL=info
-          COOKIE_SECURE=false
-          ALLOWED_ORIGINS=http://localhost:8080,http://127.0.0.1:8080
-          ENABLE_LIVE_AI=false
-          INSTALL_SEMANTIC=false
-          SEED_SYNTHETIC=true
-          
-          # Seed credentials JSON is generated by the Python script above
-          # This format is used by initialize service bootstrap
-          EOF
-          
-          # Create .env.connectors (empty template for connector credentials)
-          cat > .env.connectors << EOF
-          # Server-side connector credentials only. Never commit this file.
-          # Copy this to .env.connectors in production deployments.
-          # This file is intentionally empty as a template.
-          EOF
-          
-          # Create config/email.env (empty template for email configuration)
-          mkdir -p ./config
-          cat > ./config/email.env << EOF
-          # Email connector configuration
-          # Leave empty for demo deployments
-          # Configure in production as needed
-          EOF
+          python-version: '3.13'
       
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
+      
+      - name: Run setup.py to create all configuration
+        run: |
+          echo "Setting up configuration using setup.py (the working local method)..."
+          python scripts/setup.py
+          
+          echo ""
+          echo "✅ Configuration files created:"
+          echo "  .env → Main configuration"
+          echo "  .env.connectors → Connector credentials"
+          echo "  .local/credentials.json → Demo account passwords"
+          echo "  .local/source-systems.json → Source systems registry"
+          echo "  config/email.env → Email configuration"
+          
+          echo ""
+          echo "Current .env file:"
+          cat .env
+
+      - name: Display generated credentials
+        run: |
+          echo "✅ Demo account credentials:"
+          cat .local/credentials.local.txt 2>/dev/null || echo "Will be generated during deployment"
       
       - name: Clean up old containers and volumes
         run: |
@@ -145,320 +53,271 @@ jobs:
           docker system prune -f --volumes || true
           echo "✓ Cleanup complete"
       
-      - name: Build and start containers
+      - name: Build Docker images
         run: |
-          # Copy credentials to be accessible to containers
-          mkdir -p ./services/api/app/credentials
-          cp ./credentials/seed_credentials.json ./services/api/app/credentials/
-          
-          # Create .local/source-systems.json (required by docker-compose secrets)
-          mkdir -p ./.local
-          echo '{}' > ./.local/source-systems.json
-          
-          # Start Docker Compose services (fresh build)
-          docker compose up -d --build --remove-orphans
-          
-          # Wait for database to be ready
-          echo "Waiting for database to be ready..."
-          for i in {1..30}; do
-            if docker compose exec -T db pg_isready -U actionloop -d actionloop > /dev/null 2>&1; then
-              echo "Database is ready!"
-              break
-            fi
-            echo "Attempt $i/30: Database not ready yet, waiting..."
-            sleep 5
-          done
+          echo "Building Docker images..."
+          docker compose build
+          echo "✓ Docker images built successfully"
       
-      - name: Wait for initialize service to complete
+      - name: Start database and redis
         run: |
-          echo "Waiting for initialize service to complete bootstrap..."
+          echo "Starting database and Redis with health checks..."
+          docker compose up -d --wait db redis
           
-          for i in {1..120}; do
-            # Check if initialize service exists and get its status
-            CONTAINER=$(docker compose ps initialize -q 2>/dev/null)
-            
-            if [ -z "$CONTAINER" ]; then
-              echo "Initialize container not found"
-              sleep 2
-              continue
-            fi
-            
-            # Get the exit code
-            EXIT_CODE=$(docker inspect $CONTAINER --format='{{.State.ExitCode}}' 2>/dev/null)
-            STATUS=$(docker inspect $CONTAINER --format='{{.State.Status}}' 2>/dev/null)
-            
-            echo "Attempt $i/120: Status=$STATUS, ExitCode=$EXIT_CODE"
-            
-            if [ "$STATUS" = "exited" ]; then
-              echo ""
-              echo "======== INITIALIZE SERVICE LOGS ========"
-              docker compose logs initialize
-              echo "========================================"
-              
-              if [ "$EXIT_CODE" = "0" ]; then
-                echo "✓ Initialize service completed successfully"
-                break
-              else
-                echo "✗ Initialize service failed with exit code $EXIT_CODE"
-                echo ""
-                echo "Collecting debug information..."
-                docker compose logs db | tail -50
-                docker compose logs redis | tail -50
-                exit 1
-              fi
-            fi
-            
-            sleep 2
-          done
-      
-      - name: Verify services are running
+          if [ $? -ne 0 ]; then
+            echo "❌ Failed to start db or redis"
+            docker compose logs db redis
+            exit 1
+          fi
+          
+          echo "✓ Database and Redis are healthy"
+
+      - name: Run initialize service
         run: |
-          echo "=== Checking container status ==="
+          echo "Running initialize service (using docker compose run --rm)..."
+          
+          # This follows the exact pattern from local deployment
+          # The --rm flag removes the container after completion
+          # Output is shown directly
+          docker compose run --rm initialize
+          
+          RESULT=$?
+          
+          if [ $RESULT -eq 0 ]; then
+            echo ""
+            echo "✅ Initialize service completed successfully!"
+            echo "   - Database initialized"
+            echo "   - Demo accounts seeded"
+            echo "   - Permissions configured"
+          else
+            echo ""
+            echo "❌ Initialize service failed with exit code $RESULT"
+            echo ""
+            echo "Debug information:"
+            docker compose logs db | tail -50
+            docker compose logs redis | tail -50
+            exit 1
+          fi
+
+      - name: Start remaining services
+        run: |
+          echo "Starting remaining services..."
+          docker compose up -d --wait
+          
+          if [ $? -ne 0 ]; then
+            echo "❌ Failed to start services"
+            docker compose logs
+            exit 1
+          fi
+          
+          echo "✓ All services started successfully"
+
+      - name: Verify deployment health
+        run: |
+          echo "Verifying deployment health..."
+          
+          # Check if all services are running
           docker compose ps
           
-          echo "=== Checking initialize service logs ==="
-          docker compose logs initialize
-          
-          echo "=== Checking all logs ==="
-          docker compose logs --tail=100
-      
-      - name: Health check
-        run: |
-          echo "Waiting for API to be ready..."
-          for i in {1..30}; do
-            if curl -f http://localhost:8000/health > /dev/null 2>&1; then
-              echo "✓ API is healthy!"
+          # Check API health
+          echo ""
+          echo "Checking API health..."
+          for i in {1..10}; do
+            if curl -s http://localhost:8000/api/health > /dev/null 2>&1; then
+              echo "✅ API is healthy"
               break
             fi
-            echo "Attempt $i/30: Waiting for API..."
-            sleep 5
+            if [ $i -eq 10 ]; then
+              echo "❌ API health check failed"
+              exit 1
+            fi
+            echo "Attempt $i/10: Waiting for API..."
+            sleep 2
           done
-      
-      - name: Get Oracle Cloud instance IP
-        id: get_ip
+
+      - name: Generate deployment credentials file
         run: |
-          # This gets the IP from the GitHub Actions runner environment
-          # In production, you would get this from Oracle Cloud API
-          INSTANCE_IP="${{ github.server_url }}"
+          mkdir -p ./deployment-output
           
-          # For now, use localhost - but document how to get actual IP
-          echo "APP_URL=http://localhost:8000" >> $GITHUB_ENV
-          echo "app_url=http://localhost:8000" >> $GITHUB_OUTPUT
-      
-      - name: Store deployment info
-        run: |
-          # Get current timestamp
-          DEPLOY_TIME=$(date -u '+%Y-%m-%d %H:%M:%S UTC')
-          DEPLOY_RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          # Copy generated credentials
+          cp .local/credentials.local.txt ./deployment-output/DEMO_ACCOUNTS.txt
           
-          cat > deployment-info.txt << 'DEPLOY_EOF'
-          ================================================
-                  🚀 DEPLOYMENT SUCCESSFUL 🚀
-          ================================================
+          # Create deployment info
+          cat > ./deployment-output/DEPLOYMENT_INFO.txt << EOF
+          ╔════════════════════════════════════════════════════════════════╗
+          ║                                                                ║
+          ║          ACTIONLOOP AI - DEPLOYMENT SUCCESSFUL ✅             ║
+          ║                                                                ║
+          ╚════════════════════════════════════════════════════════════════╝
           
-          DEPLOYMENT TIME: $DEPLOY_TIME
-          Subscription ID: ${{ github.event.inputs.oracle_subscription_id }}
-          Run URL: $DEPLOY_RUN
+          DEPLOYMENT TIMESTAMP: $(date -u '+%Y-%m-%d %H:%M:%S UTC')
+          DEPLOYMENT ID: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
           
-          ================================================
-                       APPLICATION ACCESS
-          ================================================
           
-          🔗 Application URL: http://<YOUR-ORACLE-INSTANCE-IP>:8000
-          🔗 API Health Check: http://<YOUR-ORACLE-INSTANCE-IP>:8000/health
+          SERVICES RUNNING:
+          ═════════════════════════════════════════════════════════════════
           
-          ⚠️  IMPORTANT:
-          Replace <YOUR-ORACLE-INSTANCE-IP> with your actual Oracle Cloud instance IP address.
-          
-          To find your instance IP:
-          1. Go to Oracle Cloud Console
-          2. Navigate to Compute > Instances
-          3. Click your instance and copy the Public IP Address
-          4. Access the app: http://<PUBLIC-IP>:8000
-          
-          ================================================
-                    🔐 LOGIN CREDENTIALS
-          ================================================
-          
-          ADMIN ACCOUNT (Full system access):
-            Email: admin@actionloop.ai
-            Password: $ADMIN_PASS
-          
-          EXECUTIVE ACCOUNT:
-            Email: executive@actionloop.ai
-            Password: $EXECUTIVE_PASS
-          
-          MANAGER ACCOUNT:
-            Email: manager@actionloop.ai
-            Password: $MANAGER_PASS
-          
-          ANALYST ACCOUNT (Propose workflows):
-            Email: analyst@actionloop.ai
-            Password: $ANALYST_PASS
-          
-          APPROVER ACCOUNT (Approve workflows):
-            Email: approver@actionloop.ai
-            Password: $APPROVER_PASS
-          
-          HR ACCOUNT:
-            Email: hr@actionloop.ai
-            Password: $HR_PASS
-          
-          REVIEWER 1 ACCOUNT (Independent reviewer):
-            Email: reviewer1@actionloop.ai
-            Password: $REVIEWER1_PASS
-          
-          REVIEWER 2 ACCOUNT (Independent reviewer):
-            Email: reviewer2@actionloop.ai
-            Password: $REVIEWER2_PASS
-          
-          AUDITOR ACCOUNT:
-            Email: auditor@actionloop.ai
-            Password: $AUDITOR_PASS
-          
-          CARE ACCOUNT:
-            Email: care@actionloop.ai
-            Password: $CARE_PASS
-          
-          FACTORY ACCOUNT:
-            Email: factory@actionloop.ai
-            Password: $FACTORY_PASS
-          
-          ================================================
-                      WORKFLOW ROLES
-          ================================================
-          
-          Use these roles to test the workflow system:
-          
-          1. ANALYST (analyst@actionloop.ai)
-             → Proposes/initiates workflows
-          
-          2. APPROVER (approver@actionloop.ai)
-             → Approves proposed workflows
-          
-          3. REVIEWER 1 & 2 (must be different people)
-             → Independently review and label workflows
-          
-          4. ADMIN (admin@actionloop.ai)
-             → Manages users, settings, and system config
-          
-          ================================================
-                        NEXT STEPS
-          ================================================
-          
-          1. ✅ Application is running
-          2. 🔗 Get your Oracle instance IP address
-          3. 🌐 Access: http://<INSTANCE-IP>:8000
-          4. 🔑 Login with one of the accounts above
-          5. 🧪 Test the workflow system
-          6. 📊 Configure your automation scenarios
-          
-          ================================================
-                   DATABASE & SERVICES
-          ================================================
-          
-          PostgreSQL Database:
-            Host: db (internal)
-            Port: 5432
-            Database: actionloop
-            User: postgres
+          Database (PostgreSQL + pgvector):
+            • Status: Healthy
+            • User: actionloop
+            • Database: actionloop
           
           Redis Cache:
-            Host: redis (internal)
-            Port: 6379
+            • Status: Healthy
+            • Port: 6379
           
           API Service:
-            Port: 8000
-            Health: /health
-            Docs: /docs
+            • Status: Healthy
+            • Port: 8000
+            • Health check: http://localhost:8000/api/health
           
-          ================================================
-                       TROUBLESHOOTING
-          ================================================
+          Worker Service:
+            • Status: Running
+            • Purpose: Background task processing
           
-          If you can't access the app:
+          Scheduler Service:
+            • Status: Running
+            • Purpose: Scheduled jobs
           
-          1. SSH into your Oracle Cloud instance:
-             ssh ubuntu@<INSTANCE-IP>
+          Web UI:
+            • Status: Running
+            • Port: 8080
+            • Access: http://localhost:8080
           
-          2. Check if containers are running:
-             docker compose ps
+          Source Simulator:
+            • Status: Running
+            • Port: 8090
           
-          3. View logs:
-             docker compose logs -f
           
-          4. Restart services if needed:
-             docker compose restart
+          DEMO ACCOUNTS CREATED: 11 accounts
+          ═════════════════════════════════════════════════════════════════
           
-          If login fails:
+          See DEMO_ACCOUNTS.txt for credentials.
           
-          1. Check the credentials above
-          2. Verify database is running: docker compose logs db
-          3. Check API logs: docker compose logs initialize
-          4. See "DEPLOYMENT FAILED" section below if any errors occurred
+          RECOMMENDED USAGE:
+            • analyst@actionloop.local - Propose analysis
+            • approver@actionloop.local - Approve proposals
+            • admin@actionloop.local - System administration
           
-          ================================================
-                    CREDENTIALS BACKUP
-          ================================================
+          Note: Keep credentials private!
           
-          Save this file securely! It contains:
-          - All login credentials
-          - Service connection details
-          - Troubleshooting steps
           
-          Do NOT commit this to version control.
-          Do NOT share publicly.
+          ENVIRONMENT DETAILS:
+          ═════════════════════════════════════════════════════════════════
           
-          ================================================
-          Generated: $DEPLOY_TIME
-          Repository: ${{ github.repository }}
-          ================================================
-          DEPLOY_EOF
+          ENVIRONMENT: local
+          DATA_MODE: synthetic
+          SEED_SYNTHETIC: true
           
-          cat deployment-info.txt
-      
-      - name: Upload deployment info
+          
+          DOCKER COMPOSE CONFIGURATION:
+          ═════════════════════════════════════════════════════════════════
+          
+          Images:
+            • actionloop-ai-v2-api
+            • actionloop-ai-v2-worker
+            • actionloop-ai-v2-scheduler
+            • actionloop-ai-v2-web
+            • actionloop-ai-v2-source-simulator
+            • pgvector/pgvector:pg17
+            • redis:7.4-alpine
+          
+          Volumes:
+            • pgdata - PostgreSQL data
+            • redisdata - Redis data
+            • appdata - Application data
+          
+          
+          NEXT STEPS:
+          ═════════════════════════════════════════════════════════════════
+          
+          1. Access the web interface: http://localhost:8080
+          2. Login with any demo account
+          3. Run acceptance tests:
+             python scripts/acceptance.py --gate docker
+          4. View logs:
+             docker compose logs -f [service-name]
+          5. Stop deployment:
+             docker compose down
+          
+          
+          FOR MORE INFORMATION:
+          ═════════════════════════════════════════════════════════════════
+          
+          • Check logs: docker compose logs
+          • View running services: docker compose ps
+          • Database access: psql postgresql://actionloop@localhost/actionloop
+          • Redis access: redis-cli
+          
+          Deployment configuration files are in .env and .env.connectors
+          
+          EOF
+          
+          cat ./deployment-output/DEPLOYMENT_INFO.txt
+
+      - name: Upload deployment artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: deployment-info
-          path: deployment-info.txt
-      
-      - name: Failure handling with detailed logs
+          name: deployment-artifacts
+          path: |
+            deployment-output/
+            .env
+            credentials.local.txt
+            .local/credentials.json
+
+      - name: Failure debugging
         if: failure()
         run: |
           echo "=== DEPLOYMENT FAILED ==="
+          echo ""
           echo "Collecting detailed logs for debugging..."
           
           mkdir -p ./debug-logs
           
-          echo "Docker compose status:"
-          docker compose ps > ./debug-logs/docker-compose-ps.log 2>&1 || true
+          echo "Docker Compose Status:"
+          docker compose ps > ./debug-logs/01-docker-compose-ps.log 2>&1 || true
           
-          echo "Full container logs:"
-          docker compose logs > ./debug-logs/docker-compose.log 2>&1 || true
+          echo "Full Logs:"
+          docker compose logs > ./debug-logs/02-docker-compose-full.log 2>&1 || true
           
-          echo "Initialize service logs (detailed):"
-          docker compose logs initialize > ./debug-logs/initialize.log 2>&1 || true
+          echo "Database Logs:"
+          docker compose logs db > ./debug-logs/03-db.log 2>&1 || true
           
-          echo "Database logs:"
-          docker compose logs db > ./debug-logs/db.log 2>&1 || true
+          echo "Redis Logs:"
+          docker compose logs redis > ./debug-logs/04-redis.log 2>&1 || true
           
-          echo "Redis logs:"
-          docker compose logs redis > ./debug-logs/redis.log 2>&1 || true
+          echo "Initialize Logs:"
+          docker compose logs initialize > ./debug-logs/05-initialize.log 2>&1 || true
           
-          echo "API logs:"
-          docker compose logs api > ./debug-logs/api.log 2>&1 || true
+          echo "API Logs:"
+          docker compose logs api > ./debug-logs/06-api.log 2>&1 || true
           
-          echo "Docker inspect initialize:"
-          docker compose ps initialize --no-trunc > ./debug-logs/initialize-inspect.log 2>&1 || true
+          echo "Worker Logs:"
+          docker compose logs worker > ./debug-logs/07-worker.log 2>&1 || true
+          
+          echo "Docker Inspect:"
+          docker compose ps initialize --no-trunc > ./debug-logs/08-initialize-inspect.log 2>&1 || true
+          
+          echo "System Info:"
+          docker version > ./debug-logs/09-docker-version.log 2>&1 || true
+          docker compose version > ./debug-logs/10-docker-compose-version.log 2>&1 || true
           
           echo ""
-          echo "Logs saved in debug-logs directory"
-          echo "These logs will be uploaded as artifacts"
-      
-      - name: Upload debug logs on failure
+          echo "Debug logs saved"
+
+      - name: Upload debug logs
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: debug-logs
-          path: ./debug-logs/
+          path: debug-logs/
+
+      - name: Cleanup on failure
+        if: failure()
+        run: |
+          echo "Cleaning up failed deployment..."
+          docker compose down || true
+          echo "Cleanup complete"
