@@ -96,9 +96,11 @@ jobs:
           POSTGRES_USER=postgres
           POSTGRES_PASSWORD=${{ env.POSTGRES_APP_PASSWORD }}
           POSTGRES_APP_PASSWORD=${{ env.POSTGRES_APP_PASSWORD }}
+          DATABASE_URL=postgresql+psycopg://actionloop:${{ env.POSTGRES_APP_PASSWORD }}@db:5432/actionloop
           
           # Redis Configuration
           REDIS_PASSWORD=${{ env.REDIS_PASSWORD }}
+          REDIS_URL=redis://:${{ env.REDIS_PASSWORD }}@redis:6379/0
           
           # API Configuration  
           JWT_SECRET_KEY=${{ env.JWT_SECRET_KEY }}
