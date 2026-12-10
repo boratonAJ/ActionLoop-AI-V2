@@ -24,9 +24,10 @@ jobs:
       - name: Set environment variables and generate credentials
         run: |
           # Generate secure random passwords for database users (match docker-compose.yml requirements)
+          # Note: JWT_SECRET_KEY must be at least 48 chars, so we use 64 bytes which = 88 chars in base64
           POSTGRES_APP_PASS=$(openssl rand -base64 32)
           REDIS_PASS=$(openssl rand -base64 32)
-          JWT_SECRET=$(openssl rand -base64 32)
+          JWT_SECRET=$(openssl rand -base64 64)
           
           echo "POSTGRES_APP_PASSWORD=$POSTGRES_APP_PASS" >> $GITHUB_ENV
           echo "REDIS_PASSWORD=$REDIS_PASS" >> $GITHUB_ENV
