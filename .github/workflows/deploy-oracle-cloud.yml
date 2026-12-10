@@ -25,8 +25,9 @@ jobs:
         run: |
           # Generate secure random passwords for database users (match docker-compose.yml requirements)
           # Note: JWT_SECRET_KEY must be at least 48 chars, so we use 64 bytes which = 88 chars in base64
-          POSTGRES_APP_PASS=$(openssl rand -base64 32)
-          REDIS_PASS=$(openssl rand -base64 32)
+          # For database passwords, use hex format to avoid URL encoding issues in connection strings
+          POSTGRES_APP_PASS=$(openssl rand -hex 32)
+          REDIS_PASS=$(openssl rand -hex 32)
           JWT_SECRET=$(openssl rand -base64 64)
           
           echo "POSTGRES_APP_PASSWORD=$POSTGRES_APP_PASS" >> $GITHUB_ENV
@@ -95,16 +96,12 @@ jobs:
           POSTGRES_USER=postgres
           POSTGRES_PASSWORD=${{ env.POSTGRES_APP_PASSWORD }}
           POSTGRES_APP_PASSWORD=${{ env.POSTGRES_APP_PASSWORD }}
-          DATABASE_URL=postgresql+psycopg://postgres:${{ env.POSTGRES_APP_PASSWORD }}@db:5432/actionloop
           
           # Redis Configuration
           REDIS_PASSWORD=${{ env.REDIS_PASSWORD }}
-          REDIS_URL=redis://:${{ env.REDIS_PASSWORD }}@redis:6379/0
           
-          # API Configuration
+          # API Configuration  
           JWT_SECRET_KEY=${{ env.JWT_SECRET_KEY }}
-          API_HOST=0.0.0.0
-          API_PORT=8000
           
           # Application Settings (match local defaults)
           ENVIRONMENT=production
@@ -113,9 +110,12 @@ jobs:
           LOG_LEVEL=info
           COOKIE_SECURE=false
           ALLOWED_ORIGINS=http://localhost:8080,http://127.0.0.1:8080
+          ENABLE_LIVE_AI=false
+          INSTALL_SEMANTIC=false
+          SEED_SYNTHETIC=true
           
-          # Seed credentials path
-          SEED_CREDENTIALS_PATH=/app/credentials/seed_credentials.json
+          # Seed credentials JSON (used by initialize service bootstrap)
+          SEED_CREDENTIALS_JSON={"admin@actionloop.local":"dummypass"}
           EOF
           
           # Create .env.connectors (empty template for connector credentials)
