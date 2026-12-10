@@ -317,63 +317,13 @@ jobs:
             "${{ github.sha }}" \
             "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           
-          # Append OCI deployment details
-          cat >> ./deployment-output/DEPLOYMENT_INFO.txt << EOF
-
-╔════════════════════════════════════════════════════════════════╗
-║                 ORACLE CLOUD DEPLOYMENT INFO                  ║
-╚════════════════════════════════════════════════════════════════╝
-
-Environment: ${{ github.event.inputs.environment }}
-Instance Shape: ${{ github.event.inputs.instance_shape }}
-Region: ${{ env.OCI_REGION }}
-
-INSTANCE DETAILS:
-  Instance ID: ${{ env.INSTANCE_ID }}
-  Public IP: ${{ env.PUBLIC_IP }}
-  Domain: ${{ env.APP_DOMAIN }}
-
-WEB ACCESS:
-  Application URL: http://${{ env.PUBLIC_IP }}:8080
-  API Endpoint: http://${{ env.PUBLIC_IP }}:8000/api
-  Documentation: http://${{ env.PUBLIC_IP }}:8000/docs
-
-DEMO ACCOUNTS:
-  See DEMO_ACCOUNTS.txt above
-
-RECOMMENDED USERS FOR DEMO:
-  • analyst@actionloop.local - Propose analysis
-  • approver@actionloop.local - Approve proposals
-  • admin@actionloop.local - System administration
-  • reviewer1@actionloop.local - Independent reviewer
-  • reviewer2@actionloop.local - Independent reviewer
-
-SECURITY NOTES:
-  ⚠️ This is a PUBLIC deployment
-  • Change all demo passwords immediately
-  • Configure firewall rules appropriately
-  • Enable SSL/TLS (replace HTTP with HTTPS)
-  • Setup backup and disaster recovery
-  • Monitor logs and performance
-  • Implement access controls
-
-NEXT STEPS:
-  1. Access web interface at http://${{ env.PUBLIC_IP }}:8080
-  2. Login with demo credentials
-  3. Configure custom domain and SSL
-  4. Update security group rules
-  5. Enable monitoring and alerts
-  6. Setup automated backups
-
-STOPPING THE INSTANCE:
-  oci compute instance terminate --instance-id ${{ env.INSTANCE_ID }}
-
-COST MANAGEMENT:
-  Monitor your Oracle Cloud spending to avoid unexpected charges.
-  Always terminate instances when not in use.
-
-Deployed: $(date -u '+%Y-%m-%d %H:%M:%S UTC')
-EOF
+          python3 scripts/generate_oci_info.py \
+            --environment "${{ github.event.inputs.environment }}" \
+            --instance-shape "${{ github.event.inputs.instance_shape }}" \
+            --region "${{ env.OCI_REGION }}" \
+            --instance-id "${{ env.INSTANCE_ID }}" \
+            --public-ip "${{ env.PUBLIC_IP }}" \
+            --app-domain "${{ env.APP_DOMAIN }}"
           
           cat ./deployment-output/DEPLOYMENT_INFO.txt
       
