@@ -140,6 +140,10 @@ jobs:
           mkdir -p ./services/api/app/credentials
           cp ./credentials/seed_credentials.json ./services/api/app/credentials/
           
+          # Create .local/source-systems.json (required by docker-compose secrets)
+          mkdir -p ./.local
+          echo '{}' > ./.local/source-systems.json
+          
           # Start Docker Compose services
           docker compose up -d --build
           
