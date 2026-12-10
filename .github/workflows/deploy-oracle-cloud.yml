@@ -79,6 +79,33 @@ jobs:
           
           echo "📝 Creating required environment files..."
           
+          # Create .env if it doesn't exist with required passwords
+          if [ ! -f ".env" ]; then
+            echo "ENVIRONMENT=production" > .env
+            echo "DATA_MODE=synthetic" >> .env
+            echo "SEED_SYNTHETIC=true" >> .env
+            echo "POSTGRES_PASSWORD=$(openssl rand -base64 32)" >> .env
+            echo "POSTGRES_APP_PASSWORD=$(openssl rand -base64 32)" >> .env
+            echo "REDIS_PASSWORD=$(openssl rand -base64 32)" >> .env
+            echo "JWT_SECRET_KEY=$(openssl rand -base64 32)" >> .env
+            echo "SOURCE_SIMULATOR_TOKEN=$(openssl rand -base64 32)" >> .env
+            echo "ALLOWED_ORIGINS=http://${{ env.ORACLE_HOST }}:8080,http://127.0.0.1:8080" >> .env
+            echo "COOKIE_SECURE=false" >> .env
+            echo "MIN_CELL_SIZE=10" >> .env
+            echo "ENABLE_LIVE_AI=false" >> .env
+            echo "OPENAI_API_KEY=" >> .env
+            echo "OPENAI_MODEL=" >> .env
+            echo "EMBEDDING_PROVIDER=hash" >> .env
+            echo "INSTALL_SEMANTIC=false" >> .env
+            echo "AI_MAX_OUTPUT_TOKENS=3000" >> .env
+            echo "AI_TIMEOUT_SECONDS=60" >> .env
+            echo "AGENT_REQUESTS_PER_MINUTE=60" >> .env
+            echo "AI_DAILY_REQUESTS=1000" >> .env
+            echo "AI_DAILY_USD=25" >> .env
+            echo "AI_INPUT_USD_PER_MILLION=0" >> .env
+            echo "AI_OUTPUT_USD_PER_MILLION=0" >> .env
+          fi
+          
           # Create .env.connectors if it doesn't exist
           if [ ! -f ".env.connectors" ]; then
             echo "# Server-side connector credentials" > .env.connectors
