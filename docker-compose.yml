@@ -93,6 +93,7 @@ services:
   api:
     <<: *runtime
     env_file: *email-environment
+    ports: ['127.0.0.1:8000:8000']
     depends_on:
       initialize: {condition: service_completed_successfully}
     healthcheck:
