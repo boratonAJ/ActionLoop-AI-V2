@@ -1,21 +1,22 @@
 # 🚀 ActionLoop AI - Deployment Options Summary
 
-You now have **TWO COMPLETE deployment options** for ActionLoop AI!
+You now have **THREE COMPLETE deployment options** for ActionLoop AI!
 
 ---
 
 ## 📊 Deployment Options Comparison
 
-| Feature | Azure for Students | AWS EC2 |
-|---------|-------------------|---------|
-| **Setup Time** | ~15 minutes | ~15 minutes (one-time) |
-| **Deployment Time** | ~20 minutes | ~5-10 minutes |
-| **Cost** | Free (for students) | $20-50/month |
-| **Scaling** | Easy (Azure CLI) | Flexible (EC2 types) |
-| **Control** | Managed by Azure | Full control |
-| **Health Monitoring** | Built-in | Via Docker |
-| **Auto-restart** | Yes (Azure manages) | Manual or systemd |
-| **Status** | ✅ Ready to configure | ✅ Ready to deploy |
+| Feature | Azure for Students | AWS EC2 | Oracle Cloud (Always Free) |
+|---------|-------------------|---------|---------------------------|
+| **Setup Time** | ~15 minutes | ~15 minutes | ~15 minutes |
+| **Deployment Time** | ~20 minutes | ~5-10 minutes | ~5-10 minutes |
+| **Cost** | FREE (students) | $20-50/month | **FREE FOREVER** ⭐ |
+| **Resources** | Managed | Full control | 2 OCPUs, 12GB RAM, 200GB |
+| **Scaling** | Easy (Azure CLI) | Flexible (EC2 types) | Within Always Free limits |
+| **Database** | Managed | Self-hosted | Self-hosted PostgreSQL |
+| **Control** | Managed by Azure | Full control | Full control |
+| **HTTPS/SSL** | Included | Manual (Let's Encrypt) | Manual (Let's Encrypt) |
+| **Status** | ✅ Ready to configure | ✅ Ready to deploy | ✅ **RECOMMENDED** |
 
 ---
 
@@ -44,7 +45,41 @@ http://your-azure-domain.azurewebsites.net
 
 ---
 
-## 🎯 OPTION 2: AWS EC2 (NEW!)
+## 🎯 OPTION 3: Oracle Cloud Always Free (NEW! - RECOMMENDED ⭐)
+
+### Setup Steps:
+1. Create Oracle Cloud Compute instance (VM.Standard.A1.Flex, Ubuntu 24.04)
+2. Run setup script (Docker, Nginx, SSL)
+3. Add GitHub secrets (host IP and SSH key)
+4. Push to main or manually trigger deployment
+
+### Benefits:
+- ✅ **$0/month cost** - Completely FREE, forever!
+- ✅ **12 GB RAM** - Ampere ARM64 compute
+- ✅ **2 OCPUs** - Powerful processors
+- ✅ **200 GB storage** - Plenty of space
+- ✅ **Full Docker stack** - Everything you need
+- ✅ **HTTPS included** - Let's Encrypt SSL
+- ✅ **Fast deployment** - 5-10 minutes
+
+### Files:
+- **Workflow:** `.github/workflows/deploy-oracle-cloud.yml`
+- **Quick Start:** `ORACLE_CLOUD_QUICKSTART.md`
+- **Full Guide:** `docs/ORACLE_CLOUD_DEPLOYMENT_GUIDE.md`
+- **Setup Script:** `scripts/setup-oracle-cloud-instance.sh`
+
+### Trigger Deployment:
+```bash
+git push origin main
+```
+
+### Access Application:
+```
+http://YOUR_ORACLE_IP:3000 (Frontend)
+http://YOUR_ORACLE_IP:8000 (Backend)
+```
+
+---
 
 ### Setup Steps:
 1. Run EC2 setup script (installs Docker, dependencies)

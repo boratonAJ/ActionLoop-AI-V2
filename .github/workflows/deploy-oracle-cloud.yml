@@ -1,0 +1,152 @@
+name: Deploy ActionLoop to Oracle Cloud
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - staging
+  push:
+    branches:
+      - main
+    paths:
+      - 'services/**'
+      - 'apps/**'
+      - 'scripts/**'
+      - 'infrastructure/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/deploy-oracle-cloud.yml'
+
+env:
+  ORACLE_HOST: ${{ secrets.ORACLE_CLOUD_HOST }}
+  ORACLE_USER: ubuntu
+  APP_DIR: /opt/actionloop/ActionLoop-AI-V2
+  DEPLOY_KEY_SECRET: ORACLE_CLOUD_SSH_PRIVATE_KEY
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+        
+      - name: 🔑 Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.ORACLE_CLOUD_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ env.ORACLE_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+        env:
+          SSH_KEY: ${{ secrets.ORACLE_CLOUD_SSH_PRIVATE_KEY }}
+          
+      - name: ✅ Verify Oracle Cloud connectivity
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ env.ORACLE_USER }}@${{ env.ORACLE_HOST }} "echo '✅ Oracle Cloud instance is reachable'"
+          
+      - name: 📦 Deploy to Oracle Cloud
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ env.ORACLE_USER }}@${{ env.ORACLE_HOST }} << 'EOF'
+          set -e
+          
+          echo "🚀 Starting deployment to Oracle Cloud..."
+          
+          # Navigate to app directory
+          if [ ! -d "${{ env.APP_DIR }}" ]; then
+            echo "📁 Creating application directory..."
+            mkdir -p ${{ env.APP_DIR }}
+          fi
+          
+          cd ${{ env.APP_DIR }}
+          
+          # Check if repo exists, clone or pull
+          if [ -d ".git" ]; then
+            echo "📥 Pulling latest code..."
+            git fetch origin
+            git checkout main
+            git pull origin main
+          else
+            echo "📥 Cloning repository..."
+            git clone https://github.com/boratonAJ/ActionLoop-AI-V2.git .
+          fi
+          
+          echo "📋 Stopping existing containers..."
+          docker-compose down || true
+          
+          echo "🔨 Building Docker images (ARM64 optimized)..."
+          docker-compose build --no-cache
+          
+          echo "🚀 Starting application..."
+          docker-compose up -d
+          
+          echo "⏳ Waiting for services to start..."
+          sleep 15
+          
+          echo "✅ Deployment complete!"
+          EOF
+          
+      - name: 🏥 Health check
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ env.ORACLE_USER }}@${{ env.ORACLE_HOST }} << 'EOF'
+          echo "🏥 Running health checks..."
+          
+          cd ${{ env.APP_DIR }}
+          
+          # Check Docker containers
+          echo "📊 Container status:"
+          docker-compose ps
+          
+          # Check if services are responding
+          echo "🔍 Checking service health..."
+          
+          # Wait for backend to be ready
+          for i in {1..30}; do
+            if docker-compose exec -T api curl -f http://localhost:8000/health > /dev/null 2>&1; then
+              echo "✅ Backend is healthy"
+              break
+            fi
+            echo "⏳ Waiting for backend... ($i/30)"
+            sleep 2
+          done
+          
+          # Show logs from containers
+          echo "📝 Recent logs:"
+          docker-compose logs --tail=30
+          EOF
+          
+      - name: 🌐 Display Access Information
+        if: success()
+        run: |
+          echo "✅ Deployment successful!"
+          echo ""
+          echo "🌐 Access your application:"
+          echo "   Frontend: https://${{ env.ORACLE_HOST }}"
+          echo "   Backend API: https://${{ env.ORACLE_HOST }}/api"
+          echo "   Health Check: https://${{ env.ORACLE_HOST }}/api/health"
+          echo ""
+          echo "📊 Monitor with:"
+          echo "   ssh -i your-key.pem ubuntu@${{ env.ORACLE_HOST }}"
+          echo "   cd ${{ env.APP_DIR }}"
+          echo "   docker-compose logs -f"
+          
+      - name: ❌ Notify on failure
+        if: failure()
+        run: |
+          echo "❌ Deployment failed!"
+          ssh -i ~/.ssh/id_rsa ${{ env.ORACLE_USER }}@${{ env.ORACLE_HOST }} << 'EOF'
+          cd ${{ env.APP_DIR }}
+          echo "📝 Recent error logs:"
+          docker-compose logs --tail=50
+          EOF
+          exit 1
+          
+      - name: 🧹 Cleanup SSH key
+        if: always()
+        run: rm -f ~/.ssh/id_rsa
