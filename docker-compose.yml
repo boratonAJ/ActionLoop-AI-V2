@@ -1,3 +1,4 @@
+version: '3.8'
 name: actionloop-ai
 # Compose 2.30+ preserves literal credential values without dollar interpolation.
 x-email-environment: &email-environment
