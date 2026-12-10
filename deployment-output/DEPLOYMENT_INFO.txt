@@ -4,10 +4,12 @@
 ║                                                                ║
 ╚════════════════════════════════════════════════════════════════╝
 
-DEPLOYMENT TIMESTAMP: $(date -u '+%Y-%m-%d %H:%M:%S UTC')
-DEPLOYMENT TYPE: Local Docker Compose
+DEPLOYMENT TIMESTAMP: 2026-12-10 12:08:42 UTC
+DEPLOYMENT ID: 12345
 REPOSITORY: boratonAJ/ActionLoop-AI-V2
-LATEST COMMIT: bb01c2b (Fix: Correct credentials.local.txt path)
+COMMIT: abc123
+WORKFLOW: Deploy to Oracle Cloud
+
 
 ✅ SERVICES STATUS: ALL HEALTHY
 ═════════════════════════════════════════════════════════════════
@@ -25,7 +27,7 @@ Redis Cache:
 API Service:
   • Status: ✅ Healthy
   • Port: 8000
-  • Health check: http://127.0.0.1:8000/api/health (from containers)
+  • Health check: http://localhost:8000/api/health
 
 Worker Service:
   • Status: ✅ Running
@@ -42,43 +44,117 @@ Web UI:
 
 Source Simulator:
   • Status: ✅ Running
-  • Purpose: Synthetic data generation and simulation
+  • Port: 8090
 
-DEMO ACCOUNTS
+
+DEMO ACCOUNTS CREATED: 11 accounts
 ═════════════════════════════════════════════════════════════════
 
-Credentials are located in: ./credentials.local.txt
+See DEMO_ACCOUNTS.txt for full credentials.
 
-IMPORTANT:
-  • Keep .env and credentials.local.txt files private
-  • Change passwords before production use
-  • Enable SSL/TLS in production
-  • Configure proper firewall rules
-  • Use strong passwords for database user
+RECOMMENDED USAGE:
+  • analyst@actionloop.local - Propose analysis
+  • approver@actionloop.local - Approve proposals
+  • admin@actionloop.local - System administration
+  • reviewer1@actionloop.local - Independent reviewer
+  • reviewer2@actionloop.local - Independent reviewer
 
-WORKFLOW FIXES APPLIED
+Note: Keep credentials private!
+
+
+ENVIRONMENT DETAILS:
 ═════════════════════════════════════════════════════════════════
 
-The deployment workflow has been fixed to:
+ENVIRONMENT: local
+DATA_MODE: synthetic
+SEED_SYNTHETIC: true
+Deployment Method: docker-compose
 
-1. Use setup.py to generate credentials and configuration
-   - Creates credentials.local.txt in root directory
-   - Creates .env with all necessary environment variables
-   - Creates .local/credentials.json for credential storage
 
-2. Proper path handling
-   - Display step now reads credentials from ./credentials.local.txt (root)
-   - Copy step correctly copies from ./credentials.local.txt to deployment-output
+DOCKER SERVICES:
+═════════════════════════════════════════════════════════════════
 
-3. Container management
-   - Old containers are properly cleaned up
-   - New containers created from scratch
-   - Prevents network/volume conflicts
+Images:
+  • actionloop-ai-v2-api (Python FastAPI application)
+  • actionloop-ai-v2-worker (Celery worker)
+  • actionloop-ai-v2-scheduler (Celery beat scheduler)
+  • actionloop-ai-v2-web (Node.js web UI)
+  • actionloop-ai-v2-source-simulator (Test data simulator)
+  • pgvector/pgvector:pg17 (PostgreSQL with vector support)
+  • redis:7.4-alpine (Redis cache)
 
-4. Health checks
-   - Database waits for readiness
-   - Redis waits for readiness
-   - Initialize service runs to completion
-   - API health checked after startup
+Volumes:
+  • pgdata - PostgreSQL data persistence
+  • redisdata - Redis data persistence
+  • appdata - Application data directory
+  • models - ML models (read-only)
 
-DEPLOYMENT COMPLETED SUCCESSFULLY!
+Network:
+  • actionloop-ai-v2_default - Shared network
+
+
+DATABASE INITIALIZATION:
+═════════════════════════════════════════════════════════════════
+
+✅ Alembic migrations completed
+✅ Database roles and permissions configured
+✅ 11 demo accounts created and seeded
+✅ Application indexes initialized
+✅ Ready for use
+
+
+NEXT STEPS:
+═════════════════════════════════════════════════════════════════
+
+1. Access the web interface: http://localhost:8080
+2. Login with any demo account from DEMO_ACCOUNTS.txt
+3. Run acceptance tests:
+   python scripts/acceptance.py --gate docker
+4. Monitor services:
+   docker compose logs -f [service-name]
+5. Stop deployment:
+   docker compose down
+
+
+TROUBLESHOOTING:
+═════════════════════════════════════════════════════════════════
+
+View logs:
+  docker compose logs [service-name]
+
+Check service status:
+  docker compose ps
+
+Database access:
+  psql ***localhost/actionloop
+
+Redis access:
+  redis-cli
+
+API documentation:
+  http://localhost:8000/docs
+
+Celery flower (task monitoring):
+  Check if running on port 5555
+
+
+SECURITY NOTES:
+═════════════════════════════════════════════════════════════════
+
+• Credentials are generated randomly for each deployment
+• Keep .env and credentials.local.txt files private
+• Change passwords before production use
+• Enable SSL/TLS in production
+• Configure proper firewall rules
+• Use strong passwords for database user
+
+
+FOR SUPPORT:
+═════════════════════════════════════════════════════════════════
+
+Repository: boratonAJ/ActionLoop-AI-V2
+Workflow Run: http://test
+
+Deployment configuration files are in .env and .env.connectors
+
+Deployment completed at: 2026-12-10 12:08:42 UTC
