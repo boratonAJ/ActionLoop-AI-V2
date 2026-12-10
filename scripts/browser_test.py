@@ -6,7 +6,7 @@ Python HTTP transport. This mode does NOT verify browser cookie/CORS enforcement
 No deployment, provider or Docker verification is implied by either mode.
 """
 from pathlib import Path
-import argparse,base64,json,re,time,sys
+import argparse,base64,json,re,time,sys,platform
 import httpx
 from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[1]
@@ -18,7 +18,12 @@ def main():
  with sync_playwright() as p:
   options={'headless':True}
   if args.chromium:options['executable_path']=args.chromium
-  browser=p.chromium.launch(**options);page=browser.new_page(viewport={'width':1600,'height':1050});page.set_default_timeout(12000);page.on('pageerror',lambda e:errors.append(str(e)))
+  # Use Firefox on Linux (better compatibility), Chromium on other platforms
+  if platform.system()=='Linux' and not args.chromium:
+   browser=p.firefox.launch(**options)
+  else:
+   browser=p.chromium.launch(**options)
+  page=browser.new_page(viewport={'width':1600,'height':1050});page.set_default_timeout(12000);page.on('pageerror',lambda e:errors.append(str(e)))
   transport=httpx.Client(base_url=args.base_url,timeout=30)
   try:
    if args.isolated_transport:

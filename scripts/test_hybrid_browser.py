@@ -71,6 +71,7 @@ def main():
         time.sleep(.1)
     if not server.started:raise RuntimeError('Isolated test server did not start')
     from playwright.sync_api import sync_playwright,expect
+    import platform
     checks=[];errors=[]
     result={'provider':args.provider+' mocked only; no external calls','database':'disposable SQLite',
         'transport':'isolated React + real HTTP bridge' if args.isolated_transport else 'native browser HTTP',
@@ -80,7 +81,11 @@ def main():
       with sync_playwright() as p:
         opts={'headless':True,'args':['--no-sandbox']}
         if args.chromium:opts['executable_path']=args.chromium
-        browser=p.chromium.launch(**opts)
+        # Use Firefox on Linux (better compatibility), Chromium on other platforms
+        if platform.system()=='Linux' and not args.chromium:
+          browser=p.firefox.launch(**opts)
+        else:
+          browser=p.chromium.launch(**opts)
         page=browser.new_page(viewport={'width':1600,'height':1050});page.set_default_timeout(20000)
         page.on('pageerror',lambda e:errors.append(str(e)))
         def mount():
