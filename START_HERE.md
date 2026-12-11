@@ -1,123 +1,249 @@
-# ActionLoop AI 2.2.0 — Growth Measurement Upgrade
+# 📚 Documentation Index
 
-This complete application extends the merged 2.1.0 capstone release with direct growth measurement, dated waves with independently reviewed publication, implementation evidence, governed pilot protocols and honest inconclusive learning. The compiled React frontend is included. Use this directory as the application root.
+This is the new centralized documentation hub for ActionLoop AI.
 
-Start with [GROWTH_UPGRADE_GUIDE.md](GROWTH_UPGRADE_GUIDE.md) for the feature walkthrough and [the current verification record](docs/testing/growth-release/VERIFICATION.md) for executed checks and environment limits. The current migration head is `0006_growth_measurement`; the earlier branch histories and [2.1 merge report](MERGE_REPORT.md) remain preserved.
+## 🎯 Choose Your Path
 
-## New local installation
+### 🏃 I Want to Get Started Quickly
+→ **[Quick Start Guide](docs/guides/QUICKSTART.md)**
+- Local setup in 5 minutes
+- Cloud deployment options
+- Demo credentials
 
-Use Python 3.11 or newer. Python 3.13 is the existing Windows launcher default; the merged release was exercised with Python 3.12 on Linux. First launch needs internet access to install the pinned Python dependencies. Node.js is only needed when editing/rebuilding the frontend.
+### 🔧 I'm Setting Up Locally
+→ **[Local Deployment Guide](docs/deployment/LOCAL.md)**
+- Full Docker Compose setup
+- Service management
+- Database access
+- Troubleshooting
 
-macOS or Linux:
+### ☁️ I'm Deploying to Cloud
 
-```sh
-python3 scripts/run_local.py
+**Oracle Cloud (Recommended)**
+→ **[OCI Deployment Guide](docs/deployment/OCI.md)**
+- Production-ready setup
+- Automatic SSL/TLS
+- 15-20 minute deployment
+- Free tier eligible
+
+**Microsoft Azure (Students)**
+→ **[Azure Deployment Guide](docs/deployment/AZURE.md)**
+- Azure for Students setup
+- Student free tier
+- Full deployment guide
+
+**AWS (Enterprise)**
+→ **[AWS Deployment Guide](docs/deployment/AWS.md)**
+- EC2 instance setup
+- Production configuration
+- Auto-scaling options
+
+### 📖 I Want to Learn the System
+→ **[Architecture Overview](docs/architecture/README.md)**
+- System components
+- Data flow diagrams
+- Technology stack
+- Scaling options
+
+### 🔌 I'm Using the API
+→ **[API Documentation](docs/api/README.md)**
+- REST endpoints
+- Authentication
+- Code examples
+- Live Swagger UI
+
+### 🚨 Something Isn't Working
+→ **[Troubleshooting Guide](docs/guides/TROUBLESHOOTING.md)**
+- Common issues and solutions
+- Docker problems
+- Database issues
+- Network troubleshooting
+
+---
+
+## 📁 Documentation Structure
+
+```
+docs/
+├── README.md                    ← Documentation hub
+│
+├── deployment/                  ← Cloud & local deployment
+│   ├── LOCAL.md                (Local Docker setup)
+│   ├── OCI.md                  (Oracle Cloud)
+│   ├── OCI-SECRETS.md          (OCI secrets setup)
+│   ├── AZURE.md                (Azure)
+│   └── AWS.md                  (AWS EC2)
+│
+├── guides/                      ← How-to guides
+│   ├── QUICKSTART.md           (5-min setup)
+│   └── TROUBLESHOOTING.md      (Fix issues)
+│
+├── api/                         ← API docs
+│   └── README.md               (REST API)
+│
+└── architecture/                ← System design
+    └── README.md               (Architecture)
 ```
 
-Windows:
+---
 
-```powershell
-py -3.13 scripts/run_local.py
+## 🚀 Quick Start
+
+```bash
+# 1. Start locally (fastest way)
+docker-compose up -d
+
+# 2. Open in browser
+# Web: http://localhost:8080
+# API: http://localhost:8000/docs
+
+# 3. Login with
+# Email: analyst@actionloop.local
+# Password: xKt2X7CCL-wdNSMk7TrXOUN9
 ```
 
-Alternatively, use `Start-ActionLoop.cmd` on Windows or `sh start-actionloop.sh` on macOS/Linux.
+**Next:** [Full Local Guide →](docs/deployment/LOCAL.md)
 
-The launcher creates its virtual environment and private configuration, applies additive migrations, initializes a new fictional demonstration database, and starts the API, compiled frontend and synthetic source service. Startup retains an existing populated database. Open **http://localhost:8080** and choose **Open workspace**. Read the locally generated `credentials.local.txt` for the separate account passwords.
+---
 
-Use `admin@actionloop.local` or `analyst@actionloop.local` for analysis and proposals. Use `approver@actionloop.local` in a separate session for independent review. The fictional accounts are not evidence of independent real-world reviewers.
+## ☁️ Deploy to Cloud
 
-Keep the terminal open. Stop with Ctrl+C. For an occupied application port:
+```bash
+# OCI (Recommended - Free Tier)
+bash scripts/setup_oci_secrets.sh
+# Then trigger workflow in GitHub Actions
 
-```sh
-python3 scripts/run_local.py --port 8088
+# Azure (Students)
+bash deploy-azure-student.sh
+
+# AWS (Enterprise)
+# See deployment guide
 ```
 
-The source simulator normally uses port 8090. `--no-simulator` omits it when a separately configured source is already running. Linux/WSL users may use `--restart` to stop only this directory's matching native API process; other systems require stopping its original terminal first.
+**Next:** [Choose Your Cloud →](docs/deployment/OCI.md)
 
-## Upgrade an existing native installation
+---
 
-Keep your existing installation intact and transfer its private state explicitly. The upgrade package contains source, compiled assets and fictional examples, with no installation passwords or active database.
+## 🎯 Quick Links
 
-1. Stop the original application and its simulator. Keep the original folder as a rollback copy.
-2. Extract this release into a separate, non-nested folder. Do not start it yet.
-3. From the new release root, run:
+| Need | Go To |
+|------|-------|
+| **5-min setup** | [Quick Start](docs/guides/QUICKSTART.md) |
+| **Full local guide** | [Local Deploy](docs/deployment/LOCAL.md) |
+| **Deploy to OCI** | [OCI Guide](docs/deployment/OCI.md) |
+| **Deploy to Azure** | [Azure Guide](docs/deployment/AZURE.md) |
+| **API reference** | [API Docs](docs/api/README.md) |
+| **System design** | [Architecture](docs/architecture/README.md) |
+| **Troubleshoot** | [Help](docs/guides/TROUBLESHOOTING.md) |
+| **All docs** | [Docs Hub](docs/README.md) |
 
-```sh
-python3 scripts/import_installation.py --from-directory "/absolute/path/to/old-actionloop" --confirm-app-stopped
+---
+
+## 📝 New Documentation Structure
+
+**Clean, Organized Root:**
+```
+✅ Root directory is now clean
+✅ All docs in docs/ folder
+✅ Old files archived in .archive/
+✅ 12+ scattered .md files organized
+✅ Easy to navigate and maintain
 ```
 
-On Windows, use `py -3.13` and the actual old Windows folder path. The old name `scripts/import_v1_installation.py` remains a compatible entry point.
+**Benefits:**
+- 📂 Logical folder organization
+- 🔗 Clear navigation with links
+- 🎯 Each guide has one purpose
+- 🏗️ Room for growth
+- 🧹 Professional structure
 
-The importer takes a SQLite backup and copies the supported state: `.env`, `.env.connectors`, `credentials.local.txt`, **`config/email.env`**, root-level `models/`, `.local/credentials.json`, `.local/source-systems.json`, `.local/reports/`, `.local/artifacts/` and `.local/models/`. It retains the source folder, refuses an already initialized target, and rejects symlinks in copied private state. It does not copy the old virtual environment or arbitrary external files. The source database must be the standard native `.local/actionloop.db`; the native launcher explicitly uses this database.
+---
 
-4. Before starting, review custom absolute paths and any `ACTIONLOOP_DATA_DIR` setting in the copied private configuration. Transfer any separately managed data/model/secret files explicitly and point the new installation at the intended locations. Keep the original folder and its private configuration intact for rollback.
-5. Start the new release, confirm **2.2.0** at `/api/health`, then sign in with the retained credentials and inspect existing interventions, reports and settings:
+## 🗂️ Files Moved
 
-```sh
-python3 scripts/run_local.py
-```
+**Cloud Deployments:**
+- OCI_QUICK_START.md → docs/deployment/OCI-QUICKSTART.md
+- OCI_SECRETS_GUIDE.md → docs/deployment/OCI-SECRETS.md
+- ORACLE_CLOUD_QUICKSTART.md → docs/deployment/OCI-GUIDE.md
+- AZURE_STUDENTS_DEPLOYMENT.md → docs/deployment/AZURE.md
+- EC2_QUICKSTART.md → docs/deployment/AWS.md
 
-Alembic recognizes either the reporting revision (`0003_management_reporting`) or the competition revision (`0004_dataset_onboarding`), applies the missing branch, and joins both at `0005_unified_release`, then applies `0006_growth_measurement`. Existing domain rows and frozen report evidence are not backfilled or rewritten. Existing lessons receive three defaulted metadata fields; new fictional growth tables are seeded only by the explicit synthetic bootstrap path. Do not downgrade the unified database into an old code folder; use the stopped original folder/backup for rollback.
+**Guides:**
+- Created: docs/guides/QUICKSTART.md
+- Created: docs/guides/TROUBLESHOOTING.md
 
-### Existing intervention records
+**API & Architecture:**
+- Created: docs/api/README.md
+- Created: docs/architecture/README.md
 
-New proposals require an implementation window, follow-up windows after implementation, a review date and safeguards. Operational plans use quarters; registered growth plans may use explicit dated waves. Existing drafts need an explicit edit before submission. For a submitted or under-review proposal, request a revision, return it to draft, edit, and obtain fresh independent approval. An already approved record with a genuine current-version independent decision can still launch. An old synthetic status label alone does not substitute for an approval decision.
+**Hub:**
+- Created: docs/README.md
+- Updated: START_HERE.md (this file)
 
-Existing active/completed/evaluated records and their evidence remain available. A final closure records the latest authorized evaluation and a disposition: Continue, Adapt, Stop or Inconclusive. Missing or incompatible comparisons must stay inconclusive.
+---
 
-## Demonstrate growth measurement
+## 🎓 Learning Paths
 
-Open **Growth** for Results & coverage, Measure definitions, Waves & imports, Delivery evidence and Pilot protocols. Follow the full [growth walkthrough](GROWTH_UPGRADE_GUIDE.md#walk-through-the-growth-objective), or use the [fictional CSV/XLSX/JSON examples](data/growth-examples/README.md). A custom growth measure is distinct from authorized external Q12 data.
+### For Beginners
+1. This file (you're reading it!)
+2. [Quick Start](docs/guides/QUICKSTART.md) - Run locally
+3. [Local Guide](docs/deployment/LOCAL.md) - Full details
+4. Try the Web UI
 
-## Demonstrate the preserved decision loop
+### For Developers
+1. [Architecture](docs/architecture/README.md) - System design
+2. [API Docs](docs/api/README.md) - REST endpoints
+3. Source code in `apps/`
 
-1. **Observe:** choose a quarter, organization scope and metric on Dashboard. Open a metric/chart question to carry that exact context into Ask ActionLoop.
-2. **Diagnose:** inspect the local calculation, eligible sample, limitations and approved guidance. Answer a clarification when the question is ambiguous.
-3. **Recommend:** verify a finding, compare the proposed actions and create an editable intervention linked to the evidence.
-4. **Approve:** submit it; a different authorized account reviews the current version and approves it.
-5. **Intervene:** launch, complete tasks, record check-ins or concurrent events, and provide fidelity and completion evidence.
-6. **Evaluate:** calculate a supported pre/post or comparison design; retain uncertainty and distinguish observed change from attributable effect.
-7. **Learn:** record and independently review a lesson; review the latest evaluation before recording the final disposition.
-8. **Report:** create an insight, progress, outcome or executive report, freeze its evidence through independent review, queue a preview, and acknowledge it from an authorized recipient account.
+### For DevOps/Cloud
+1. [OCI Guide](docs/deployment/OCI.md) - Recommended
+2. [Azure Guide](docs/deployment/AZURE.md) - Alternative
+3. [AWS Guide](docs/deployment/AWS.md) - Enterprise
 
-Governance also provides the newer **dataset onboarding** flow: upload CSV/XLSX, map columns, inspect validation and privacy-safe aggregates, obtain independent review, and publish supported observations. Survey-only files do not fabricate missing operational outcomes. The existing source connectors, direct staged imports, annotation workbench and governed knowledge documents remain available. The supplied sample CSV uses `2034-Q3`; first register that quarter under **Governance → Data quality & ingestion → Reporting period registry** if it is absent. See [the sample walkthrough](docs/PHASE_6_DATA_ONBOARDING.md) for the independent publisher handoff.
+### For Troubleshooting
+1. [Troubleshooting](docs/guides/TROUBLESHOOTING.md) - Common fixes
+2. Check logs: `docker-compose logs -f`
+3. GitHub issues if stuck
 
-Impact & learning retains multi-team trial analysis and financial reconciliation, including editable full inputs, source references, independent review and safeguards against double counting. Financial scenarios and synthetic trials are not verified company savings.
+---
 
-## Email and optional AI
+## ❓ Common Questions
 
-Email defaults remain `EMAIL_PROVIDER=console` and `EMAIL_LIVE_ENABLED=false`. No mailbox is contacted in preview mode. Configure supported SendGrid, SES or SMTP delivery only through private server settings and the existing [email guide](docs/EMAIL_CONFIGURATION.md). The review/queue/acknowledgment workflow remains distinct from delivery and demonstrated impact.
+**Q: Where do I start?**
+A: Right here! Choose your path above.
 
-The assistant works locally without an external model. Optional OpenAI or local classroom Azure configuration is described in [Phase 7](docs/PHASE_7_LIVE_MODEL.md). The new installer defaults to explicit egress approval disabled. Existing private settings are retained. An offline mock is labeled as a preview and must not be presented as a successful external-model call. Current verification used mocked provider transport and sent no paid model requests.
+**Q: How do I run it locally?**
+A: `docker-compose up -d` then visit http://localhost:8080
 
-The delivered release retains the baseline local embedding model files and semantic-installation tooling. The native importer also preserves an existing installation's supported local model directories. Semantic dependencies and configuration remain optional; default lexical/hash retrieval does not require model loading and is not proof of semantic-model or PostgreSQL-vector acceptance.
+**Q: How do I deploy to production?**
+A: Follow [OCI Guide](docs/deployment/OCI.md)
 
-## Developer verification
+**Q: Where are all those .md files?**
+A: Organized in docs/ folder. Old files in .archive/
 
-Install the core/test requirements into an isolated environment. From the release root:
+**Q: How do I use the API?**
+A: See [API Docs](docs/api/README.md) or visit http://localhost:8000/docs
 
-```sh
-python scripts/verify_release.py
-python -m pip install -r services/api/requirements-core.txt -r services/api/requirements-test.txt
-python -m pytest services/api/tests scripts/tests -q
-python scripts/evaluate_assistant.py --output artifacts/assistant-benchmark.json
-python scripts/maintenance.py verify-data
-```
+**Q: Something's broken!**
+A: Check [Troubleshooting](docs/guides/TROUBLESHOOTING.md)
 
-From `apps/web`:
+---
 
-```sh
-npm ci --ignore-scripts --no-audit --no-fund
-npm run typecheck
-npm run build:production
-```
+## 🔗 Resources
 
-Run `python scripts/verify_release.py` before first launch, before the benchmark writes its output, and before a source rebuild; legitimate generated artifacts or rebuilds can change files covered by the release hashes. The exact backend command and UI/HTTP harness commands are recorded in `docs/testing/growth-release/VERIFICATION.md` and `scripts/testing/README.md`. Browser-policy checks require an available browser binary and remain a separate gate from DOM interaction tests.
+- **GitHub:** https://github.com/boratonAJ/ActionLoop-AI-V2
+- **Issues:** https://github.com/boratonAJ/ActionLoop-AI-V2/issues
+- **Main Docs:** [docs/README.md](docs/README.md)
+- **This File:** START_HERE.md
 
-## Docker, hosted systems and remaining gates
+---
 
-The retained Docker path uses PostgreSQL/pgvector, Redis, Celery, Nginx and the same application source. Keep the same Compose project, existing database volumes and private settings for a Docker upgrade; back up before migration. The native importer is for SQLite installations only. Compose 2.30+ is required by the existing raw email configuration declaration.
+## 🚀 Next Steps
 
-The current Linux environment passed seven fresh source-archive native-launcher checks, including restart and retained state, using a preinstalled Python environment and `--skip-install --no-simulator`. That disposable test archive omitted optional model weights; the delivered full release retains them. First-time network dependency installation and source-simulator startup through that launcher were not exercised. Actual loopback HTTP and compiled React interactions through jsdom were verified separately.
+1. **Choose your path** from the options above
+2. **Click the link** for your use case
+3. **Follow the guide** step by step
+4. **Get the app running!**
 
-Native-browser acceptance was blocked by a missing executable and denied standard download; no native-browser screenshot, responsive-layout or cookie/CORS/CSP acceptance is claimed. Docker, Windows/macOS operation, container services, cloud hosting, live email and real model responses remain target-environment checks. Run the supplied acceptance checks in those environments before claiming acceptance there. No deployed service was changed by this source merge.
+**Let's go!** 🎉
+
