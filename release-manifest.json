@@ -911,9 +911,9 @@
       "sha256": "bd2835cedc2071ce0819d953f6a5545f213c8795f6a2d15d8cc99418d1f0d9b7"
     },
     {
-      "bytes": 1673,
+      "bytes": 1767,
       "path": "scripts/ci_native.py",
-      "sha256": "c0faf19e4d11c29c2672d54ceb488662aae9421dba1bc4a9b3cf8dee5c5d82c8"
+      "sha256": "201fc0825405e3c0392f43bbfa90d278db580e111dabb6d816617a4151084ca6"
     },
     {
       "bytes": 5405,

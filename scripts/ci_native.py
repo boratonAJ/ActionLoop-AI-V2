@@ -18,7 +18,8 @@ def main():
   run(['scripts/acceptance.py','--gate','api','--output','artifacts/native-api.json'])
   run(['scripts/browser_test.py'])
   run(['scripts/browser_test.py','--platform-workspaces'])
-  run(['scripts/browser_policy_test.py'])
+  browser = 'firefox' if sys.platform.startswith('linux') else 'chromium'
+  run(['scripts/browser_policy_test.py','--browser',browser])
   run(['scripts/platform_http_test.py','--confirm-synthetic-writes'])
  finally:
   for process in (api,source):
