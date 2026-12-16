@@ -6,10 +6,6 @@
 
 ActionLoop AI is a local-first decision-support application that connects employee engagement signals with organizational outcomes and accountable interventions. Its central workflow is **Observe → Diagnose → Recommend → Approve → Intervene → Evaluate → Learn**, supported by a persistent, context-aware **Ask ActionLoop** sidebar.
 
-> **Growth upgrade 2.2.0:** The complete merged capstone release includes versioned direct growth measures, dated measurement waves, independently reviewed publication, native-unit targets, delivery/skill/application evidence, governed source trials and inconclusive learning. All earlier workspaces remain. Read [START_HERE.md](START_HERE.md), the [growth upgrade guide](.archive/GROWTH_UPGRADE_GUIDE.md), the [measurement methods](docs/.legacy/GROWTH_MEASUREMENT_METHODS.md), and the [historical growth verification record](docs/testing/growth-release/VERIFICATION.md). The prior [2.1 merge report](.archive/MERGE_REPORT.md) remains historical provenance.
-
-Inspect the [implemented feature tour](docs/testing/growth-release/ActionLoop_AI_v2_2_0_Feature_Tour.html) for 26 actual captured application states. It is a self-contained static HTML tour; controls in the captured screens are inactive and native-browser visual acceptance remains outstanding.
-
 ## Unified upgrade
 
 The objective is one cohesive, agentic employee engagement and performance intelligence platform, not three separate applications or simply a survey dashboard or chatbot. Its evidence-driven operating model uses analytics, retrieval-augmented generation (RAG), orchestration and human oversight to observe signals, diagnose drivers, recommend actions, approve and execute interventions, evaluate impact and learn from reviewed lessons.
@@ -202,6 +198,14 @@ To check the source data:
 ```sh
 python scripts/maintenance.py verify-data
 ```
+
+
+> **Growth upgrade 2.2.0:** The complete merged capstone release includes versioned direct growth measures, dated measurement waves, independently reviewed publication, native-unit targets, delivery/skill/application evidence, governed source trials and inconclusive learning. All earlier workspaces remain. Read [START_HERE.md](START_HERE.md), the [growth upgrade guide](.archive/GROWTH_UPGRADE_GUIDE.md), the [measurement methods](docs/.legacy/GROWTH_MEASUREMENT_METHODS.md), and the [historical growth verification record](docs/testing/growth-release/VERIFICATION.md). The prior [2.1 merge report](.archive/MERGE_REPORT.md) remains historical provenance.
+
+Inspect the [implemented feature tour](docs/testing/growth-release/ActionLoop_AI_v2_2_0_Feature_Tour.html) for 26 actual captured application states. It is a self-contained static HTML tour; controls in the captured screens are inactive and native-browser visual acceptance remains outstanding.
+
+
+
 
 ## Project structure
 
