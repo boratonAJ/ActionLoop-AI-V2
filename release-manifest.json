@@ -926,9 +926,9 @@
       "sha256": "dae76614ec32e701ac7a51e63ab634c9f512943e0c247d0b8727133db369bef9"
     },
     {
-      "bytes": 26011,
+      "bytes": 26219,
       "path": "scripts/evaluate_assistant.py",
-      "sha256": "15202d841422db46c620ca3b63dfbb9d7fb243c23ca2dd094a7e5110571831ec"
+      "sha256": "06c783ac31fba9026db04d66ca76824d5e226d133b0f06d5da06a5430e9fe75e"
     },
     {
       "bytes": 6724,
@@ -1066,9 +1066,9 @@
       "sha256": "a5763d96268111370b3144a640453a78b8310074d43a0f72513b70f149d90517"
     },
     {
-      "bytes": 10192,
+      "bytes": 10232,
       "path": "scripts/trust_evaluation/reference.py",
-      "sha256": "d60ffaed532050b620f09fccc933fc5a8939efe8f824abaf95707decbd127cad"
+      "sha256": "635f9f29d9a0357760e5082dcf3178796dca9c78374869b36304aa87b2d68952"
     },
     {
       "bytes": 1050,
