@@ -1,7 +1,5 @@
 # ActionLoop AI
 
-**Unified 2.3.0 integration candidate:** See [integration decisions and limits](docs/.legacy/UNIFIED_UPGRADE.md). This is not a certified production release.
-
 ### Intelligent Insights. Smarter Actions. Measurable Impact.
 
 ActionLoop AI is a local-first decision-support application that connects employee engagement signals with organizational outcomes and accountable interventions. Its central workflow is **Observe → Diagnose → Recommend → Approve → Intervene → Evaluate → Learn**, supported by a persistent, context-aware **Ask ActionLoop** sidebar.
@@ -50,6 +48,8 @@ actionloop-ai/
 ```
 
 ## Unified upgrade
+
+**Unified 2.3.0 integration candidate:** See [integration decisions and limits](docs/.legacy/UNIFIED_UPGRADE.md). This is not a certified production release.
 
 The objective is one cohesive, agentic employee engagement and performance intelligence platform, not three separate applications or simply a survey dashboard or chatbot. Its evidence-driven operating model uses analytics, retrieval-augmented generation (RAG), orchestration and human oversight to observe signals, diagnose drivers, recommend actions, approve and execute interventions, evaluate impact and learn from reviewed lessons.
 
