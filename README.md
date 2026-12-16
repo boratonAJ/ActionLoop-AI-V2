@@ -6,6 +6,49 @@
 
 ActionLoop AI is a local-first decision-support application that connects employee engagement signals with organizational outcomes and accountable interventions. Its central workflow is **Observe → Diagnose → Recommend → Approve → Intervene → Evaluate → Learn**, supported by a persistent, context-aware **Ask ActionLoop** sidebar.
 
+## Getting started
+
+For a course demo on an existing EC2 instance, follow the [AWS Learner Lab guide](docs/deployment/AWS_LEARNER_LAB.md).
+
+### Access the source
+
+[<img src="docs/actionloop-github-qr.png" alt="QR code for the ActionLoop AI GitHub repository" width="220">](https://github.com/boratonAJ/ActionLoop-AI-V2)
+
+Scan the QR code or open the [GitHub repository](https://github.com/boratonAJ/ActionLoop-AI-V2). The repository is private; recipients need GitHub access. Authorized users can also [download the current main branch as a ZIP](https://github.com/boratonAJ/ActionLoop-AI-V2/archive/refs/heads/main.zip).
+
+The PDF describes an original Unified v2.3.0 source package of **89 MB and 434 files including the release manifest**. Those figures describe that historical package, not necessarily the current GitHub ZIP. The PDF did not supply an accessible package URL; the GitHub ZIP above is the current repository snapshot, not a verified copy of that original archive.
+
+- [Local app QR code](docs/actionloop-local-qr.png): opens `http://localhost:8080` only on the device running the app. It is not a public access link.
+
+### Presentation materials
+
+- [Executive pitch presentation (PowerPoint)](Presentation/ActionLoop_AI_Executive_Pitch_Updated_V2.pptx)
+- [48 × 36 poster (JPEG)](Presentation/ActionLoop_AI_Poster_48x36.jpg)
+
+Select **Open workspace** on the landing page to sign in. The landing page uses larger, responsive typography for desktop and mobile.
+The landing page also includes an interactive **Ask ActionLoop** preview. Try spotting a trend with the quarterly engagement chart, drafting an action, or evaluating impact. The examples are scripted with fictional data and do not call the assistant API or an external model.
+
+## Project structure
+
+```text
+actionloop-ai/
+├── apps/web/                 React/TypeScript source, local runtime and compiled dist
+├── services/api/
+│   ├── app/                  FastAPI domains, models, analytics, agents and retrieval
+│   ├── migrations/           Versioned Alembic upgrades, including reporting tables
+│   └── tests/                API, permission, workflow and recovery tests
+├── data/synthetic/           Fictional CSV reference exports and SHA-256 manifest
+├── config/email.env.example  Separate server email configuration template
+├── scripts/                  Setup, launch, browser checks, backup/restore and reindex
+├── infrastructure/nginx/     Docker edge proxy and static frontend image
+├── infrastructure/azure/     Azure staging infrastructure and Container Apps templates
+├── infrastructure/aws/       Private EC2 demo infrastructure and SSM deployment
+├── docs/                     Architecture, contracts, security, operations and guides
+├── artifacts/                Validation evidence and screenshots
+├── docker-compose.yml        Docker service composition
+└── .env.example              Configuration template; actual credentials are local
+```
+
 ## Unified upgrade
 
 The objective is one cohesive, agentic employee engagement and performance intelligence platform, not three separate applications or simply a survey dashboard or chatbot. Its evidence-driven operating model uses analytics, retrieval-augmented generation (RAG), orchestration and human oversight to observe signals, diagnose drivers, recommend actions, approve and execute interventions, evaluate impact and learn from reviewed lessons.
@@ -15,6 +58,10 @@ The objective is one cohesive, agentic employee engagement and performance intel
 | ActionLoop AI V1 | Original analytical and agentic foundation |
 | ActionLoop AI V2 | Revised application with subsequent implementation changes |
 | Growth Upgrade v2.2.0 | Expanded growth measurement, development, reporting and governance |
+
+> **Growth upgrade 2.2.0:** The complete merged capstone release includes versioned direct growth measures, dated measurement waves, independently reviewed publication, native-unit targets, delivery/skill/application evidence, governed source trials and inconclusive learning. All earlier workspaces remain. Read [START_HERE.md](START_HERE.md), the [growth upgrade guide](.archive/GROWTH_UPGRADE_GUIDE.md), the [measurement methods](docs/.legacy/GROWTH_MEASUREMENT_METHODS.md), and the [historical growth verification record](docs/testing/growth-release/VERIFICATION.md). The prior [2.1 merge report](.archive/MERGE_REPORT.md) remains historical provenance.
+
+Inspect the [implemented feature tour](docs/testing/growth-release/ActionLoop_AI_v2_2_0_Feature_Tour.html) for 26 actual captured application states. It is a self-contained static HTML tour; controls in the captured screens are inactive and native-browser visual acceptance remains outstanding.
 
 The source archives were compared by file and SHA-256, with divergent logic inspected. Growth v2.2.0 was selected as the broader baseline; its version number alone was not grounds to discard earlier functionality. Missing V2 capabilities were selectively restored rather than replacing entire newer modules. Other divergent shared files were inventoried but not exhaustively reconciled semantically. See the [source comparison](docs/UNIFIED_SOURCE_COMPARISON.json) and [integration decisions](docs/.legacy/UNIFIED_UPGRADE.md).
 
@@ -74,28 +121,6 @@ A separately authorized approver reviews the proposal. Once approved, the owner 
 | Governance and operations | Tenant/team permissions, JWT and rotating sessions, staged CSV/XLSX imports, audit trail, governed documents, scoped report artifacts and backup/restore utilities |
 
 The default assistant is a **deterministic analytical orchestrator**. Optional OpenAI integration explains authorized, already-calculated evidence through the existing governed AI path; it does not generate unrestricted SQL or execute actions. Reporting accountability questions use local calculations even when live explanation is selected. Default retrieval combines keyword and **lexical hashed-vector** rankings. Optional local semantic embeddings and the PostgreSQL vector path remain available as documented in the existing AI configuration.
-
-## Getting started
-
-For a course demo on an existing EC2 instance, follow the [AWS Learner Lab guide](docs/deployment/AWS_LEARNER_LAB.md).
-
-### Access the source
-
-[<img src="docs/actionloop-github-qr.png" alt="QR code for the ActionLoop AI GitHub repository" width="220">](https://github.com/boratonAJ/ActionLoop-AI-V2)
-
-Scan the QR code or open the [GitHub repository](https://github.com/boratonAJ/ActionLoop-AI-V2). The repository is private; recipients need GitHub access. Authorized users can also [download the current main branch as a ZIP](https://github.com/boratonAJ/ActionLoop-AI-V2/archive/refs/heads/main.zip).
-
-The PDF describes an original Unified v2.3.0 source package of **89 MB and 434 files including the release manifest**. Those figures describe that historical package, not necessarily the current GitHub ZIP. The PDF did not supply an accessible package URL; the GitHub ZIP above is the current repository snapshot, not a verified copy of that original archive.
-
-- [Local app QR code](docs/actionloop-local-qr.png): opens `http://localhost:8080` only on the device running the app. It is not a public access link.
-
-### Presentation materials
-
-- [Executive pitch presentation (PowerPoint)](Presentation/ActionLoop_AI_Executive_Pitch_Updated_V2.pptx)
-- [48 × 36 poster (JPEG)](Presentation/ActionLoop_AI_Poster_48x36.jpg)
-
-Select **Open workspace** on the landing page to sign in. The landing page uses larger, responsive typography for desktop and mobile.
-The landing page also includes an interactive **Ask ActionLoop** preview. Try spotting a trend with the quarterly engagement chart, drafting an action, or evaluating impact. The examples are scripted with fictional data and do not call the assistant API or an external model.
 
 ### Native mode
 
@@ -197,35 +222,6 @@ To check the source data:
 
 ```sh
 python scripts/maintenance.py verify-data
-```
-
-
-> **Growth upgrade 2.2.0:** The complete merged capstone release includes versioned direct growth measures, dated measurement waves, independently reviewed publication, native-unit targets, delivery/skill/application evidence, governed source trials and inconclusive learning. All earlier workspaces remain. Read [START_HERE.md](START_HERE.md), the [growth upgrade guide](.archive/GROWTH_UPGRADE_GUIDE.md), the [measurement methods](docs/.legacy/GROWTH_MEASUREMENT_METHODS.md), and the [historical growth verification record](docs/testing/growth-release/VERIFICATION.md). The prior [2.1 merge report](.archive/MERGE_REPORT.md) remains historical provenance.
-
-Inspect the [implemented feature tour](docs/testing/growth-release/ActionLoop_AI_v2_2_0_Feature_Tour.html) for 26 actual captured application states. It is a self-contained static HTML tour; controls in the captured screens are inactive and native-browser visual acceptance remains outstanding.
-
-
-
-
-## Project structure
-
-```text
-actionloop-ai/
-├── apps/web/                 React/TypeScript source, local runtime and compiled dist
-├── services/api/
-│   ├── app/                  FastAPI domains, models, analytics, agents and retrieval
-│   ├── migrations/           Versioned Alembic upgrades, including reporting tables
-│   └── tests/                API, permission, workflow and recovery tests
-├── data/synthetic/           Fictional CSV reference exports and SHA-256 manifest
-├── config/email.env.example  Separate server email configuration template
-├── scripts/                  Setup, launch, browser checks, backup/restore and reindex
-├── infrastructure/nginx/     Docker edge proxy and static frontend image
-├── infrastructure/azure/     Azure staging infrastructure and Container Apps templates
-├── infrastructure/aws/       Private EC2 demo infrastructure and SSM deployment
-├── docs/                     Architecture, contracts, security, operations and guides
-├── artifacts/                Validation evidence and screenshots
-├── docker-compose.yml        Docker service composition
-└── .env.example              Configuration template; actual credentials are local
 ```
 
 ## Validation and readiness
