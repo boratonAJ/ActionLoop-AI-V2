@@ -375,7 +375,7 @@ def main():
     parser.add_argument('--only', action='append', metavar='SCENARIO_ID')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    manifest = json.loads(MANIFEST.read_text())
+    manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
     cases = manifest['cases']
     if args.only:
         selected = set(args.only)
@@ -399,7 +399,7 @@ def main():
             raise RuntimeError('The benchmark requires its own temporary SQLite database.')
         token = secrets.token_urlsafe(24)
         secret_file = work/'credentials.json'
-        secret_file.write_text(json.dumps({account[0]:token for account in ACCOUNTS}))
+        secret_file.write_text(json.dumps({account[0]:token for account in ACCOUNTS}), encoding='utf-8')
         secret_file.chmod(0o600)
         try:
             Base.metadata.create_all(engine)
@@ -442,7 +442,7 @@ def main():
                   'p95':duration[math.ceil(.95*len(duration))-1],'max':duration[-1]},
               'paid_requests':0,'results':results}
     if args.output:
-        args.output.write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
+        args.output.write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n', encoding='utf-8')
     print(json.dumps({key:value for key,value in report.items() if key!='results'},indent=2))
     for result in results:
         if not result['pass']:

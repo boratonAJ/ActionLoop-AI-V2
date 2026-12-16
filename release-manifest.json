@@ -891,14 +891,14 @@
       "sha256": "edd03eb42858f392b966df8e76e900f1f1cef2cec6ad1bc2e008286f734802f7"
     },
     {
-      "bytes": 4819,
+      "bytes": 4824,
       "path": "scripts/browser_policy_test.py",
-      "sha256": "fe63a2f9ef7d2563a9b34b60f4e00f329d76c3415e8791fe15827f19e769cd93"
+      "sha256": "409aa0634cb8ba84ecc97c1ec3b521e55728f0362e2d27a3697f7bc5458261a5"
     },
     {
-      "bytes": 52746,
+      "bytes": 52765,
       "path": "scripts/browser_test.py",
-      "sha256": "bcf70ca642d19f87c95335f4f57c686b31f8c72c93d508a8668aaf3dd18ba379"
+      "sha256": "ea2c8fe5ddb0757cbb0b36883ea03ee30d39111b21f51e830e61d1755b5aa457"
     },
     {
       "bytes": 4404,
@@ -926,9 +926,9 @@
       "sha256": "dae76614ec32e701ac7a51e63ab634c9f512943e0c247d0b8727133db369bef9"
     },
     {
-      "bytes": 26219,
+      "bytes": 26271,
       "path": "scripts/evaluate_assistant.py",
-      "sha256": "06c783ac31fba9026db04d66ca76824d5e226d133b0f06d5da06a5430e9fe75e"
+      "sha256": "dd3f7141c5aa1fc2255991b324d9e6dc57d36e14245f1b37879e54553fcf554b"
     },
     {
       "bytes": 6724,

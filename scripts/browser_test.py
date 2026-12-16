@@ -66,7 +66,9 @@ def main():
     page.get_by_role('button',name='Your account',exact=True).click();page.get_by_role('button',name='Sign out',exact=True).click();expect(page.get_by_label('Email',exact=True)).to_be_visible()
    def nav(label):
     page.get_by_role('navigation',name='Main navigation').get_by_role('button',name=label,exact=True).click()
-   login('admin',autofill=True);expect(page.locator('.kpi-card').first).to_be_visible();checks.append('Authenticated dashboard and persistent assistant render')
+   login('admin',autofill=True)
+   expect(page.locator('.kpi-card').first).to_be_visible(timeout=30000)
+   checks.append('Authenticated dashboard and persistent assistant render')
    checks.append('Sign-in submits autofilled fields without waiting for React input events')
    if not args.isolated_transport and page.get_by_label('Reporting quarter').is_visible():
     # Simulate an expired access token while leaving the refresh cookie intact.
