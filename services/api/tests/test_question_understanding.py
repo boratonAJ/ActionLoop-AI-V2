@@ -131,6 +131,17 @@ def test_follow_up_preserves_association_and_updates_requested_quarter(actors):
     assert follow['clarification'] is None
 
 
+def test_natural_language_association_and_new_question_with_same_measure(actors):
+    client = actors['analyst']
+    first = ask(client, 'Do teams with lower engagement miss more work?')
+    assert first['intent'] == 'association' and first['clarification'] is None
+    assert first['data']['outcome'] == 'absence_rate' and first['evidence_ids']
+    assert any('do not establish causation' in limit for limit in first['answer']['uncertainties'])
+    second = ask(client, 'And how did attendance change?', context=applied(first), previous=first)
+    assert second['intent'] == 'trend' and second['data']['metric'] == 'absence_rate'
+    assert second['context']['period'] == first['context']['period']
+
+
 def test_turn_is_scoped_to_account_and_conversation_and_filter_revision(actors):
     pending = ask(actors['admin'], 'What factors are associated with performance?')
     assert 'turnover_rate' in options(pending)
@@ -266,14 +277,3 @@ def test_causal_question_keeps_named_outcome_and_reports_observational_limits(ac
     assert response['data']['outcome'] == outcome and response['data']['rows']
     assert any('cannot establish whether engagement caused' in text for text in response['answer']['uncertainties'])
     assert response['proposal'] is None and response['requires_human_approval'] is True
-
-
-def test_natural_language_association_and_new_question_with_same_measure(actors):
-    client = actors['analyst']
-    first = ask(client, 'Do teams with lower engagement miss more work?')
-    assert first['intent'] == 'association' and first['clarification'] is None
-    assert first['data']['outcome'] == 'absence_rate' and first['evidence_ids']
-    assert any('do not establish causation' in limit for limit in first['answer']['uncertainties'])
-    second = ask(client, 'And how did attendance change?', context=applied(first), previous=first)
-    assert second['intent'] == 'trend' and second['data']['metric'] == 'absence_rate'
-    assert second['context']['period'] == first['context']['period']

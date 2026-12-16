@@ -99,6 +99,10 @@ def test_classroom_azure_uses_assigned_deployment_and_local_fallback(actors, fak
 
     monkeypatch.setattr(provider, '_transport', lambda: httpx.MockTransport(mock_response))
     client=actors['admin']
+    status=client.get(P+'/deployment/status')
+    assert status.status_code==200 and secret not in status.text
+    assert status.json()['live_model_provider']=='azure' and status.json()['live_model_workspace_enabled'] is True
+    assert actors['analyst'].get(P+'/deployment/status').status_code==403
     local=ask(client, live=False).json()
     assert not requests and local['live_status']['state']=='off'
     reply=ask(client).json()

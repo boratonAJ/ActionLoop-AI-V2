@@ -94,6 +94,23 @@ def test_missing_comparison_baseline_does_not_fabricate_a_change(actors):
     assert 'earlier quarter' in reply['answer']['recommended_next_steps'][0]
 
 
+def test_investigate_next_leads_to_a_coverage_answer_for_the_same_item(actors):
+    client = actors['analyst']
+    filters = {**BASE, 'department_id': 'org_demo_d0_0'}
+    first = ask(client, 'What should I investigate next?', context=filters)
+    assert first['data']['investigation_step'] == 'next'
+    follow_up = 'Which observations are missing from this comparison?'
+    assert follow_up in first['follow_up_questions']
+
+    coverage = ask(client, follow_up, context=filters)
+    assert coverage['intent'] == 'dashboard' and coverage['data']['investigation_step'] == 'coverage'
+    assert coverage['dashboard_context'] == first['dashboard_context']
+    assert coverage['data']['coverage'] == first['data']['coverage']
+    assert coverage['data']['baseline_coverage'] == first['data']['baseline_coverage']
+    assert 'missing data' in coverage['answer']['summary']
+    assert any('2026-Q2' in item and 'protected' in item for item in coverage['answer']['observations'])
+
+
 def test_unsupported_dashboard_question_cannot_trigger_another_analysis(actors, monkeypatch):
     def unexpected(*args, **kwargs):
         pytest.fail('An unsupported question must not calculate evidence.')
@@ -131,20 +148,3 @@ def test_standalone_analytical_answers_have_evidence(actors, question):
     response = actors['analyst'].post(PATH, json={'question': question, 'context': BASE})
     assert response.status_code == 200
     assert_evidence(response.json())
-
-
-def test_investigate_next_leads_to_a_coverage_answer_for_the_same_item(actors):
-    client = actors['analyst']
-    filters = {**BASE, 'department_id': 'org_demo_d0_0'}
-    first = ask(client, 'What should I investigate next?', context=filters)
-    assert first['data']['investigation_step'] == 'next'
-    follow_up = 'Which observations are missing from this comparison?'
-    assert follow_up in first['follow_up_questions']
-
-    coverage = ask(client, follow_up, context=filters)
-    assert coverage['intent'] == 'dashboard' and coverage['data']['investigation_step'] == 'coverage'
-    assert coverage['dashboard_context'] == first['dashboard_context']
-    assert coverage['data']['coverage'] == first['data']['coverage']
-    assert coverage['data']['baseline_coverage'] == first['data']['baseline_coverage']
-    assert 'missing data' in coverage['answer']['summary']
-    assert any('2026-Q2' in item and 'protected' in item for item in coverage['answer']['observations'])

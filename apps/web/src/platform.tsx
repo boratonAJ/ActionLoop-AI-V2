@@ -1,6 +1,6 @@
 import {api,post,useQuery} from './api.js';
 import {useStore,refresh} from './store.js';
-import {DataTable,LineChart,ReadableValue,fieldLabel,fmt} from './charts.js';
+import {DataTable,LineChart,fieldLabel,fmt} from './charts.js';
 import type {Bootstrap,Row} from './types.js';
 
 const editors=['org_admin','platform_admin','people_analyst','hr_partner'];
@@ -61,25 +61,8 @@ function InputFile({label,disabled,parse,onLoad}:{label:string;disabled:boolean;
   }catch{setError('This file does not contain the expected title and records. Check the file and try again.')}
  }}/></label>{error&&<p role="alert">{error}</p>}</div>;
 }
-
-function StructuredInputEditor({label,value,disabled,parse,onApply}:{label:string;value:Row;disabled:boolean;parse:(value:Row)=>boolean;onApply:(value:Row)=>void}){
- const [draft,setDraft]=React.useState(()=>JSON.stringify(value,null,2)),[error,setError]=React.useState('');
- React.useEffect(()=>{setDraft(JSON.stringify(value,null,2));setError('')},[value]);
- return <details className="structured-input-editor"><summary>{label}</summary>
-  <p>Edit the protocol or source records before saving. Applying edits updates this form; server-side validation still runs when you submit it.</p>
-  <label>{label} (JSON)<textarea className="json-editor" rows={14} spellCheck={false} disabled={disabled} value={draft} onChange={(event:any)=>setDraft(event.currentTarget.value)}/></label>
-  {error&&<p role="alert">{error}</p>}
-  <button type="button" className="button secondary" disabled={disabled} onClick={()=>{
-   setError('');
-   if(new Blob([draft]).size>=5_000_000){setError('Keep the input smaller than 5 MB.');return}
-   try{const edited=JSON.parse(draft);if(!isRecord(edited)||typeof edited.title!=='string'||!parse(edited))throw new Error();onApply(edited)}
-   catch{setError('Use a valid JSON object with the required title and source records. Your previously loaded values are unchanged.')}
-  }}>Apply input edits</button>
- </details>;
-}
 function ReviewButton({path,record,b,a}:{path:string;record:Row;b:Bootstrap;a:ReturnType<typeof useAction>}){
  const author=record.creator_id??record.actor_id;
- if(record.review_eligible===false)return <p className="inline-note amber">{record.review_eligibility_reason??'Registered source provenance is required before independent review.'}</p>;
  return reviewers.includes(b.user.role)&&author!==b.user.id?<div className="button-row">{[true,false].map(approve=><button key={String(approve)} disabled={a.busy} className="button secondary" onClick={()=>{
   const note=window.prompt('Enter your independent review rationale.');
   if(note)a.run(()=>post(path,{approve,note}));
@@ -160,13 +143,11 @@ function TrialDetails({record}:{record:Row}){
   <dl className="plain-details">
    <dt>Baseline periods</dt><dd>{r.baseline_periods?.join(', ')}</dd>
    <dt>Follow-up periods</dt><dd>{r.followup_periods?.join(', ')}</dd>
-   {r.baseline_placebo!=null&&<><dt>Baseline placebo estimate</dt><dd>{fmt(r.baseline_placebo.effect,3)} · 95% interval {r.baseline_placebo.interval_95?.map((x:number)=>fmt(x,3)).join(' to ')} · p-value {fmt(r.baseline_placebo.p_value,4)}<p>{r.baseline_placebo.warning}</p></dd></>}
-   {r.pretrend_slope_difference!=null&&<><dt>Difference in baseline slopes</dt><dd>{fmt(r.pretrend_slope_difference,3)} · 95% interval {r.pretrend_interval_95?.map((x:number)=>fmt(x,3)).join(' to ')}</dd></>}
+   {r.baseline_placebo!=null&&<><dt>Baseline placebo estimate</dt><dd>{fmt(r.baseline_placebo,3)}</dd></>}
    {r.leave_one_team_out_range&&<><dt>Effect range when omitting one team at a time</dt><dd>{r.leave_one_team_out_range.map((x:number)=>fmt(x,3)).join(' to ')}</dd></>}
    {record.review_note&&<><dt>Reviewer rationale</dt><dd>{record.review_note}</dd></>}
   </dl>
   {r.limitations?.length>0&&<ul>{r.limitations.map((item:string)=><li key={item}>{item}</li>)}</ul>}
-  <details><summary>Complete calculation record</summary><ReadableValue value={r}/></details>
  </details>;
 }
 export function TrialWorkbench({b}:{b:Bootstrap}){
@@ -184,7 +165,6 @@ export function TrialWorkbench({b}:{b:Bootstrap}){
     <p>{input.observations.length.toLocaleString()} team-period observations loaded.</p>
     <DataTable rows={input.observations.slice(0,10).map((row:Row)=>({team:b.teams.find(team=>team.id===row.team_id)?.name??'Team name unavailable',period:row.period,group:row.treated?'Target':'Comparison',outcome:row.outcome}))}
      summary="Preview the first 10 observations" columns={[{key:'team',label:'Team'},{key:'period',label:'Period'},{key:'group',label:'Group'},{key:'outcome',label:'Observed outcome'}]}/>
-    <StructuredInputEditor label="Edit trial inputs" value={input} disabled={a.busy} parse={isTrialInput} onApply={setInput}/>
     <button className="button" disabled={a.busy}>Calculate &amp; save trial</button>
    </form>}
   </>}
@@ -205,7 +185,7 @@ export function TrialWorkbench({b}:{b:Bootstrap}){
 
 function LedgerLines({lines,preview=false}:{lines:Row[];preview?:boolean}){
  return <DataTable rows={(preview?lines.slice(0,10):lines).map(line=>({...line,kind:financeLabels[line.kind]??fieldLabel(line.kind),unit:ledgerAmount(line.unit_amount_usd,unitPrice),amount:ledgerAmount(line.booked_amount_usd,currency)}))}
-  summary={preview?'Preview the first 10 ledger lines':'View source ledger lines'} columns={[{key:'description',label:'Description'},{key:'kind',label:'Category'},{key:'date',label:'Date'},{key:'quantity',label:'Quantity'},{key:'unit',label:'Unit amount'},{key:'amount',label:'Booked amount'},{key:'source_line_id',label:'Source line ID'},{key:'source_reference',label:'Source reference'},{key:'source_document_id',label:'Source document'}]}/>;
+  summary={preview?'Preview the first 10 ledger lines':'View source ledger lines'} columns={[{key:'description',label:'Description'},{key:'kind',label:'Category'},{key:'date',label:'Date'},{key:'quantity',label:'Quantity'},{key:'unit',label:'Unit amount'},{key:'amount',label:'Booked amount'},{key:'source_reference',label:'Source reference'}]}/>;
 }
 export function BenefitLedger({b}:{b:Bootstrap}){
  const s=useStore(),a=useAction(),trials=useQuery<Row[]>('/experiments',s.refreshTick),records=useQuery<Row[]>('/benefits',s.refreshTick);
@@ -221,7 +201,6 @@ export function BenefitLedger({b}:{b:Bootstrap}){
     <label>Ledger title<input value={input.title} required minLength={6} maxLength={160} onChange={(e:any)=>setInput({...input,title:e.target.value})}/></label>
     <p>{input.lines.length.toLocaleString()} ledger lines loaded · {reviewed.find(r=>r.id===input.experiment_id)?.title??'Reviewed trial from the imported file'}</p>
     <LedgerLines lines={input.lines} preview/>
-    <StructuredInputEditor label="Edit ledger inputs" value={input} disabled={a.busy} parse={isLedgerInput} onApply={value=>{setInput(value);setSelected(value.experiment_id)}}/>
     <button className="button" disabled={a.busy}>Reconcile &amp; submit ledger</button>
    </form>}
   </>}
@@ -236,7 +215,6 @@ export function BenefitLedger({b}:{b:Bootstrap}){
   <details><summary>Source lines and review</summary><LedgerLines lines={r.lines}/>
    {r.review_note&&<dl className="plain-details"><dt>Reviewer rationale</dt><dd>{r.review_note}</dd></dl>}
    {r.result.limitations?.length>0&&<ul>{r.result.limitations.map((item:string)=><li key={item}>{item}</li>)}</ul>}
-   <details><summary>Complete reconciliation record</summary><ReadableValue value={r.result}/></details>
   </details>
   {r.state==='submitted'&&<ReviewButton path={`/benefits/${r.id}/review`} record={r} b={b} a={a}/>}
  </section>)}
@@ -244,18 +222,29 @@ export function BenefitLedger({b}:{b:Bootstrap}){
 }
 export function DeploymentStatus(){
  const s=useStore(),r=useQuery<Row>('/deployment/status',s.refreshTick),data=r.data;
- return <section className="panel"><h2>Deployment capabilities</h2>
+ const providerName=data?.live_model_provider==='azure'?'Azure OpenAI':data?.live_model_provider==='openai'?'OpenAI':'Offline model preview';
+ return <section className="panel"><h2>Workspace operations</h2>
   {r.error?<p role="alert">{r.error}</p>:r.loading?<p role="status">Loading configuration…</p>:data&&<>
+   <section className="action-section" aria-labelledby="ai-connection-heading">
+    <h3 id="ai-connection-heading">AI connection</h3>
+    <dl className="plain-details">
+     <dt>Provider</dt><dd>{data.live_model_configured?providerName:'Local analysis'}</dd>
+     {data.live_model&&<><dt>Model or deployment</dt><dd>{data.live_model}</dd></>}
+     <dt>Workspace access</dt><dd>{data.live_model_workspace_enabled?'Available in Ask ActionLoop':data.live_model_configured?'Awaiting workspace approval':'Local analysis only'}</dd>
+    </dl>
+    <details><summary>Connect or replace an API key</summary>
+     <p>{['staging','production'].includes(data.environment)?'Ask your hosting administrator to save the key in the hosting dashboard’s secret manager and select OpenAI or Azure OpenAI in the server settings.':'Use the local setup task to save an OpenAI or classroom Azure OpenAI key in your private workspace settings.'} After the service reloads, check the connection status here.</p>
+     <p>To verify a live answer, turn on Live AI in Ask ActionLoop and ask about a dashboard metric. Look for <strong>AI-assisted evidence presentation</strong> in the new answer. Refreshing this status uses saved settings and consumes no provider quota.</p>
+    </details>
+   </section>
    <dl className="plain-details">
     <dt>Version and environment</dt><dd>{data.release} · {fieldLabel(data.environment)}</dd>
     <dt>Database and background jobs</dt><dd>{data.database==='sqlite'?'SQLite':fieldLabel(data.database)} · {fieldLabel(data.job_backend)}</dd>
     <dt>Organization data</dt><dd>{data.organization_synthetic?'Fictional demonstration':'Organizational records'}</dd>
-    <dt>Live AI</dt><dd>{data.live_model_configured?(data.live_model||'Configured'):'Disabled'}</dd>
     <dt>Guidance retrieval</dt><dd>{data.embedding_error??(data.embedding?.semantic?'Keywords and local semantic matching':'Local keyword matching')}</dd>
     <dt>HTTPS-only session cookies</dt><dd>{data.secure_cookie?'Enabled':'Local session configuration'}</dd>
     <dt>Saved observations</dt><dd>{Number(data.observations).toLocaleString()}</dd>
    </dl>
-   <details><summary>Operational acceptance details</summary><ReadableValue value={data}/></details>
    <button className="button secondary" onClick={r.reload}>Refresh capability status</button>
   </>}
  </section>;

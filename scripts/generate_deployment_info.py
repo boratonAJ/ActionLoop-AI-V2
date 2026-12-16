@@ -6,7 +6,7 @@ from pathlib import Path
 
 def generate_deployment_info(output_file: str = './deployment-output/DEPLOYMENT_INFO.txt'):
     """Generate deployment information file."""
-    
+
     deployment_info = """╔════════════════════════════════════════════════════════════════╗
 ║                                                                ║
 ║          ACTIONLOOP AI - DEPLOYMENT SUCCESSFUL ✅             ║
@@ -59,7 +59,7 @@ Source Simulator:
 DEMO ACCOUNTS CREATED: 11 accounts
 ═════════════════════════════════════════════════════════════════
 
-See DEMO_ACCOUNTS.txt for full credentials.
+Retrieve the sign-in file privately on the deployment host.
 
 RECOMMENDED USAGE:
   • analyst@actionloop.local - Propose analysis
@@ -168,14 +168,14 @@ Deployment configuration files are in .env and .env.connectors
 
 Deployment completed at: {completion_time}
 """
-    
+
     # Get environment variables or use defaults
     timestamp = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S UTC')
     deployment_id = sys.argv[1] if len(sys.argv) > 1 else 'local'
     repository = sys.argv[2] if len(sys.argv) > 2 else 'boratonAJ/ActionLoop-AI-V2'
     commit = sys.argv[3] if len(sys.argv) > 3 else 'local'
     workflow_url = sys.argv[4] if len(sys.argv) > 4 else ''
-    
+
     content = deployment_info.format(
         timestamp=timestamp,
         deployment_id=deployment_id,
@@ -184,7 +184,7 @@ Deployment completed at: {completion_time}
         workflow_url=workflow_url,
         completion_time=timestamp
     )
-    
+
     Path(output_file).parent.mkdir(parents=True, exist_ok=True)
     Path(output_file).write_text(content)
     print(f"✅ Deployment info written to {output_file}")

@@ -1,4 +1,4 @@
-const initial = { view: 'overview', context: { period: '2026-Q3', team_ids: [], department_id: null, unit_id: null, intervention_id: null, revision: 0 }, beforeAgent: null, result: null, proposal: null, selectedIntervention: null, selectedEvaluation: null, evidence: null, onboardingContext: null, questionRequest: null, toast: null, refreshTick: 0 };
+const initial = { view: 'overview', context: { period: '2026-Q3', team_ids: [], department_id: null, unit_id: null, intervention_id: null, revision: 0 }, beforeAgent: null, result: null, proposal: null, selectedIntervention: null, selectedEvaluation: null, selectedInsight: null, learningEvaluation: null, evidence: null, onboardingContext: null, questionRequest: null, toast: null, refreshTick: 0 };
 let state = structuredClone(initial);
 let nextQuestionId = 0;
 const listeners = new Set();
@@ -30,7 +30,9 @@ export function applyAgent(result) {
         setState({ view: 'analytics' });
     else if (result.intent === 'feedback')
         setState({ view: 'feedback' });
-    else if (result.intent === 'evaluation' || result.intent === 'learning')
+    else if (result.intent === 'evaluation')
+        setState({ view: 'impact', selectedEvaluation: null, learningEvaluation: null });
+    else if (result.intent === 'learning')
         setState({ view: 'impact' });
     else if (result.intent === 'accountability')
         setState({ view: 'reporting' });
@@ -39,7 +41,7 @@ export function applyAgent(result) {
     return true;
 }
 export function focusAssistant() { setState({ questionRequest: { id: ++nextQuestionId, focus: true } }); }
-export function askQuestion(text) { setState({ questionRequest: { id: ++nextQuestionId, text } }); }
+export function askQuestion(text, draft = false) { setState({ questionRequest: { id: ++nextQuestionId, text, draft } }); }
 export function askGrowth(text, scope) {
     if (scope.team_ids)
         filters({ team_ids: scope.team_ids });

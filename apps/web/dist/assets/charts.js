@@ -64,7 +64,14 @@ export function LineChart({ data, series, x = 'period', title, scope, onPoint, s
                         e.preventDefault();
                         onPoint(r);
                     } } },
-                    React.createElement("title", null, `${r[x]} · ${s.label}: ${fmt(r[s.key], 2)} ${s.unit ?? ''}`)) : null)); }),
+                    React.createElement("title", null,
+                        r[x],
+                        " \u00B7 ",
+                        s.label,
+                        ": ",
+                        fmt(r[s.key], 2),
+                        " ",
+                        s.unit ?? '')) : null)); }),
             data.map((r, i) => { const stride = Math.max(1, Math.ceil(data.length / 6)); return i === 0 || i === data.length - 1 || (i % stride === 0 && data.length - 1 - i >= stride) ? React.createElement("text", { key: i, x: px(i), y: H - 30, textAnchor: "middle" }, r[x]) : null; }),
             React.createElement("text", { x: (W + L - R) / 2, y: H - 6, textAnchor: "middle" }, axis)),
         React.createElement("div", { className: "chart-legend" }, series.map((s, j) => React.createElement("span", { key: s.key },
@@ -140,7 +147,16 @@ export function Scatter({ data, x = 'engagement', y = 'absence_rate', title, con
                     e.preventDefault();
                     onSelect(r);
                 } } },
-                React.createElement("title", null, `${r.team ?? r.team_id}: ${xLabel} ${fmt(r[x], 2)}; ${yLabel} ${fmt(r[y], 2)}`))),
+                React.createElement("title", null,
+                    r.team ?? r.team_id,
+                    ": ",
+                    xLabel,
+                    " ",
+                    fmt(r[x], 2),
+                    "; ",
+                    yLabel,
+                    " ",
+                    fmt(r[y], 2)))),
             React.createElement("text", { x: (W + L - R) / 2, y: H - 4, textAnchor: "middle" }, xLabel),
             React.createElement("text", { transform: `translate(13 ${(H - B) / 2}) rotate(-90)`, textAnchor: "middle" }, yLabel)),
         React.createElement(DataTable, { rows: rows, columns: [{ key: 'team', label: 'Team' }, { key: x, label: xLabel }, { key: y, label: yLabel }] }));

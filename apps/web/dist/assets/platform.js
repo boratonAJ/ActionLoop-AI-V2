@@ -1,6 +1,6 @@
 import { api, post, useQuery } from './api.js';
 import { useStore, refresh } from './store.js';
-import { DataTable, LineChart, ReadableValue, fieldLabel, fmt } from './charts.js';
+import { DataTable, LineChart, fieldLabel, fmt } from './charts.js';
 const editors = ['org_admin', 'platform_admin', 'people_analyst', 'hr_partner'];
 const reviewers = ['org_admin', 'platform_admin', 'approver', 'hr_partner'];
 const financeLabels = { cash_saving: 'Cash savings', cost_avoidance: 'Cost avoidance', capacity_value: 'Capacity value', intervention_cost: 'Intervention costs' };
@@ -78,38 +78,8 @@ function InputFile({ label, disabled, parse, onLoad }) {
                 } })),
         error && React.createElement("p", { role: "alert" }, error));
 }
-function StructuredInputEditor({ label, value, disabled, parse, onApply }) {
-    const [draft, setDraft] = React.useState(() => JSON.stringify(value, null, 2)), [error, setError] = React.useState('');
-    React.useEffect(() => { setDraft(JSON.stringify(value, null, 2)); setError(''); }, [value]);
-    return React.createElement("details", { className: "structured-input-editor" },
-        React.createElement("summary", null, label),
-        React.createElement("p", null, "Edit the protocol or source records before saving. Applying edits updates this form; server-side validation still runs when you submit it."),
-        React.createElement("label", null,
-            label,
-            " (JSON)",
-            React.createElement("textarea", { className: "json-editor", rows: 14, spellCheck: false, disabled: disabled, value: draft, onChange: (event) => setDraft(event.currentTarget.value) })),
-        error && React.createElement("p", { role: "alert" }, error),
-        React.createElement("button", { type: "button", className: "button secondary", disabled: disabled, onClick: () => {
-                setError('');
-                if (new Blob([draft]).size >= 5_000_000) {
-                    setError('Keep the input smaller than 5 MB.');
-                    return;
-                }
-                try {
-                    const edited = JSON.parse(draft);
-                    if (!isRecord(edited) || typeof edited.title !== 'string' || !parse(edited))
-                        throw new Error();
-                    onApply(edited);
-                }
-                catch {
-                    setError('Use a valid JSON object with the required title and source records. Your previously loaded values are unchanged.');
-                }
-            } }, "Apply input edits"));
-}
 function ReviewButton({ path, record, b, a }) {
     const author = record.creator_id ?? record.actor_id;
-    if (record.review_eligible === false)
-        return React.createElement("p", { className: "inline-note amber" }, record.review_eligibility_reason ?? 'Registered source provenance is required before independent review.');
     return reviewers.includes(b.user.role) && author !== b.user.id ? React.createElement("div", { className: "button-row" }, [true, false].map(approve => React.createElement("button", { key: String(approve), disabled: a.busy, className: "button secondary", onClick: () => {
             const note = window.prompt('Enter your independent review rationale.');
             if (note)
@@ -236,29 +206,14 @@ function TrialDetails({ record }) {
             React.createElement("dd", null, r.followup_periods?.join(', ')),
             r.baseline_placebo != null && React.createElement(React.Fragment, null,
                 React.createElement("dt", null, "Baseline placebo estimate"),
-                React.createElement("dd", null,
-                    fmt(r.baseline_placebo.effect, 3),
-                    " \u00B7 95% interval ",
-                    r.baseline_placebo.interval_95?.map((x) => fmt(x, 3)).join(' to '),
-                    " \u00B7 p-value ",
-                    fmt(r.baseline_placebo.p_value, 4),
-                    React.createElement("p", null, r.baseline_placebo.warning))),
-            r.pretrend_slope_difference != null && React.createElement(React.Fragment, null,
-                React.createElement("dt", null, "Difference in baseline slopes"),
-                React.createElement("dd", null,
-                    fmt(r.pretrend_slope_difference, 3),
-                    " \u00B7 95% interval ",
-                    r.pretrend_interval_95?.map((x) => fmt(x, 3)).join(' to '))),
+                React.createElement("dd", null, fmt(r.baseline_placebo, 3))),
             r.leave_one_team_out_range && React.createElement(React.Fragment, null,
                 React.createElement("dt", null, "Effect range when omitting one team at a time"),
                 React.createElement("dd", null, r.leave_one_team_out_range.map((x) => fmt(x, 3)).join(' to '))),
             record.review_note && React.createElement(React.Fragment, null,
                 React.createElement("dt", null, "Reviewer rationale"),
                 React.createElement("dd", null, record.review_note))),
-        r.limitations?.length > 0 && React.createElement("ul", null, r.limitations.map((item) => React.createElement("li", { key: item }, item))),
-        React.createElement("details", null,
-            React.createElement("summary", null, "Complete calculation record"),
-            React.createElement(ReadableValue, { value: r })));
+        r.limitations?.length > 0 && React.createElement("ul", null, r.limitations.map((item) => React.createElement("li", { key: item }, item))));
 }
 export function TrialWorkbench({ b }) {
     const s = useStore(), a = useAction(), records = useQuery('/experiments', s.refreshTick);
@@ -286,7 +241,6 @@ export function TrialWorkbench({ b }) {
                         input.observations.length.toLocaleString(),
                         " team-period observations loaded."),
                     React.createElement(DataTable, { rows: input.observations.slice(0, 10).map((row) => ({ team: b.teams.find(team => team.id === row.team_id)?.name ?? 'Team name unavailable', period: row.period, group: row.treated ? 'Target' : 'Comparison', outcome: row.outcome })), summary: "Preview the first 10 observations", columns: [{ key: 'team', label: 'Team' }, { key: 'period', label: 'Period' }, { key: 'group', label: 'Group' }, { key: 'outcome', label: 'Observed outcome' }] }),
-                    React.createElement(StructuredInputEditor, { label: "Edit trial inputs", value: input, disabled: a.busy, parse: isTrialInput, onApply: setInput }),
                     React.createElement("button", { className: "button", disabled: a.busy }, "Calculate & save trial"))),
             React.createElement(Message, { a: a }),
             records.error && React.createElement("p", { role: "alert" }, records.error)),
@@ -321,7 +275,7 @@ export function TrialWorkbench({ b }) {
             r.state === 'calculated' && React.createElement(ReviewButton, { path: `/experiments/${r.id}/review`, record: r, b: b, a: a }))));
 }
 function LedgerLines({ lines, preview = false }) {
-    return React.createElement(DataTable, { rows: (preview ? lines.slice(0, 10) : lines).map(line => ({ ...line, kind: financeLabels[line.kind] ?? fieldLabel(line.kind), unit: ledgerAmount(line.unit_amount_usd, unitPrice), amount: ledgerAmount(line.booked_amount_usd, currency) })), summary: preview ? 'Preview the first 10 ledger lines' : 'View source ledger lines', columns: [{ key: 'description', label: 'Description' }, { key: 'kind', label: 'Category' }, { key: 'date', label: 'Date' }, { key: 'quantity', label: 'Quantity' }, { key: 'unit', label: 'Unit amount' }, { key: 'amount', label: 'Booked amount' }, { key: 'source_line_id', label: 'Source line ID' }, { key: 'source_reference', label: 'Source reference' }, { key: 'source_document_id', label: 'Source document' }] });
+    return React.createElement(DataTable, { rows: (preview ? lines.slice(0, 10) : lines).map(line => ({ ...line, kind: financeLabels[line.kind] ?? fieldLabel(line.kind), unit: ledgerAmount(line.unit_amount_usd, unitPrice), amount: ledgerAmount(line.booked_amount_usd, currency) })), summary: preview ? 'Preview the first 10 ledger lines' : 'View source ledger lines', columns: [{ key: 'description', label: 'Description' }, { key: 'kind', label: 'Category' }, { key: 'date', label: 'Date' }, { key: 'quantity', label: 'Quantity' }, { key: 'unit', label: 'Unit amount' }, { key: 'amount', label: 'Booked amount' }, { key: 'source_reference', label: 'Source reference' }] });
 }
 export function BenefitLedger({ b }) {
     const s = useStore(), a = useAction(), trials = useQuery('/experiments', s.refreshTick), records = useQuery('/benefits', s.refreshTick);
@@ -347,7 +301,6 @@ export function BenefitLedger({ b }) {
                         " ledger lines loaded \u00B7 ",
                         reviewed.find(r => r.id === input.experiment_id)?.title ?? 'Reviewed trial from the imported file'),
                     React.createElement(LedgerLines, { lines: input.lines, preview: true }),
-                    React.createElement(StructuredInputEditor, { label: "Edit ledger inputs", value: input, disabled: a.busy, parse: isLedgerInput, onApply: value => { setInput(value); setSelected(value.experiment_id); } }),
                     React.createElement("button", { className: "button", disabled: a.busy }, "Reconcile & submit ledger"))),
             React.createElement(Message, { a: a }),
             records.error && React.createElement("p", { role: "alert" }, records.error)),
@@ -377,17 +330,34 @@ export function BenefitLedger({ b }) {
                 r.review_note && React.createElement("dl", { className: "plain-details" },
                     React.createElement("dt", null, "Reviewer rationale"),
                     React.createElement("dd", null, r.review_note)),
-                r.result.limitations?.length > 0 && React.createElement("ul", null, r.result.limitations.map((item) => React.createElement("li", { key: item }, item))),
-                React.createElement("details", null,
-                    React.createElement("summary", null, "Complete reconciliation record"),
-                    React.createElement(ReadableValue, { value: r.result }))),
+                r.result.limitations?.length > 0 && React.createElement("ul", null, r.result.limitations.map((item) => React.createElement("li", { key: item }, item)))),
             r.state === 'submitted' && React.createElement(ReviewButton, { path: `/benefits/${r.id}/review`, record: r, b: b, a: a }))));
 }
 export function DeploymentStatus() {
     const s = useStore(), r = useQuery('/deployment/status', s.refreshTick), data = r.data;
+    const providerName = data?.live_model_provider === 'azure' ? 'Azure OpenAI' : data?.live_model_provider === 'openai' ? 'OpenAI' : 'Offline model preview';
     return React.createElement("section", { className: "panel" },
-        React.createElement("h2", null, "Deployment capabilities"),
+        React.createElement("h2", null, "Workspace operations"),
         r.error ? React.createElement("p", { role: "alert" }, r.error) : r.loading ? React.createElement("p", { role: "status" }, "Loading configuration\u2026") : data && React.createElement(React.Fragment, null,
+            React.createElement("section", { className: "action-section", "aria-labelledby": "ai-connection-heading" },
+                React.createElement("h3", { id: "ai-connection-heading" }, "AI connection"),
+                React.createElement("dl", { className: "plain-details" },
+                    React.createElement("dt", null, "Provider"),
+                    React.createElement("dd", null, data.live_model_configured ? providerName : 'Local analysis'),
+                    data.live_model && React.createElement(React.Fragment, null,
+                        React.createElement("dt", null, "Model or deployment"),
+                        React.createElement("dd", null, data.live_model)),
+                    React.createElement("dt", null, "Workspace access"),
+                    React.createElement("dd", null, data.live_model_workspace_enabled ? 'Available in Ask ActionLoop' : data.live_model_configured ? 'Awaiting workspace approval' : 'Local analysis only')),
+                React.createElement("details", null,
+                    React.createElement("summary", null, "Connect or replace an API key"),
+                    React.createElement("p", null,
+                        ['staging', 'production'].includes(data.environment) ? 'Ask your hosting administrator to save the key in the hosting dashboard’s secret manager and select OpenAI or Azure OpenAI in the server settings.' : 'Use the local setup task to save an OpenAI or classroom Azure OpenAI key in your private workspace settings.',
+                        " After the service reloads, check the connection status here."),
+                    React.createElement("p", null,
+                        "To verify a live answer, turn on Live AI in Ask ActionLoop and ask about a dashboard metric. Look for ",
+                        React.createElement("strong", null, "AI-assisted evidence presentation"),
+                        " in the new answer. Refreshing this status uses saved settings and consumes no provider quota."))),
             React.createElement("dl", { className: "plain-details" },
                 React.createElement("dt", null, "Version and environment"),
                 React.createElement("dd", null,
@@ -401,17 +371,12 @@ export function DeploymentStatus() {
                     fieldLabel(data.job_backend)),
                 React.createElement("dt", null, "Organization data"),
                 React.createElement("dd", null, data.organization_synthetic ? 'Fictional demonstration' : 'Organizational records'),
-                React.createElement("dt", null, "Live AI"),
-                React.createElement("dd", null, data.live_model_configured ? (data.live_model || 'Configured') : 'Disabled'),
                 React.createElement("dt", null, "Guidance retrieval"),
                 React.createElement("dd", null, data.embedding_error ?? (data.embedding?.semantic ? 'Keywords and local semantic matching' : 'Local keyword matching')),
                 React.createElement("dt", null, "HTTPS-only session cookies"),
                 React.createElement("dd", null, data.secure_cookie ? 'Enabled' : 'Local session configuration'),
                 React.createElement("dt", null, "Saved observations"),
                 React.createElement("dd", null, Number(data.observations).toLocaleString())),
-            React.createElement("details", null,
-                React.createElement("summary", null, "Operational acceptance details"),
-                React.createElement(ReadableValue, { value: data })),
             React.createElement("button", { className: "button secondary", onClick: r.reload }, "Refresh capability status")));
 }
 //# sourceMappingURL=platform.js.map

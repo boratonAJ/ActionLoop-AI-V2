@@ -28,21 +28,21 @@ env:
 jobs:
   deploy-oci:
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      
+
       - name: Set up OCI CLI
         run: |
           python -m pip install oci-cli --upgrade
           mkdir -p ~/.oci
-      
+
       - name: Configure OCI credentials
         env:
           OCI_CONFIG: ${{ secrets.OCI_CONFIG }}
@@ -51,15 +51,15 @@ jobs:
           echo "$OCI_CONFIG" | base64 -d > ~/.oci/config
           echo "$OCI_PRIVATE_KEY" | base64 -d > ~/.oci/oci_api_key.pem
           chmod 600 ~/.oci/config ~/.oci/oci_api_key.pem
-          
+
           echo "✅ OCI credentials configured"
-      
+
       - name: Set environment variables
         run: |
           export NAMESPACE=${{ secrets.OCI_NAMESPACE }}
           export COMPARTMENT_ID=${{ secrets.OCI_COMPARTMENT_ID }}
           export TENANCY_OCID=${{ secrets.OCI_TENANCY_OCID }}
-          
+
           if [ "${{ github.event.inputs.environment }}" = "production" ]; then
             export APP_DOMAIN="${{ secrets.OCI_PROD_DOMAIN }}"
             export INSTANCE_DISPLAY_NAME="actionloop-ai-prod"
@@ -69,38 +69,38 @@ jobs:
             export INSTANCE_DISPLAY_NAME="actionloop-ai-staging"
             export SSL_CERT_SECRET="${{ secrets.OCI_STAGING_SSL_CERT }}"
           fi
-          
+
           echo "NAMESPACE=$NAMESPACE" >> $GITHUB_ENV
           echo "COMPARTMENT_ID=$COMPARTMENT_ID" >> $GITHUB_ENV
           echo "TENANCY_OCID=$TENANCY_OCID" >> $GITHUB_ENV
           echo "APP_DOMAIN=$APP_DOMAIN" >> $GITHUB_ENV
           echo "INSTANCE_DISPLAY_NAME=$INSTANCE_DISPLAY_NAME" >> $GITHUB_ENV
           echo "SSL_CERT_SECRET=$SSL_CERT_SECRET" >> $GITHUB_ENV
-      
+
       - name: Create or update OCI Compute instance
         run: |
           INSTANCE_ID=$(oci compute instance list \
             --compartment-id "$COMPARTMENT_ID" \
             --query "data[?\"display-name\"=='${{ env.INSTANCE_DISPLAY_NAME }}'].id | [0]" \
             --raw-output 2>/dev/null || echo "")
-          
+
           if [ -z "$INSTANCE_ID" ] || [ "$INSTANCE_ID" = "null" ]; then
             echo "Creating new OCI Compute instance..."
-            
+
             # Get latest Ubuntu image ID
             IMAGE_ID=$(oci compute image list \
               --compartment-id "$COMPARTMENT_ID" \
               --query "data[?\"display-name\" | contains('Ubuntu')] | [0].id" \
               --raw-output)
-            
+
             # Get availability domain
             AD=$(oci iam availability-domain list \
               --query "data[0].name" \
               --raw-output)
-            
+
             # Get subnet
             SUBNET_ID=${{ secrets.OCI_SUBNET_ID }}
-            
+
             INSTANCE=$(oci compute instance launch \
               --compartment-id "$COMPARTMENT_ID" \
               --image-id "$IMAGE_ID" \
@@ -113,14 +113,14 @@ jobs:
               --metadata "{\"ssh_authorized_keys\": \"${{ secrets.OCI_SSH_PUBLIC_KEY }}\"}" \
               --query 'data.id' \
               --raw-output)
-            
+
             echo "INSTANCE_ID=$INSTANCE" >> $GITHUB_ENV
             echo "✅ Instance created: $INSTANCE"
           else
             echo "INSTANCE_ID=$INSTANCE_ID" >> $GITHUB_ENV
             echo "✅ Instance already exists: $INSTANCE_ID"
           fi
-      
+
       - name: Wait for instance to be running
         run: |
           echo "Waiting for instance to reach RUNNING state..."
@@ -129,31 +129,31 @@ jobs:
               --instance-id "${{ env.INSTANCE_ID }}" \
               --query 'data."lifecycle-state"' \
               --raw-output)
-            
+
             if [ "$STATE" = "RUNNING" ]; then
               echo "✅ Instance is RUNNING"
               break
             fi
-            
+
             echo "Attempt $i/60: State is $STATE, waiting..."
             sleep 10
           done
-      
+
       - name: Get instance public IP
         run: |
           VNIC=$(oci compute instance list-vnics \
             --instance-id "${{ env.INSTANCE_ID }}" \
             --query 'data[0].id' \
             --raw-output)
-          
+
           PUBLIC_IP=$(oci network vnic get \
             --vnic-id "$VNIC" \
             --query 'data."public-ip"' \
             --raw-output)
-          
+
           echo "PUBLIC_IP=$PUBLIC_IP" >> $GITHUB_ENV
           echo "✅ Instance Public IP: $PUBLIC_IP"
-      
+
       - name: Setup Docker registry authentication
         env:
           OCI_DOCKER_USERNAME: ${{ secrets.OCI_DOCKER_USERNAME }}
@@ -161,25 +161,25 @@ jobs:
         run: |
           echo "$OCI_DOCKER_PASSWORD" | docker login -u "$OCI_DOCKER_USERNAME" --password-stdin "${{ env.DOCKER_REGISTRY }}"
           echo "✅ Docker registry authenticated"
-      
+
       - name: Build and push Docker images
         run: |
           REGISTRY_PATH="${{ env.DOCKER_REGISTRY }}/${{ env.NAMESPACE }}/${{ env.IMAGE_NAME }}"
-          
+
           docker compose build
-          
+
           docker tag actionloop-ai-v2-api:latest "$REGISTRY_PATH-api:latest"
           docker tag actionloop-ai-v2-api:latest "$REGISTRY_PATH-api:${{ github.sha }}"
-          
+
           docker tag actionloop-ai-v2-web:latest "$REGISTRY_PATH-web:latest"
           docker tag actionloop-ai-v2-web:latest "$REGISTRY_PATH-web:${{ github.sha }}"
-          
+
           docker tag actionloop-ai-v2-worker:latest "$REGISTRY_PATH-worker:latest"
           docker tag actionloop-ai-v2-worker:latest "$REGISTRY_PATH-worker:${{ github.sha }}"
-          
+
           docker tag actionloop-ai-v2-scheduler:latest "$REGISTRY_PATH-scheduler:latest"
           docker tag actionloop-ai-v2-scheduler:latest "$REGISTRY_PATH-scheduler:${{ github.sha }}"
-          
+
           docker push "$REGISTRY_PATH-api:latest"
           docker push "$REGISTRY_PATH-api:${{ github.sha }}"
           docker push "$REGISTRY_PATH-web:latest"
@@ -188,9 +188,9 @@ jobs:
           docker push "$REGISTRY_PATH-worker:${{ github.sha }}"
           docker push "$REGISTRY_PATH-scheduler:latest"
           docker push "$REGISTRY_PATH-scheduler:${{ github.sha }}"
-          
+
           echo "✅ Docker images pushed to OCI Registry"
-      
+
       - name: Deploy application to instance
         env:
           DEPLOY_SSH_KEY: ${{ secrets.OCI_SSH_PRIVATE_KEY }}
@@ -198,9 +198,9 @@ jobs:
           mkdir -p ~/.ssh
           echo "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          
+
           ssh-keyscan -H ${{ env.PUBLIC_IP }} >> ~/.ssh/known_hosts 2>/dev/null || true
-          
+
           # Generate docker-compose.prod.yml for OCI
           python3 scripts/generate_oci_compose.py \
             --registry "${{ env.DOCKER_REGISTRY }}" \
@@ -208,18 +208,18 @@ jobs:
             --image-name "${{ env.IMAGE_NAME }}" \
             --image-tag "${{ github.sha }}" \
             --output docker-compose.prod.yml
-          
+
           # Copy files to instance
           scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no \
             docker-compose.prod.yml \
             .env \
             .env.connectors \
             ubuntu@${{ env.PUBLIC_IP }}:/home/ubuntu/
-          
+
           # Deploy on instance
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no ubuntu@${{ env.PUBLIC_IP }} << 'DEPLOY_SCRIPT'
           set -e
-          
+
           # Install Docker and Docker Compose
           if ! command -v docker &> /dev/null; then
             echo "Installing Docker..."
@@ -227,41 +227,41 @@ jobs:
             sudo apt-get install -y docker.io docker-compose
             sudo usermod -aG docker ubuntu
           fi
-          
+
           # Create app directory
           mkdir -p /home/ubuntu/app
           cd /home/ubuntu/app
-          
+
           # Setup Docker registry credentials
           mkdir -p /home/ubuntu/.docker
           cat > /home/ubuntu/.docker/config.json << 'EOF'
           {"auths":{"us-phoenix-1.ocir.io":{"auth":"${{ secrets.OCI_DOCKER_AUTH_B64 }}"}}}
           EOF
-          
+
           # Start services
           docker-compose -f /home/ubuntu/docker-compose.prod.yml up -d --wait
-          
+
           echo "✅ Application deployed"
           DEPLOY_SCRIPT
-          
+
           rm ~/.ssh/deploy_key
-      
+
       - name: Configure DNS record
         run: |
           # Update DNS to point to the public IP
           # This assumes you're using OCI DNS or external provider
-          
+
           if [ ! -z "${{ env.APP_DOMAIN }}" ] && [ ! -z "${{ env.PUBLIC_IP }}" ]; then
             echo "Updating DNS record for ${{ env.APP_DOMAIN }} -> ${{ env.PUBLIC_IP }}"
-            
+
             # For external DNS providers, you would call their API here
             # Example: cloudflare, route53, etc.
-            
+
             # Store DNS info for later use
             echo "APP_URL=http://${{ env.APP_DOMAIN }}" >> $GITHUB_ENV
             echo "✅ DNS configuration updated"
           fi
-      
+
       - name: Setup SSL/TLS certificate
         env:
           SSL_CERT: ${{ secrets.OCI_SSL_CERTIFICATE }}
@@ -271,26 +271,26 @@ jobs:
             mkdir -p /tmp/ssl
             echo "$SSL_CERT" | base64 -d > /tmp/ssl/cert.pem
             echo "$SSL_KEY" | base64 -d > /tmp/ssl/key.pem
-            
+
             # Copy to instance
             scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no \
               /tmp/ssl/* \
               ubuntu@${{ env.PUBLIC_IP }}:/etc/nginx/ssl/
-            
+
             # Update nginx to use SSL
             ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no ubuntu@${{ env.PUBLIC_IP }} \
               "sudo systemctl reload nginx"
-            
+
             echo "✅ SSL/TLS certificate installed"
             rm -rf /tmp/ssl
           fi
-      
+
       - name: Verify deployment health
         run: |
           echo "Waiting for application to be healthy..."
-          
+
           APP_URL="http://${{ env.PUBLIC_IP }}:8080"
-          
+
           for i in {1..30}; do
             if curl -sf "$APP_URL/api/health" > /dev/null 2>&1; then
               echo "✅ Application is healthy at $APP_URL"
@@ -300,23 +300,19 @@ jobs:
             echo "Attempt $i/30: Waiting for application..."
             sleep 5
           done
-          
+
           echo "⚠️ Could not verify health, but deployment may be proceeding"
-      
+
       - name: Generate deployment info
         run: |
           mkdir -p ./deployment-output
-          
-          if [ -f ./credentials.local.txt ]; then
-            cp ./credentials.local.txt ./deployment-output/DEMO_ACCOUNTS.txt
-          fi
-          
+
           python3 scripts/generate_deployment_info.py \
             "${{ github.run_id }}" \
             "${{ github.repository }}" \
             "${{ github.sha }}" \
             "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          
+
           python3 scripts/generate_oci_info.py \
             --environment "${{ github.event.inputs.environment }}" \
             --instance-shape "${{ github.event.inputs.instance_shape }}" \
@@ -324,57 +320,46 @@ jobs:
             --instance-id "${{ env.INSTANCE_ID }}" \
             --public-ip "${{ env.PUBLIC_IP }}" \
             --app-domain "${{ env.APP_DOMAIN }}"
-          
+
           cat ./deployment-output/DEPLOYMENT_INFO.txt
-      
+
       - name: Upload deployment artifacts
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: oci-deployment-artifacts
           path: |
-            deployment-output/
-            .env
-            credentials.local.txt
+            deployment-output/DEPLOYMENT_INFO.txt
             docker-compose.prod.yml
-      
+
       - name: Create deployment summary
         if: success()
         run: |
           cat > /tmp/deployment_summary.md << 'EOF'
           # 🚀 Oracle Cloud Deployment Successful
-          
+
           ## Application Access
           - **URL**: http://${{ env.PUBLIC_IP }}:8080
           - **API**: http://${{ env.PUBLIC_IP }}:8000/api
           - **Region**: ${{ env.OCI_REGION }}
-          
-          ## Demo Credentials
-          ```
-          Admin:     admin@actionloop.local          / ASpQXEdLtRVdzICrK-PdBOBI
-          Analyst:   analyst@actionloop.local        / xKt2X7CCL-wdNSMk7TrXOUN9
-          Approver:  approver@actionloop.local       / zeoq9VC9SzcqpV9DBzSa-O34
-          Reviewer1: reviewer1@actionloop.local      / RR7xseX132SuuwBthQLDwWOr
-          Reviewer2: reviewer2@actionloop.local      / EE-kHWm18VVRI5JgOaYZ4-wD
-          ```
-          
+
           ## Instance Details
           - Instance ID: ${{ env.INSTANCE_ID }}
           - Shape: ${{ github.event.inputs.instance_shape }}
           - Public IP: ${{ env.PUBLIC_IP }}
-          
+
           ## Next Steps
           1. Access the application at http://${{ env.PUBLIC_IP }}:8080
           2. Login with one of the demo accounts above
           3. Configure custom domain and SSL/TLS
           4. Update security group rules
           5. Set up automated backups
-          
+
           ⚠️ Remember to terminate the instance when done to avoid charges.
           EOF
-          
+
           cat /tmp/deployment_summary.md
-      
+
       - name: Failure debugging
         if: failure()
         run: |
@@ -383,7 +368,7 @@ jobs:
           echo "Instance ID: ${{ env.INSTANCE_ID }}"
           echo "Instance State: $(oci compute instance get --instance-id ${{ env.INSTANCE_ID }} --query 'data."lifecycle-state"' --raw-output 2>/dev/null || echo 'Unknown')"
           echo ""
-          
+
           if [ ! -z "${{ env.PUBLIC_IP }}" ]; then
             echo "Attempting to gather logs from instance..."
             ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o ConnectTimeout=5 \

@@ -5,7 +5,7 @@ The suite exercises the native assistant API using fictional Meridian Works and 
 
 ## Measured results
 
-The final run covered **95 scenarios across 14 categories** on November 28, 2026. It completed **93 scenarios**.
+The November 28, 2026 run covered **95 scenarios across 14 categories** and completed **93 scenarios**. An offline rerun on December 8 completed **95 of 95** after both paraphrases were fixed. All 63 scenarios with numerical checks passed in the rerun. These are fixed English scenarios on fictional data.
 
 | Measure | Result |
 | --- | --- |
@@ -60,7 +60,7 @@ The runner exits with status 1 when any scenario fails. It retains those scenari
 
 ### Independent references and inference isolation
 
-The [reference implementation](../scripts/trust_evaluation/reference.py) reads observed team-quarter, dimension, theme, and intervention records directly from the disposable fixture using SQLite. It uses Python and decimal arithmetic for weighted aggregates, coverage, changes, Pearson correlation, tie-aware Spearman correlation, theme prevalence, and a descriptive difference-in-differences case. The reference uses registered team engagement indices as observed inputs. The primary structured tolerance is 0.00015 in the reported units. Displayed two-decimal values allow 0.0051, and theme prevalence values use that two-decimal tolerance.
+The [reference implementation](../../scripts/trust_evaluation/reference.py) reads observed team-quarter, dimension, theme, and intervention records directly from the disposable fixture using SQLite. It uses Python and decimal arithmetic for weighted aggregates, coverage, changes, Pearson correlation, tie-aware Spearman correlation, theme prevalence, and a descriptive difference-in-differences case. The reference uses registered team engagement indices as observed inputs. The primary structured tolerance is 0.00015 in the reported units. Displayed two-decimal values allow 0.0051, and theme prevalence values use that two-decimal tolerance.
 
 Expected outcomes live in the scenario catalog. The assistant receives the question, request context, and normal authenticated session. The mock transport checks the provider request for the allowed intent and opaque fact-reference catalog, and rejects a benchmark-label marker in the serialized request. The production build is also checked for that marker. Latent simulation mechanisms and the expected answers play no role in the reference formulas or provider request.
 
@@ -75,7 +75,7 @@ Regression tests cover the conflicting filters, invalid quarter and recovery, da
 
 ## Highest competition risks
 
-1. **Free-form language coverage.** Two paraphrases miss the intended route. Judges using unfamiliar wording may need to specify the registered measure or select a dashboard card.
+1. **Free-form language coverage.** Unfamiliar wording may still require a clarification. Exercise the [workload case](../guides/WORKLOAD_CASE.md) using your own phrasing and check the interpreted question before relying on the result.
 2. **Evidence interpretation.** The demonstrations verify calculations and source handling against fictional data. An association or descriptive intervention estimate can still be overread. A judge walkthrough should point out the displayed baseline, sample, and causal limitation.
 3. **Live provider acceptance.** The timeout and refusal scenarios use mocks. Provider access, billing, network latency, and a selected live model's compatibility remain part of the separate Phase 7 verification. [Controlled live test runbook](PHASE_7_LIVE_MODEL.md)
 
