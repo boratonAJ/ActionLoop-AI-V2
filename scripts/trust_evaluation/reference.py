@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from contextlib import closing
 from decimal import Decimal
 import json
 from pathlib import Path
@@ -71,7 +72,7 @@ def independently_aggregate(rows, metric):
 
 class Reference:
     def __init__(self, file: Path):
-        with sqlite3.connect(file.as_uri() + '?mode=ro', uri=True) as database:
+        with closing(sqlite3.connect(file.as_uri() + '?mode=ro', uri=True)) as database:
             database.row_factory = sqlite3.Row
             self.rows = [dict(row) for row in database.execute(
                 'SELECT o.*, t.name AS team_name, t.department_id, d.unit_id FROM observations o '

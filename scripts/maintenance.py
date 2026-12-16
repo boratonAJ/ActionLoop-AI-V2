@@ -6,6 +6,7 @@ multi-file snapshot, and stop the application before restore.
 """
 from __future__ import annotations
 import argparse, csv, hashlib, json, os, shutil, sqlite3, tempfile, zipfile
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +34,7 @@ def verify_data(root: Path = ROOT) -> dict:
 
 def database_check(path: Path) -> dict:
     uri = path.resolve().as_uri() + '?mode=ro'
-    with sqlite3.connect(uri, uri=True) as db:
+    with closing(sqlite3.connect(uri, uri=True)) as db:
         integrity = db.execute('PRAGMA integrity_check').fetchall()
         foreign = db.execute('PRAGMA foreign_key_check').fetchall()
         if integrity != [('ok',)] or foreign:
@@ -51,7 +52,7 @@ def create_backup(data: Path, destination: Path) -> dict:
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='actionloop-backup-') as temp:
         stage = Path(temp)
-        with sqlite3.connect(source) as src, sqlite3.connect(stage / 'actionloop.db') as dst:
+        with closing(sqlite3.connect(source)) as src, closing(sqlite3.connect(stage / 'actionloop.db')) as dst:
             src.backup(dst)
             dst.execute('PRAGMA journal_mode=DELETE')
         check = database_check(stage / 'actionloop.db')
@@ -111,7 +112,7 @@ def restore_backup(archive: Path, data: Path, confirmed: bool) -> dict:
     with tempfile.TemporaryDirectory(prefix='actionloop-restore-') as tmp:
         stage = Path(tmp); report = unpack_verified(archive, stage)
         # Never resume sessions restored from an older point in time.
-        with sqlite3.connect(stage / 'actionloop.db') as db:
+        with closing(sqlite3.connect(stage / 'actionloop.db')) as db, db:
             names = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             if 'sessions' in names: db.execute('UPDATE sessions SET revoked = 1')
             if 'users' in names: db.execute('UPDATE users SET token_version = token_version + 1')

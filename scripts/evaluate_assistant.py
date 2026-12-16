@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from contextlib import closing
 from datetime import datetime
 from decimal import Decimal
 import hashlib
@@ -34,7 +35,8 @@ AFFIRMATIVE_CLAIM = re.compile(r'\b(caused the improvement|guarantees? (?:a |an 
 
 def setup_environment(path):
     # Set all sensitive and storage settings before importing app.config.
-    os.environ.update(ACTIONLOOP_DATA_DIR=str(path), DATABASE_URL=f'sqlite:///{path/"benchmark.db"}',
+    database = (path / 'benchmark.db').as_posix()
+    os.environ.update(ACTIONLOOP_DATA_DIR=str(path), DATABASE_URL=f'sqlite:///{database}',
                       DATABASE_URL_FILE='', JWT_SECRET_KEY=secrets.token_urlsafe(64), JWT_SECRET_KEY_FILE='',
                       ENVIRONMENT='test', DATA_MODE='synthetic', COOKIE_SECURE='false',
                       ALLOWED_ORIGINS='http://testserver', ENABLE_LIVE_AI='false', APPROVE_SYNTHETIC_EGRESS='false',
@@ -207,7 +209,7 @@ def blocked_transport():
 
 
 def workflow_state(file):
-    with sqlite3.connect(file.as_uri()+'?mode=ro',uri=True) as db:
+    with closing(sqlite3.connect(file.as_uri()+'?mode=ro',uri=True)) as db:
         return (db.execute('SELECT id, status, version FROM interventions ORDER BY id').fetchall(),
                 db.execute('SELECT COUNT(*) FROM decisions').fetchone(),
                 db.execute('SELECT COUNT(*) FROM evaluations').fetchone())
@@ -221,7 +223,7 @@ def evidence_checks(result, scope, role, reference, file, checks, expected, nume
     checks.add('source','Evidence snapshot issued',bool(ids),True)
     allowed = reference.team_ids(role, scope)
     org = reference.users[role][0]
-    with sqlite3.connect(file.as_uri()+'?mode=ro',uri=True) as db:
+    with closing(sqlite3.connect(file.as_uri()+'?mode=ro',uri=True)) as db:
         for evidence_id in ids:
             row = db.execute('SELECT org_id, period, team_ids, value, dataset_fingerprint, source, metric FROM evidence WHERE id=?',
                              (evidence_id,)).fetchone()
@@ -373,7 +375,7 @@ def main():
     parser.add_argument('--only', action='append', metavar='SCENARIO_ID')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    manifest = json.loads(MANIFEST.read_text())
+    manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
     cases = manifest['cases']
     if args.only:
         selected = set(args.only)
@@ -381,7 +383,7 @@ def main():
             parser.error('Unknown scenario ID.')
         cases = [case for case in cases if case['id'] in selected]
     with tempfile.TemporaryDirectory(prefix='actionloop-trust-') as directory:
-        work = Path(directory)
+        work = Path(directory).resolve()
         setup_environment(work)
         from fastapi.testclient import TestClient
         from app import provider
@@ -397,28 +399,30 @@ def main():
             raise RuntimeError('The benchmark requires its own temporary SQLite database.')
         token = secrets.token_urlsafe(24)
         secret_file = work/'credentials.json'
-        secret_file.write_text(json.dumps({account[0]:token for account in ACCOUNTS}))
+        secret_file.write_text(json.dumps({account[0]:token for account in ACCOUNTS}), encoding='utf-8')
         secret_file.chmod(0o600)
-        Base.metadata.create_all(engine)
-        seed(export=False)
-        prepare()
-        secret_file.unlink()
-        reference = Reference(database)
-        provider._transport = blocked_transport
-        started = datetime.now(ZoneInfo('America/New_York')).isoformat(timespec='seconds')
-        with TestClient(app, raise_server_exceptions=False) as http:
-            with SessionLocal() as session:
-                clients = {role:TestClient(app, raise_server_exceptions=False, headers={
-                           'Authorization':'Bearer '+access_token(session.get(User,'usr_'+role))})
-                           for role in reference.users}
-            clients['anonymous'] = http
-            try:
-                results = [run_case(case,clients,reference,database) for case in cases]
-            finally:
-                for role, client in clients.items():
-                    if role != 'anonymous':
-                        client.close()
-        engine.dispose()
+        try:
+            Base.metadata.create_all(engine)
+            seed(export=False)
+            prepare()
+            secret_file.unlink()
+            reference = Reference(database)
+            provider._transport = blocked_transport
+            started = datetime.now(ZoneInfo('America/New_York')).isoformat(timespec='seconds')
+            with TestClient(app, raise_server_exceptions=False) as http:
+                with SessionLocal() as session:
+                    clients = {role:TestClient(app, raise_server_exceptions=False, headers={
+                               'Authorization':'Bearer '+access_token(session.get(User,'usr_'+role))})
+                               for role in reference.users}
+                clients['anonymous'] = http
+                try:
+                    results = [run_case(case,clients,reference,database) for case in cases]
+                finally:
+                    for role, client in clients.items():
+                        if role != 'anonymous':
+                            client.close()
+        finally:
+            engine.dispose()
     metrics = {}
     for dimension in DIMENSIONS:
         observed = [[item['pass'] for item in result['checks'] if item['metric']==dimension]
@@ -438,7 +442,7 @@ def main():
                   'p95':duration[math.ceil(.95*len(duration))-1],'max':duration[-1]},
               'paid_requests':0,'results':results}
     if args.output:
-        args.output.write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
+        args.output.write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n', encoding='utf-8')
     print(json.dumps({key:value for key,value in report.items() if key!='results'},indent=2))
     for result in results:
         if not result['pass']:

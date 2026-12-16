@@ -1,16 +1,6 @@
 name: Deploy ActionLoop AI to Azure for Students
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'services/**'
-      - 'apps/**'
-      - 'scripts/**'
-      - 'infrastructure/**'
-      - 'docker-compose.yml'
-      - '.github/workflows/deploy-azure-student.yml'
   workflow_dispatch:
     inputs:
       resource_group:

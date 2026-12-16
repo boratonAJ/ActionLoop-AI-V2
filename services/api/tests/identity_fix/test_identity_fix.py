@@ -15,6 +15,7 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 
+@unittest.skipUnless(os.name == "posix", "Container identity requires POSIX account APIs")
 class IdentityChecks(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -89,6 +90,7 @@ class DockerfileChecks(unittest.TestCase):
         self.assertIn("--home-dir /home/actionloop", self.text)
         self.assertIn("USER 1000:1000", self.text)
 
+    @unittest.skipUnless(os.name == "posix", "Dockerfile RUN requires a POSIX shell")
     def test_shell_run_instructions_parse(self):
         logical = self.text.replace("\\\n", " ")
         for line in logical.splitlines():

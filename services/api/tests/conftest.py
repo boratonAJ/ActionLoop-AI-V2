@@ -7,7 +7,9 @@ TEST_DIR=Path(tempfile.mkdtemp(prefix='actionloop-tests-'))
 os.environ.update(ACTIONLOOP_DATA_DIR=str(TEST_DIR),DATABASE_URL=f'sqlite:///{TEST_DIR / "test.db"}',
     DATABASE_URL_FILE='',ENVIRONMENT='test',DATA_MODE='synthetic',JWT_SECRET_KEY=secrets.token_urlsafe(64),
     JWT_SECRET_KEY_FILE='',ALLOWED_ORIGINS='http://testserver',ENABLE_LIVE_AI='false',APPROVE_SYNTHETIC_EGRESS='false',
-    AI_PROVIDER_MODE='openai',OPENAI_API_KEY='',OPENAI_API_KEY_FILE='',REDIS_URL='',REDIS_URL_FILE='',
+    # Shared fictional accounts exercise many requests in fast CI runs.
+    # Rate-limit tests set their own threshold and assert the 429 response.
+    AGENT_REQUESTS_PER_MINUTE='10000',AI_PROVIDER_MODE='openai',OPENAI_API_KEY='',OPENAI_API_KEY_FILE='',REDIS_URL='',REDIS_URL_FILE='',
     SEED_CREDENTIALS_JSON='',SEED_CREDENTIALS_FILE=str(TEST_DIR/'credentials.json'))
 from app.db import Base,engine,SessionLocal
 from app.models import *

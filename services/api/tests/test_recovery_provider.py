@@ -4,6 +4,7 @@ The provider is replaced by an in-process fake transport: no external request
 or paid token usage occurs in these tests.
 """
 import importlib.util, json, sqlite3
+from contextlib import closing
 from pathlib import Path
 import pytest
 import httpx
@@ -21,9 +22,17 @@ def test_all_bundled_source_files_reconcile():
     assert report['total_rows']==30505 and len(report['files'])==15
     assert not report['historical_project_data_included']
 
-def test_database_backup_restore_and_session_revocation(database,tmp_path):
+def test_database_backup_restore_and_session_revocation(actors,tmp_path,monkeypatch):
     data=tmp_path/'source';data.mkdir()
-    with sqlite3.connect(engine.url.database) as src, sqlite3.connect(data/'actionloop.db') as dst:src.backup(dst)
+    with closing(sqlite3.connect(engine.url.database)) as src, closing(sqlite3.connect(data/'actionloop.db')) as dst:
+        src.backup(dst)
+    connect = sqlite3.connect
+    connections = []
+    def track_connection(*args, **kwargs):
+        connection = connect(*args, **kwargs)
+        connections.append(connection)
+        return connection
+    monkeypatch.setattr(maintenance.sqlite3, 'connect', track_connection)
     (data/'reports').mkdir();(data/'reports/report.json').write_text('{"synthetic":true}')
     (data/'models').mkdir();(data/'models/test-metadata.json').write_text('{"synthetic_test_only":true}')
     # Plaintext secrets must not be picked up by archive recursion.
@@ -37,10 +46,14 @@ def test_database_backup_restore_and_session_revocation(database,tmp_path):
     assert restored['sessions_revoked']
     check=maintenance.database_check(tmp_path/'restored/actionloop.db')
     assert check['table_counts']==backup['database']['table_counts']
-    with sqlite3.connect(tmp_path/'restored/actionloop.db') as db:
+    with closing(sqlite3.connect(tmp_path/'restored/actionloop.db')) as db:
         assert db.execute('SELECT count(*) FROM sessions WHERE revoked=0').fetchone()[0]==0
     with pytest.raises(ValueError):maintenance.restore_backup(archive,tmp_path/'restored',True)
     with pytest.raises(ValueError):maintenance.restore_backup(archive,tmp_path/'other',False)
+    assert connections
+    for connection in connections:
+        with pytest.raises(sqlite3.ProgrammingError, match='closed database'):
+            connection.execute('SELECT 1')
 
 def _fake_provider(monkeypatch, response):
     for key,value in {'LIVE_AI':True,'AI_APPROVED':True,'OPENAI_KEY':'fictional-key-for-local-test',

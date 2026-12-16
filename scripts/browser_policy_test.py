@@ -16,7 +16,7 @@ def main():
     kw={'headless':True}
     if a.browser_executable:kw['executable_path']=a.browser_executable
     browser=getattr(pw,a.browser).launch(**kw);context=browser.new_context();page=context.new_page();page.set_default_timeout(15000);page.on('pageerror',lambda error:errors.append(str(error)))
-    response=page.goto(a.base_url,wait_until='networkidle');assert response and response.ok
+    response=page.goto(a.base_url,wait_until='domcontentloaded');assert response and response.ok
     assert 'content-security-policy' in response.headers;checks.append('Landing page loads over actual target origin with CSP')
     expect(page.get_by_role('button',name='Open workspace',exact=True)).to_be_visible()
     # Fetch below is native browser fetch on the actual origin, not Python HTTP.
