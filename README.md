@@ -127,7 +127,12 @@ For a shared HTTPS service, use a suitable host, DNS, private configuration, acc
 - [GitHub repository](https://github.com/boratonAJ/ActionLoop-AI-V2)
 - [Repository QR code](docs/actionloop-github-qr.png) (opens `http://localhost:8080` only on the device running the app; it is not a public access link)
 
-### Contributors
+### Group 3 members
+
+- [Olabode Ajayi](https://github.com/boratonAJ)
+- [Mariam Zain](https://github.com/mzain22-bot)
+- [Ria Mathur](https://github.com/RiaMathur25)
+- [Franbon Ahmed Mohammed](https://github.com/FranbonAhmed)
 
 Franbon Ahmed Mohammed and Ajayi Olabode contributed product, integration, verification, and documentation work. The [contribution record](docs/CONTRIBUTIONS.md) maps credited Git names and aliases to files, behavior, commits, and pull requests.
 
