@@ -896,9 +896,9 @@
       "sha256": "409aa0634cb8ba84ecc97c1ec3b521e55728f0362e2d27a3697f7bc5458261a5"
     },
     {
-      "bytes": 52851,
+      "bytes": 52981,
       "path": "scripts/browser_test.py",
-      "sha256": "269c9bb13dd41499ee683a1fe996be7fb4d837f2ce01166dc8b6a84938b112ec"
+      "sha256": "9cc7698aab3098bb5fc5f9ef0b6de4a3b599904e57dac0ab3efb23ce0ac71e74"
     },
     {
       "bytes": 4404,
