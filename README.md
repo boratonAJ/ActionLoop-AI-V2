@@ -36,10 +36,11 @@ Choose **Analyst** or **Administrator** and use the matching installation-genera
 
 Start on **Dashboard** with **2026-Q3** and reset the filters. Ask one of these questions through **Ask ActionLoop**.
 
-- “What changed in engagement this quarter?”
+- "Which team needs attention this quarter, and Why?"
 - “Do engagement and performance move together?” Choose attendance if asked to clarify the outcome.
 - “Which team should we check on first?”
 - “What could we try first?” Inspect the alternatives, guidance, and recommendation basis.
+- “What changed in engagement this quarter?”
 
 Use [the workload case](docs/guides/WORKLOAD_CASE.md) to continue through an independent approval, a fictional pilot, monitoring, evaluation, and a recorded disposition.
 
