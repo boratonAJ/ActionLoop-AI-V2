@@ -9,7 +9,7 @@ ActionLoop AI serves a React and TypeScript workspace from `apps/web`. The FastA
 | [Models](../../services/api/app/models.py) and [migrations](../../services/api/migrations/) | Relational records, explicit schema upgrades, and versioned evidence |
 | [Synthetic sources](../../data/synthetic/) and [source simulator](../../scripts/source_simulator.py) | Reproducible demo inputs and a local simulation of incremental source revisions |
 | [Native launcher](../../scripts/run_local.py) | One host process serves the app and API, backed by local SQLite. The launcher also starts the synthetic source service |
-| [Compose topology](../../docker-compose.yml) | PostgreSQL with pgvector, Redis, Celery workers and scheduling, API, local source simulator, and reverse proxy. A [production overlay](../../compose.production.yml) adds the HTTPS edge |
+| [Compose topology](../../deployment/compose/docker-compose.yml) | PostgreSQL with pgvector, Redis, Celery workers and scheduling, API, local source simulator, and reverse proxy. A [production overlay](../../deployment/compose/compose.production.yml) adds the HTTPS edge |
 
 ## From question to decision
 

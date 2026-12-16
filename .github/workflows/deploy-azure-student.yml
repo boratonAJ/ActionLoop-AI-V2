@@ -63,11 +63,11 @@ jobs:
       - name: Verify deployment script
         run: |
           echo "✓ Checking deployment script..."
-          if [ ! -f deploy-azure-student.sh ]; then
-            echo "❌ deploy-azure-student.sh not found"
+          if [ ! -f scripts/startup/deploy-azure-student.sh ]; then
+            echo "❌ scripts/startup/deploy-azure-student.sh not found"
             exit 1
           fi
-          chmod +x deploy-azure-student.sh
+          chmod +x scripts/startup/deploy-azure-student.sh
           chmod +x scripts/deploy_azure.py
           echo "✓ Deployment scripts ready"
 
@@ -136,7 +136,7 @@ jobs:
           docker --version
 
           # Check required files
-          required_files=("docker-compose.yml" "deploy-azure-student.sh" "scripts/deploy_azure.py")
+          required_files=("deployment/compose/docker-compose.yml" "scripts/startup/deploy-azure-student.sh" "scripts/deploy_azure.py")
           for file in "${required_files[@]}"; do
             if [ -f "$file" ]; then
               echo "✓ $file found"
@@ -149,7 +149,7 @@ jobs:
       - name: Validate Docker configuration
         run: |
           echo "🐳 Validating Docker Compose configuration..."
-          docker-compose -f docker-compose.yml config > /dev/null
+          docker compose --project-directory . -f deployment/compose/docker-compose.yml config --quiet
           echo "✓ Docker Compose configuration is valid"
 
       - name: Deploy to Azure

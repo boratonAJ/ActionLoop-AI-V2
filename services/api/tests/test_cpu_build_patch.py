@@ -112,7 +112,7 @@ class InstallerTests(unittest.TestCase):
         self.assertNotIn('--no-deps',semantic)
 
     def test_overlay_does_not_force_platform_or_database_change(self):
-        text=(ROOT/'compose.resources.yml').read_text()
+        text=(ROOT/'deployment/compose/compose.resources.yml').read_text()
         self.assertNotIn('platform:',text)
         self.assertNotIn('DATABASE_URL',text)
         self.assertIn('ACTIONLOOP_CPU_THREADS:-2',text)

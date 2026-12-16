@@ -64,8 +64,8 @@ def main():
         return {'result_count':len(r['results']),'embedding':s['embedding'],'scope':'actual PostgreSQL retrieval; query-plan, parity and restore gates remain independent'}
     def docker():
         env=ROOT/('.env.production' if a.target=='production' else '.env')
-        cmd=['docker','compose','--env-file',str(env),'-f',str(ROOT/'docker-compose.yml')]
-        if a.target=='production':cmd+=['-f',str(ROOT/'compose.production.yml')]
+        cmd=['docker','compose','--project-directory',str(ROOT),'--env-file',str(env),'-f',str(ROOT/'deployment/compose/docker-compose.yml')]
+        if a.target=='production':cmd+=['-f',str(ROOT/'deployment/compose/compose.production.yml')]
         try:r=subprocess.run(cmd+['ps','--format','json'],cwd=ROOT,capture_output=True,text=True,check=True)
         except FileNotFoundError:raise Blocked('Docker CLI is not installed.')
         raw=r.stdout.strip();rows=json.loads(raw) if raw.startswith('[') else [json.loads(line) for line in raw.splitlines() if line.strip()]

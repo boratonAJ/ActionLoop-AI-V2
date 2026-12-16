@@ -50,7 +50,7 @@ jobs:
           docker build --platform linux/amd64 --build-arg INSTALL_SEMANTIC=false -f services/api/Dockerfile -t "actionloop-api:$GITHUB_SHA" .
           docker build --platform linux/amd64 -f infrastructure/nginx/Dockerfile -t "actionloop-web:$GITHUB_SHA" .
           mkdir -p "$RUNNER_TEMP/actionloop-release"
-          git archive --format=tar.gz HEAD docker-compose.yml compose.aws.yml scripts/setup.py config/email.env.example infrastructure/aws/deploy.sh > "$RUNNER_TEMP/actionloop-release/source.tar.gz"
+          git archive --format=tar.gz HEAD deployment/compose/docker-compose.yml deployment/compose/compose.aws.yml scripts/setup.py config/email.env.example infrastructure/aws/deploy.sh > "$RUNNER_TEMP/actionloop-release/source.tar.gz"
           docker save "actionloop-api:$GITHUB_SHA" "actionloop-web:$GITHUB_SHA" | gzip > "$RUNNER_TEMP/actionloop-release/images.tar.gz"
           tar -czf "$RUNNER_TEMP/actionloop-bundle.tar.gz" -C "$RUNNER_TEMP/actionloop-release" source.tar.gz images.tar.gz
       - uses: aws-actions/configure-aws-credentials@v4

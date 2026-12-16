@@ -1,9 +1,9 @@
 {
   "release": "2.2.0",
-  "created_at": "2026-12-16T02:59:01.573605+00:00",
+  "created_at": "2026-12-16T23:41:58.557186+00:00",
   "format": "actionloop-release-sha256-v2",
   "production_certified": false,
-  "file_count": 311,
+  "file_count": 326,
   "files": [
     {
       "bytes": 225,
@@ -16,29 +16,34 @@
       "sha256": "451270c8afa3af113b1102f00c46529d4f15d2832ff5d5b15bfa26c182374833"
     },
     {
-      "bytes": 2685,
+      "bytes": 2811,
       "path": ".github/workflows/contracts.yml",
-      "sha256": "c01e11b9dbd853e81d566b81d62835db0f07793ccc85be15ac9369980bebdd09"
+      "sha256": "b35c45c6e5be247e55e3fc3cd887f526fe93a4a73aaa9ae0b01b2e48e438580b"
     },
     {
-      "bytes": 10578,
+      "bytes": 2868,
+      "path": ".github/workflows/deploy-aws.yml",
+      "sha256": "7e851ef5ce2fc771fd5d22ce74c56a24b8db89063cd4bbc4353a50a70c3ad0bc"
+    },
+    {
+      "bytes": 10698,
       "path": ".github/workflows/deploy-azure-student.yml",
-      "sha256": "28363e0d7cae348a6b2bc0367c7ac5ad8efd1b29deac414c105a26159b2a08d8"
+      "sha256": "86f09adb0ad1f2c3b2f64150b215aed3add1d266ee19e7d60fc24b9d074f3f8e"
     },
     {
-      "bytes": 6347,
+      "bytes": 6788,
       "path": ".github/workflows/deploy-ec2.yml",
-      "sha256": "5e9b6e2c0f2b201370de2b2e5d50d32e43d2c41aa35780b1c8985bbba56b1881"
+      "sha256": "ea692d6c9670bdf7650e6ec8511a3ce87ea6e3bcf621d9bfeb6f8ae556dddb28"
     },
     {
-      "bytes": 14076,
+      "bytes": 14139,
       "path": ".github/workflows/deploy-oci-cloud.yml",
-      "sha256": "63cfc7e6d46057c911b81ffce172c5917271995847bb18c0be5497c118be83e2"
+      "sha256": "b975eae84f38eaccceba97291c09936984cb5c1048f91756a10aafbdbfb6c8bd"
     },
     {
-      "bytes": 3335,
+      "bytes": 4217,
       "path": ".github/workflows/deploy-oracle-cloud.yml",
-      "sha256": "f42996d0bb0b4eb22319d59c7d619e9255881ee3cdb61c666e4498798c2bc37e"
+      "sha256": "cf6d5e8873d970914de3fab025a298de5dcadfc36d21970ced2e93624fb4994c"
     },
     {
       "bytes": 647,
@@ -61,24 +66,24 @@
       "sha256": "15baead4933af189374cf13f6b2cfbbb44fd07421b9f0ef9788f838981c6517c"
     },
     {
-      "bytes": 7245,
+      "bytes": 1066,
+      "path": "LICENSE",
+      "sha256": "50b5c5157d6af585388c6ad07536daa3d239c922fd7ce88069f20ea750769fc9"
+    },
+    {
+      "bytes": 624085,
+      "path": "Presentation/ActionLoopAiArchitecture.png",
+      "sha256": "f8df6fed5bf61cfec06fa80a379770f1875c891cf1952add3edec3a66f3618bc"
+    },
+    {
+      "bytes": 19056,
       "path": "README.md",
-      "sha256": "0a643eb8474e704424ccb231b25332f65cba8899371412ac412879c50aea8e41"
+      "sha256": "1b2950fe727ea4e7975a819606d86dd2fc0898e54ffe26a6c67e7f94452321da"
     },
     {
       "bytes": 476,
       "path": "START_HERE.md",
       "sha256": "64a54f682b48b373bcf21da4d9b84554b885febf02217894d5bdd5cb93bdf899"
-    },
-    {
-      "bytes": 161,
-      "path": "Start-ActionLoop.cmd",
-      "sha256": "283136c259613d7e3bc4eca565493cc48a0a3bb1880235d2f8d1be767d2d5193"
-    },
-    {
-      "bytes": 93,
-      "path": "Start-ActionLoop.ps1",
-      "sha256": "2ae47ddf56a7b4a65d73aa221405ceeb09129ad6f218ea6f89e91fa97e7873ee"
     },
     {
       "bytes": 922,
@@ -471,11 +476,6 @@
       "sha256": "3a23806d45f311d6d8d0db307552694d01e43dbe3e46809bdc9fb1d18e31d60a"
     },
     {
-      "bytes": 710,
-      "path": "compose.production.yml",
-      "sha256": "4b18eb2c7a069710168d88f8f92fd6a6b9b8ab68c92766fba1f7a5bcce416917"
-    },
-    {
       "bytes": 2984,
       "path": "config/email.env.example",
       "sha256": "bc240fef4066c7e880cec2eb9550a40f9c9bf09ef9dd910cb9f71320ec368458"
@@ -591,8 +591,23 @@
       "sha256": "e4ab01c9ca9698bdf0922e6ddef98edcb0b4979fdbc7dd445dbe59bf06a34b4c"
     },
     {
+      "bytes": 726,
+      "path": "deployment/compose/compose.aws.yml",
+      "sha256": "b7558c2965aacf228ab451900436c8fb58bc51dad360df3165598784f61272be"
+    },
+    {
+      "bytes": 710,
+      "path": "deployment/compose/compose.production.yml",
+      "sha256": "4b18eb2c7a069710168d88f8f92fd6a6b9b8ab68c92766fba1f7a5bcce416917"
+    },
+    {
+      "bytes": 983,
+      "path": "deployment/compose/compose.resources.yml",
+      "sha256": "907d5be543bb72dd05338b1a58eb42ba9e0efa0e1cfe9a9dabb0455f3708ed68"
+    },
+    {
       "bytes": 6947,
-      "path": "docker-compose.yml",
+      "path": "deployment/compose/docker-compose.yml",
       "sha256": "872ffff28c6c657a02f112e748d6eca51958fcd2813699cac4da387aec6e86da"
     },
     {
@@ -741,9 +756,9 @@
       "sha256": "2b3cf5f6e9adfb389bf1842acda17ba027be0cb8e587f29cc1a76f3be92f191d"
     },
     {
-      "bytes": 3168,
+      "bytes": 3206,
       "path": "docs/architecture/README.md",
-      "sha256": "374b8d143f0119a45a65c907dd9ff8ae1fb15968ce1a7e19c0ac99c05c418375"
+      "sha256": "4a4fd68e0fb34ae2899a8d4b4bf801f621bc5ddf6a1d251d1132390953f36497"
     },
     {
       "bytes": 1522,
@@ -761,14 +776,29 @@
       "sha256": "df11a43d27f32b02caea815841238f93e2bb9625e24a54cd887f54947184bbaa"
     },
     {
-      "bytes": 10584,
-      "path": "docs/deployment/NATIVE.md",
-      "sha256": "6366af928619a2ffbe5a8bd2ba305a62776316441fcdd3ef05350d6888741811"
+      "bytes": 11590,
+      "path": "docs/deployment/LOCAL.md",
+      "sha256": "beebed0aa1d8e2b020e83bc562ebbd1efedff4cdbfe21ad26288bd54a8176769"
     },
     {
-      "bytes": 2606,
+      "bytes": 10726,
+      "path": "docs/deployment/NATIVE.md",
+      "sha256": "9411977106a2bf9668dbf61ed6b37dfa7cf275d29d9eb1594b1847dfe1c5b0b8"
+    },
+    {
+      "bytes": 3211,
       "path": "docs/deployment/README.md",
-      "sha256": "878162e96568e0400f3c3a38cec817df3c3f04e4f923277eb3a2138f56546b7a"
+      "sha256": "3687184efea6707c501f7d463dc7b771ed211fb109977535fc63f8a87eba3b59"
+    },
+    {
+      "bytes": 1686,
+      "path": "docs/guides/QUICKSTART.md",
+      "sha256": "eebb8921fb8efa0455da64e4e886f9a102895a00e81bd6327c8ac5065c0ffbdf"
+    },
+    {
+      "bytes": 10717,
+      "path": "docs/guides/TROUBLESHOOTING.md",
+      "sha256": "4a9fe074dd1335bcad639093ac8a78cf9e21ca60411d5f66aeda0757e7a87ae2"
     },
     {
       "bytes": 5669,
@@ -911,6 +941,11 @@
       "sha256": "abf6de17b7f06ffc0b72247eb45bc2b74ce04cdd442f5c870e149a23b2fd4b84"
     },
     {
+      "bytes": 2625,
+      "path": "infrastructure/aws/deploy.sh",
+      "sha256": "7f6b65ab88fafdcc04aba7ea085f2af68a620c5338b8d0cd3af05c9665548ac3"
+    },
+    {
       "bytes": 122,
       "path": "infrastructure/caddy/Caddyfile",
       "sha256": "11a642f406d94b4d5884ca8addeac257ee0c2b317db0f043ad16dea5aabc78aa"
@@ -936,9 +971,9 @@
       "sha256": "b87538bfbee0e0d1c4459c7bfca2670b5575db71956fb607f2b3aa34eef21255"
     },
     {
-      "bytes": 9275,
+      "bytes": 9345,
       "path": "scripts/acceptance.py",
-      "sha256": "edd03eb42858f392b966df8e76e900f1f1cef2cec6ad1bc2e008286f734802f7"
+      "sha256": "30190f55b80d69f750e6f3589078c85d33c8f3fbf6ccfb5e3182438178c663c6"
     },
     {
       "bytes": 4824,
@@ -971,9 +1006,9 @@
       "sha256": "7fde670b71208376ef895697c32af5706b8c09116ceed274e9656f719020bcf8"
     },
     {
-      "bytes": 3610,
+      "bytes": 3675,
       "path": "scripts/deploy.py",
-      "sha256": "dae76614ec32e701ac7a51e63ab634c9f512943e0c247d0b8727133db369bef9"
+      "sha256": "fb1bbe5e75749accad7208429ab0f2703d785c4ce301fd6ddf10227508863c8b"
     },
     {
       "bytes": 26271,
@@ -1021,9 +1056,9 @@
       "sha256": "7de6ee23070e4685b472d68ff3a022913e16c03ed3c5c989adea7fbf3bad431e"
     },
     {
-      "bytes": 4892,
+      "bytes": 4962,
       "path": "scripts/postgres_recovery.py",
-      "sha256": "4d876e80f554daa3614ba6d5fa934c00d6cee2c1304060dac24b7a472f4a022b"
+      "sha256": "8931da8cb831e6ab806da65881662041a9c1c5dbab534f7e717bfe4392877367"
     },
     {
       "bytes": 3985,
@@ -1041,6 +1076,16 @@
       "sha256": "3de008b8b8b5204394bc13261ed2098bdcc06a0be7dc0e54446a6b699af17761"
     },
     {
+      "bytes": 2951,
+      "path": "scripts/setup-ec2-instance.sh",
+      "sha256": "0bbff0e21943c611a4033125e4a97d32ec84241e182d3c03c3476d8106c1ca57"
+    },
+    {
+      "bytes": 4060,
+      "path": "scripts/setup-oracle-cloud-instance.sh",
+      "sha256": "bf9e615d0e7c9fcfe8c4ed5a5a816e59e7a1986332ab2b085ddd52f001c75578"
+    },
+    {
       "bytes": 3369,
       "path": "scripts/setup.py",
       "sha256": "f99ebf27c13c60adc77b12eb17e74341276f8cd7380a2cb63c9d2c96ef272b7b"
@@ -1049,6 +1094,31 @@
       "bytes": 4441,
       "path": "scripts/source_simulator.py",
       "sha256": "855db2c64320986764a758b30f11a95d6019b1e4b84aefd8f2b765e21b7ba73e"
+    },
+    {
+      "bytes": 166,
+      "path": "scripts/startup/Start-ActionLoop.cmd",
+      "sha256": "eda53dc907eecec11eaac34ecb3a0e92091ba8fc90875b4c251f47cde506accc"
+    },
+    {
+      "bytes": 113,
+      "path": "scripts/startup/Start-ActionLoop.ps1",
+      "sha256": "bc4fa09052c97484951ba0a25726239fe5f8443abd24b5e098bdd9b33ba6fae1"
+    },
+    {
+      "bytes": 2514,
+      "path": "scripts/startup/deploy-azure-student.cmd",
+      "sha256": "618322fa7c80846df49c42ffb373649408e0070bd06376476839722a7c41f34f"
+    },
+    {
+      "bytes": 3443,
+      "path": "scripts/startup/deploy-azure-student.sh",
+      "sha256": "817fff57e9d9216f4e6d77be84a74a13c37f74b0020e06e26d5009cb881d1eb0"
+    },
+    {
+      "bytes": 92,
+      "path": "scripts/startup/start-actionloop.sh",
+      "sha256": "2f75cedf970b4356786c190ddbbaa59134529bb904c1a409dffff39077e0b301"
     },
     {
       "bytes": 15878,
@@ -1106,6 +1176,11 @@
       "sha256": "15d0255f3bfeee21600e0ad3c00108e31404e4e7db4b049e3732f9c29fbeb49e"
     },
     {
+      "bytes": 4311,
+      "path": "scripts/tests/test_deployment_layout.py",
+      "sha256": "14ea495d65c3b90cd288c67947be9780df404a5a6975b4249f0d21bf79ae46d5"
+    },
+    {
       "bytes": 3430,
       "path": "scripts/tests/test_import_installation.py",
       "sha256": "156893a118cd88b615f29eddd63cded4fa6d6690323d6959e05e1c4183f38324"
@@ -1119,6 +1194,11 @@
       "bytes": 10232,
       "path": "scripts/trust_evaluation/reference.py",
       "sha256": "635f9f29d9a0357760e5082dcf3178796dca9c78374869b36304aa87b2d68952"
+    },
+    {
+      "bytes": 2018,
+      "path": "scripts/upgrade-docker-oracle.sh",
+      "sha256": "9f7f68581305476097a5bd2b3717b2caa31c444b0773c0c2a87a649688094503"
     },
     {
       "bytes": 1050,
@@ -1451,9 +1531,9 @@
       "sha256": "efeed7caa2ff5212829535f92150e5207f292c92e8f30f74e40add58a9977ada"
     },
     {
-      "bytes": 5238,
+      "bytes": 5257,
       "path": "services/api/tests/test_cpu_build_patch.py",
-      "sha256": "8d83b38ed9d38aa86e0a900e62d5310a4168780d468033db8ccb30b199bea361"
+      "sha256": "55a1b12b1f0f092799633755f5350fbd7ed0ea12aa051d3febc09335b20ff76b"
     },
     {
       "bytes": 8072,
@@ -1554,11 +1634,6 @@
       "bytes": 20505,
       "path": "services/api/tests/test_upgrade.py",
       "sha256": "f727ff703a4dba5886f54beffa2f5e9e31b59f3b200d02dea2754c8e9e07b285"
-    },
-    {
-      "bytes": 86,
-      "path": "start-actionloop.sh",
-      "sha256": "d53f92a080fe8058489cec267f93a67710e7238f4a55a4882f0d06bebc88ecad"
     }
   ],
   "integrity_notice": "Hashes detect accidental change; this is not an independently signed software supply-chain attestation."

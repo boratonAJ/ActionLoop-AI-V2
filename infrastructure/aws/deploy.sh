@@ -37,8 +37,8 @@ if ! grep -qx 'ENVIRONMENT=local' "$state/.env" ||
 fi
 export AWS_IMAGE_TAG="$revision"
 docker load --input "$bundle/images.tar.gz"
-dc=(docker compose --project-name actionloop-aws --env-file "$release/.env"
-    -f "$release/docker-compose.yml" -f "$release/compose.aws.yml")
+dc=(docker compose --project-name actionloop-aws --project-directory "$release" --env-file "$release/.env"
+    -f "$release/deployment/compose/docker-compose.yml" -f "$release/deployment/compose/compose.aws.yml")
 "${dc[@]}" config --quiet
 "${dc[@]}" pull db redis
 # Stop writers before schema migrations; failed migrations require operator review.

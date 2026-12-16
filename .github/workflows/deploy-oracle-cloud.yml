@@ -28,31 +28,31 @@ jobs:
         run: python scripts/setup.py
 
       - name: Clean up old containers
-        run: docker compose down || true
+        run: docker compose --project-directory . -f deployment/compose/docker-compose.yml down || true
 
       - name: Build Docker images
-        run: docker compose build
+        run: docker compose --project-directory . -f deployment/compose/docker-compose.yml build
 
       - name: Start database and redis
-        run: docker compose up -d --wait db redis
+        run: docker compose --project-directory . -f deployment/compose/docker-compose.yml up -d --wait db redis
 
       - name: Run initialize service
-        run: docker compose run --rm initialize
+        run: docker compose --project-directory . -f deployment/compose/docker-compose.yml run --rm initialize
 
       - name: Start all services
-        run: docker compose up -d --wait
+        run: docker compose --project-directory . -f deployment/compose/docker-compose.yml up -d --wait
 
       - name: Verify deployment health
         run: |
           echo "Verifying deployment health..."
-          docker compose ps
+          docker compose --project-directory . -f deployment/compose/docker-compose.yml ps
 
           echo ""
           echo "Checking API health..."
           for i in {1..15}; do
-            if docker compose exec -T api python -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/health", timeout=4)' > /dev/null 2>&1; then
+            if docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T api python -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/health", timeout=4)' > /dev/null 2>&1; then
               echo "✅ API is healthy"
-              docker compose logs api | tail -10
+              docker compose --project-directory . -f deployment/compose/docker-compose.yml logs api | tail -10
               exit 0
             fi
             echo "Attempt $i/15: Waiting for API..."
@@ -61,7 +61,7 @@ jobs:
 
           echo "❌ API health check failed"
           echo "API logs:"
-          docker compose logs api | tail -20
+          docker compose --project-directory . -f deployment/compose/docker-compose.yml logs api | tail -20
           exit 1
 
       - name: Generate deployment output
@@ -88,19 +88,19 @@ jobs:
           mkdir -p ./debug-logs
 
           echo "Docker Compose Status:" > ./debug-logs/docker-status.log
-          docker compose ps >> ./debug-logs/docker-status.log 2>&1
+          docker compose --project-directory . -f deployment/compose/docker-compose.yml ps >> ./debug-logs/docker-status.log 2>&1
 
           echo "Full Logs:" > ./debug-logs/docker-logs.log
-          docker compose logs >> ./debug-logs/docker-logs.log 2>&1
+          docker compose --project-directory . -f deployment/compose/docker-compose.yml logs >> ./debug-logs/docker-logs.log 2>&1
 
           echo "Database Logs:" > ./debug-logs/db.log
-          docker compose logs db >> ./debug-logs/db.log 2>&1
+          docker compose --project-directory . -f deployment/compose/docker-compose.yml logs db >> ./debug-logs/db.log 2>&1
 
           echo "API Logs:" > ./debug-logs/api.log
-          docker compose logs api >> ./debug-logs/api.log 2>&1
+          docker compose --project-directory . -f deployment/compose/docker-compose.yml logs api >> ./debug-logs/api.log 2>&1
 
           echo "Initialize Logs:" > ./debug-logs/initialize.log
-          docker compose logs initialize >> ./debug-logs/initialize.log 2>&1
+          docker compose --project-directory . -f deployment/compose/docker-compose.yml logs initialize >> ./debug-logs/initialize.log 2>&1
 
       - name: Upload debug artifacts
         if: failure()

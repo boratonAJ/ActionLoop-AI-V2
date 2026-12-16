@@ -10,7 +10,7 @@ Use Python 3.13. Windows:
 py -3.13 scripts/run_local.py
 ```
 
-Or double-click `Start-ActionLoop.cmd`. macOS/Linux:
+Or double-click `scripts/startup/Start-ActionLoop.cmd`. macOS/Linux:
 
 ```bash
 python3.13 scripts/run_local.py
@@ -38,8 +38,8 @@ On macOS substitute `python3.13` and the old folder path. The import takes a SQL
 For an existing Docker installation, retain the same Compose project name and PostgreSQL/Redis named volumes, and back up the database before proceeding. v1 used a host `.local` bind mount for application artifacts; v2 uses the `appdata` named volume. Stop v1 writers, copy its private `.env` and `.local/credentials.json` into the clean v2 folder, run `scripts/setup.py`, set `V1_DATA_DIR` in `.env` to the absolute old `.local` path, then run:
 
 ```bash
-docker compose build api
-docker compose --profile tooling run --rm --no-deps import-v1-artifacts
+docker compose --project-directory . -f deployment/compose/docker-compose.yml build api
+docker compose --project-directory . -f deployment/compose/docker-compose.yml --profile tooling run --rm --no-deps import-v1-artifacts
 python scripts/deploy.py local
 ```
 

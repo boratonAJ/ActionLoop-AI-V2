@@ -8,8 +8,8 @@ import argparse,hashlib,io,json,os,subprocess,uuid,zipfile
 ROOT=Path(__file__).resolve().parents[1]
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('action',choices=['backup','verify-restore']);p.add_argument('--target',choices=['local','production'],default='local');p.add_argument('--file',type=Path,required=True);p.add_argument('--confirm-writers-stopped',action='store_true');a=p.parse_args()
- env=ROOT/('.env.production' if a.target=='production' else '.env');cmd=['docker','compose','--env-file',str(env),'-f',str(ROOT/'docker-compose.yml')]
- if a.target=='production':cmd+=['-f',str(ROOT/'compose.production.yml')]
+ env=ROOT/('.env.production' if a.target=='production' else '.env');cmd=['docker','compose','--project-directory',str(ROOT),'--env-file',str(env),'-f',str(ROOT/'deployment/compose/docker-compose.yml')]
+ if a.target=='production':cmd+=['-f',str(ROOT/'deployment/compose/compose.production.yml')]
  def run(tail,data=None):return subprocess.run(cmd+tail,input=data,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True,cwd=ROOT).stdout
  if a.action=='backup':
   if not a.confirm_writers_stopped:p.error('Stop web/API/worker/scheduler writers first; supply --confirm-writers-stopped.')

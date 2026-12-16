@@ -1,5 +1,5 @@
 # OPTIONAL overlay. Include it LAST in every Compose command when using it.
-# Example: docker compose -f docker-compose.yml -f compose.resources.yml up -d
+# Example from the repository root: docker compose --project-directory . -f deployment/compose/docker-compose.yml -f deployment/compose/compose.resources.yml up -d
 # This changes thread/process parallelism, NOT hard CPU/RAM limits or architecture.
 # Values in .env alone do not reach containers unless passed through this overlay.
 x-compute: &compute

@@ -20,6 +20,14 @@ python scripts/deploy.py local --action down
 
 The down command preserves named volumes. See [target acceptance and recovery](../release-v2/DEPLOYMENT_AND_ACCEPTANCE.md) for container checks and the PostgreSQL backup and restore procedure.
 
+The base Compose file and overlays are in [deployment/compose](../../deployment/compose/). For direct Compose commands, run from the repository root and pass `--project-directory .` to preserve the original project name and resolve paths relative to the repository:
+
+```bash
+docker compose --project-directory . -f deployment/compose/docker-compose.yml config --quiet
+```
+
+Include `-f deployment/compose/compose.resources.yml` for the optional resource overlay, or `-f deployment/compose/compose.production.yml` for production. Pass the corresponding `--env-file` when using a non-default configuration.
+
 ## Shared service on a suitable host
 
 Use a maintained Docker-capable host, DNS for the service, persistent volumes, protected secrets, and backups. Set up network access for intended users and restrict administrative access. The production overlay uses a Caddy HTTPS edge and secure cookies. Keep internal application, database, and Redis ports private. Replace the reserved example name with your actual domain:

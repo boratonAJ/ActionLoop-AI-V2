@@ -1,3 +1,3 @@
 $ErrorActionPreference = "Stop"
-Set-Location $PSScriptRoot
+Set-Location (Join-Path $PSScriptRoot "../..")
 python scripts/run_local.py @args

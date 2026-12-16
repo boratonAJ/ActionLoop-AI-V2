@@ -32,8 +32,8 @@ def main():
         mode=effective_data_mode(env,a.data_mode)
         set_values(env,{'ENVIRONMENT':'production','COOKIE_SECURE':'true','DATA_MODE':mode,'SEED_SYNTHETIC':'true' if mode=='synthetic' else 'false'})
     if not env.exists():p.error('Configuration does not exist; run the up action first.')
-    command=['docker','compose','--env-file',env,'-f',ROOT/'docker-compose.yml']
-    if a.target=='production':command+=['-f',ROOT/'compose.production.yml']
+    command=['docker','compose','--project-directory',ROOT,'--env-file',env,'-f',ROOT/'deployment/compose/docker-compose.yml']
+    if a.target=='production':command+=['-f',ROOT/'deployment/compose/compose.production.yml']
     run(['docker','version']);run(command+['config','--quiet'])
     if a.action=='up':
         if a.semantic:

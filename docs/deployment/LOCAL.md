@@ -8,7 +8,7 @@ Deploy and run ActionLoop AI locally using Docker Compose for development and te
 ```bash
 # Check Docker
 docker --version    # Should be 20.10+
-docker-compose --version  # Should be 2.0+
+docker compose version  # Should be 2.0+
 
 # Or use Docker Desktop (includes both)
 ```
@@ -18,7 +18,7 @@ docker-compose --version  # Should be 2.0+
 cd ActionLoop-AI-V2
 
 # Start all services
-docker-compose up -d
+docker compose --project-directory . -f deployment/compose/docker-compose.yml up -d
 
 # Verify health
 curl http://localhost:8000/api/health
@@ -26,10 +26,10 @@ curl http://localhost:8000/api/health
 
 ### Stop Application
 ```bash
-docker-compose down
+docker compose --project-directory . -f deployment/compose/docker-compose.yml down
 
 # Stop and remove data (clean slate)
-docker-compose down -v
+docker compose --project-directory . -f deployment/compose/docker-compose.yml down -v
 ```
 
 ---
@@ -93,37 +93,37 @@ See `credentials.local.txt` in repository root for all 11 demo accounts.
 
 ```bash
 # Start all services
-docker-compose up -d
+docker compose --project-directory . -f deployment/compose/docker-compose.yml up -d
 
 # View real-time logs
-docker-compose logs -f
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs -f
 
 # View logs for specific service
-docker-compose logs -f api
-docker-compose logs -f web
-docker-compose logs -f db
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs -f api
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs -f web
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs -f db
 
 # Check service status
-docker-compose ps
+docker compose --project-directory . -f deployment/compose/docker-compose.yml ps
 
 # Restart services
-docker-compose restart
-docker-compose restart api  # Restart one service
+docker compose --project-directory . -f deployment/compose/docker-compose.yml restart
+docker compose --project-directory . -f deployment/compose/docker-compose.yml restart api  # Restart one service
 
 # Stop all services (keep data)
-docker-compose stop
+docker compose --project-directory . -f deployment/compose/docker-compose.yml stop
 
 # Stop and remove containers (keep data)
-docker-compose down
+docker compose --project-directory . -f deployment/compose/docker-compose.yml down
 
 # Stop and remove everything (delete data)
-docker-compose down -v
+docker compose --project-directory . -f deployment/compose/docker-compose.yml down -v
 
 # View service configuration
-docker-compose config
+docker compose --project-directory . -f deployment/compose/docker-compose.yml config
 
 # Validate docker-compose.yml
-docker-compose config --quiet
+docker compose --project-directory . -f deployment/compose/docker-compose.yml config --quiet
 ```
 
 ---
@@ -136,7 +136,7 @@ docker-compose config --quiet
 psql -h localhost -U actionloop -d actionloop
 
 # From Docker container
-docker-compose exec db psql -U actionloop -d actionloop
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec db psql -U actionloop -d actionloop
 
 # Common queries
 SELECT * FROM analyses;
@@ -149,7 +149,7 @@ SELECT * FROM users;
 redis-cli
 
 # From Docker container
-docker-compose exec redis redis-cli
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec redis redis-cli
 
 # Common commands
 PING                  # Test connection
@@ -164,7 +164,7 @@ FLUSHDB              # Clear database
 ### Services won't start
 ```bash
 # Check logs
-docker-compose logs
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs
 
 # Verify ports are available
 lsof -i :8000  # Check port 8000
@@ -179,26 +179,26 @@ kill -9 <PID>
 ### Database connection issues
 ```bash
 # Restart database
-docker-compose restart db
+docker compose --project-directory . -f deployment/compose/docker-compose.yml restart db
 
 # Check database logs
-docker-compose logs db
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs db
 
 # Reset database
-docker-compose down -v
-docker-compose up -d
+docker compose --project-directory . -f deployment/compose/docker-compose.yml down -v
+docker compose --project-directory . -f deployment/compose/docker-compose.yml up -d
 ```
 
 ### API not responding
 ```bash
 # Check API logs
-docker-compose logs -f api
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs -f api
 
 # Test API directly
-docker-compose exec -T api curl http://localhost:8000/api/health
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T api curl http://localhost:8000/api/health
 
 # Restart API
-docker-compose restart api
+docker compose --project-directory . -f deployment/compose/docker-compose.yml restart api
 ```
 
 ### Memory issues
@@ -236,10 +236,10 @@ docker volume rm actionloop_ai_unified_appdata
 ### Backup Data
 ```bash
 # Backup PostgreSQL
-docker-compose exec db pg_dump -U actionloop actionloop > backup.sql
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec db pg_dump -U actionloop actionloop > backup.sql
 
 # Restore PostgreSQL
-docker-compose exec -T db psql -U actionloop actionloop < backup.sql
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T db psql -U actionloop actionloop < backup.sql
 ```
 
 ---
@@ -252,48 +252,48 @@ docker-compose exec -T db psql -U actionloop actionloop < backup.sql
 ```bash
 # Edit code in apps/api/
 # Changes are auto-reloaded (see docker-compose.yml volumes)
-docker-compose logs -f api  # Watch for changes
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs -f api  # Watch for changes
 
 # If not auto-reloading:
-docker-compose restart api
+docker compose --project-directory . -f deployment/compose/docker-compose.yml restart api
 ```
 
 **Frontend (React/TypeScript):**
 ```bash
 # Edit code in apps/web/
 # Changes trigger rebuild (npm run dev watches)
-docker-compose logs -f web  # Watch for build
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs -f web  # Watch for build
 
 # If not updating:
-docker-compose restart web
+docker compose --project-directory . -f deployment/compose/docker-compose.yml restart web
 ```
 
 **Database (Alembic migrations):**
 ```bash
 # Create migration
-docker-compose exec -T api alembic revision --autogenerate -m "description"
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T api alembic revision --autogenerate -m "description"
 
 # Apply migrations
-docker-compose exec -T api alembic upgrade head
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T api alembic upgrade head
 
 # Check migration status
-docker-compose exec -T api alembic current
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T api alembic current
 ```
 
 ### Testing
 
 ```bash
 # Run tests in container
-docker-compose exec api pytest
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec api pytest
 
 # Run specific test
-docker-compose exec api pytest tests/test_health.py
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec api pytest tests/test_health.py
 
 # Run with coverage
-docker-compose exec api pytest --cov
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec api pytest --cov
 
 # Run frontend tests
-docker-compose exec web npm test
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec web npm test
 ```
 
 ---
@@ -324,8 +324,8 @@ SEED_SYNTHETIC=true
 
 Modify `.env` and restart services:
 ```bash
-docker-compose restart api
-docker-compose restart web
+docker compose --project-directory . -f deployment/compose/docker-compose.yml restart api
+docker compose --project-directory . -f deployment/compose/docker-compose.yml restart web
 ```
 
 ---
@@ -338,7 +338,7 @@ docker-compose restart web
 docker stats
 
 # Service status
-docker-compose ps
+docker compose --project-directory . -f deployment/compose/docker-compose.yml ps
 
 # Network traffic
 docker network inspect actionloop_ai_unified_default
@@ -347,17 +347,17 @@ docker network inspect actionloop_ai_unified_default
 ### Logs
 ```bash
 # All services
-docker-compose logs
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs
 
 # Follow logs
-docker-compose logs -f
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs -f
 
 # Tail last 100 lines
-docker-compose logs --tail=100
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs --tail=100
 
 # Specific time range
-docker-compose logs --since 10m
-docker-compose logs --until 5m
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs --since 10m
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs --until 5m
 ```
 
 ---
@@ -379,7 +379,7 @@ services:
 ```bash
 # Use BuildKit
 export DOCKER_BUILDKIT=1
-docker-compose build
+docker compose --project-directory . -f deployment/compose/docker-compose.yml build
 ```
 
 ### Cache Optimization
@@ -411,9 +411,9 @@ For production, see deployment guides for your platform.
 |-------|----------|
 | "Port already in use" | Kill process: `lsof -i :8000 \| grep -v COMMAND \| awk '{print $2}' \| xargs kill` |
 | "Docker daemon not running" | Start Docker Desktop or Docker daemon |
-| "Cannot connect to database" | Check DB logs: `docker-compose logs db` |
-| "Frontend not updating" | Clear browser cache and restart: `docker-compose restart web` |
-| "API returning 500 errors" | Check API logs: `docker-compose logs -f api` |
+| "Cannot connect to database" | Check DB logs: `docker compose --project-directory . -f deployment/compose/docker-compose.yml logs db` |
+| "Frontend not updating" | Clear browser cache and restart: `docker compose --project-directory . -f deployment/compose/docker-compose.yml restart web` |
+| "API returning 500 errors" | Check API logs: `docker compose --project-directory . -f deployment/compose/docker-compose.yml logs -f api` |
 | "Out of disk space" | Clean up: `docker system prune -a` |
 
 ---
@@ -421,7 +421,7 @@ For production, see deployment guides for your platform.
 ## 🔗 Related
 
 - [docs/README.md](../README.md) - Documentation hub
-- [docker-compose.yml](../../docker-compose.yml) - Service configuration
+- [docker-compose.yml](../../deployment/compose/docker-compose.yml) - Service configuration
 - [.env.example](../../.env.example) - Environment template
 - [credentials.local.txt](../../credentials.local.txt) - Demo accounts
 

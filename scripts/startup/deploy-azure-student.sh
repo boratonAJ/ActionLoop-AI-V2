@@ -1,8 +1,9 @@
 #!/bin/bash
 # Quick-start deployment script for ActionLoop AI on Azure for Students
-# Usage: chmod +x deploy-azure-student.sh && ./deploy-azure-student.sh
+# Usage: bash scripts/startup/deploy-azure-student.sh
 
 set -e
+cd "$(dirname "$0")/../.."
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'

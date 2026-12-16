@@ -1,8 +1,9 @@
 @echo off
 REM Quick-start deployment script for ActionLoop AI on Azure for Students
-REM Usage: deploy-azure-student.cmd
+REM Usage: scripts\startup\deploy-azure-student.cmd
 
 setlocal enabledelayedexpansion
+cd /d "%~dp0..\.."
 
 echo.
 echo ================================================================

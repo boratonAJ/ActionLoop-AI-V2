@@ -11,7 +11,7 @@ Solutions for common issues.
 
 # Verify
 docker --version
-docker-compose --version
+docker compose version
 ```
 
 ### Port already in use
@@ -23,8 +23,8 @@ lsof -i :8000
 kill -9 <PID>
 
 # Or restart Docker
-docker-compose down
-docker-compose up -d
+docker compose --project-directory . -f deployment/compose/docker-compose.yml down
+docker compose --project-directory . -f deployment/compose/docker-compose.yml up -d
 ```
 
 ### Cannot connect to Docker daemon
@@ -44,36 +44,36 @@ sudo systemctl restart docker  # Linux
 ### Cannot connect to database
 ```bash
 # Check if database container is running
-docker-compose ps | grep db
+docker compose --project-directory . -f deployment/compose/docker-compose.yml ps | grep db
 
 # Restart database
-docker-compose restart db
+docker compose --project-directory . -f deployment/compose/docker-compose.yml restart db
 
 # Check logs
-docker-compose logs db
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs db
 ```
 
 ### Database locked
 ```bash
 # Restart database
-docker-compose restart db
+docker compose --project-directory . -f deployment/compose/docker-compose.yml restart db
 
 # Or reset completely
-docker-compose down -v
-docker-compose up -d
+docker compose --project-directory . -f deployment/compose/docker-compose.yml down -v
+docker compose --project-directory . -f deployment/compose/docker-compose.yml up -d
 ```
 
 ### Migration errors
 ```bash
 # Check current migration status
-docker-compose exec -T api alembic current
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T api alembic current
 
 # View migration history
-docker-compose exec -T api alembic history
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T api alembic history
 
 # Reset migrations (caution: deletes data)
-docker-compose exec -T api alembic downgrade base
-docker-compose exec -T api alembic upgrade head
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T api alembic downgrade base
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T api alembic upgrade head
 ```
 
 ---
@@ -83,31 +83,31 @@ docker-compose exec -T api alembic upgrade head
 ### Cannot reach http://localhost:8000
 ```bash
 # Check if API is running
-docker-compose ps | grep api
+docker compose --project-directory . -f deployment/compose/docker-compose.yml ps | grep api
 
 # Check API logs
-docker-compose logs api
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs api
 
 # Verify port mapping
-docker-compose port api 8000
+docker compose --project-directory . -f deployment/compose/docker-compose.yml port api 8000
 
 # Test from container
-docker-compose exec -T api curl http://localhost:8000/api/health
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T api curl http://localhost:8000/api/health
 ```
 
 ### Cannot reach http://localhost:8080
 ```bash
 # Check if web UI is running
-docker-compose ps | grep web
+docker compose --project-directory . -f deployment/compose/docker-compose.yml ps | grep web
 
 # Check web logs
-docker-compose logs web
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs web
 
 # Verify port mapping
-docker-compose port web 8080
+docker compose --project-directory . -f deployment/compose/docker-compose.yml port web 8080
 
 # Test from container
-docker-compose exec -T web curl http://localhost:8080
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T web curl http://localhost:8080
 ```
 
 ### Timeout errors
@@ -120,8 +120,8 @@ healthcheck:
   retries: 3
 
 # Restart
-docker-compose down
-docker-compose up -d
+docker compose --project-directory . -f deployment/compose/docker-compose.yml down
+docker compose --project-directory . -f deployment/compose/docker-compose.yml up -d
 ```
 
 ---
@@ -131,7 +131,7 @@ docker-compose up -d
 ### API returning 500 errors
 ```bash
 # Check API logs
-docker-compose logs -f api
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs -f api
 
 # Common causes:
 # 1. Database connection failed
@@ -139,7 +139,7 @@ docker-compose logs -f api
 # 3. Environment variables missing
 
 # Verify connections
-docker-compose exec -T api python -c "
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T api python -c "
 import os
 print('DB:', os.getenv('DATABASE_URL'))
 print('Redis:', os.getenv('REDIS_URL'))
@@ -149,19 +149,19 @@ print('Redis:', os.getenv('REDIS_URL'))
 ### Web UI not loading
 ```bash
 # Check web logs
-docker-compose logs -f web
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs -f web
 
 # Clear browser cache
 # Try private/incognito window
 
 # Check if API is accessible from web
-docker-compose exec -T web curl http://api:8000/api/health
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T web curl http://api:8000/api/health
 ```
 
 ### Services won't start
 ```bash
 # Check all logs
-docker-compose logs
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs
 
 # Common issues:
 # 1. Port conflict
@@ -169,8 +169,8 @@ docker-compose logs
 # 3. Invalid configuration
 
 # Full restart
-docker-compose down -v
-docker-compose up -d
+docker compose --project-directory . -f deployment/compose/docker-compose.yml down -v
+docker compose --project-directory . -f deployment/compose/docker-compose.yml up -d
 ```
 
 ---
@@ -183,26 +183,26 @@ docker-compose up -d
 docker volume ls | grep actionloop
 
 # If missing, data is lost
-# To prevent: docker-compose down (not down -v)
+# To prevent: docker compose --project-directory . -f deployment/compose/docker-compose.yml down (not down -v)
 ```
 
 ### Backup database
 ```bash
 # Backup
-docker-compose exec db pg_dump -U actionloop actionloop > backup.sql
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec db pg_dump -U actionloop actionloop > backup.sql
 
 # Restore
-docker-compose exec -T db psql -U actionloop actionloop < backup.sql
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T db psql -U actionloop actionloop < backup.sql
 ```
 
 ### Database corruption
 ```bash
 # Check database integrity
-docker-compose exec -T db psql -U actionloop -c "VACUUM ANALYZE;"
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T db psql -U actionloop -c "VACUUM ANALYZE;"
 
 # If corrupt, full reset:
-docker-compose down -v
-docker-compose up -d
+docker compose --project-directory . -f deployment/compose/docker-compose.yml down -v
+docker compose --project-directory . -f deployment/compose/docker-compose.yml up -d
 # Data is lost, app reinitializes
 ```
 
@@ -213,13 +213,13 @@ docker-compose up -d
 ### Cannot login with demo credentials
 ```bash
 # Verify user exists
-docker-compose exec -T db psql -U actionloop -c "SELECT * FROM users LIMIT 1;"
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T db psql -U actionloop -c "SELECT * FROM users LIMIT 1;"
 
 # Check password format
 # Should be in format: email@domain / password
 
 # Reinitialize demo accounts
-docker-compose restart initialize
+docker compose --project-directory . -f deployment/compose/docker-compose.yml restart initialize
 ```
 
 ### Session errors
@@ -228,11 +228,11 @@ docker-compose restart initialize
 # Private/incognito window
 
 # Check Redis
-docker-compose exec -T redis redis-cli DBSIZE
-docker-compose exec -T redis redis-cli FLUSHDB
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T redis redis-cli DBSIZE
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T redis redis-cli FLUSHDB
 
 # Restart
-docker-compose restart api
+docker compose --project-directory . -f deployment/compose/docker-compose.yml restart api
 ```
 
 ---
@@ -246,10 +246,10 @@ docker stats
 
 # Identify heavy service
 # Restart it
-docker-compose restart api
+docker compose --project-directory . -f deployment/compose/docker-compose.yml restart api
 
 # Check logs for errors
-docker-compose logs api
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs api
 ```
 
 ### High memory usage
@@ -323,7 +323,7 @@ ping <PUBLIC_IP>
 
 # SSH in and check services
 ssh -i ~/.ssh/id_rsa ubuntu@<PUBLIC_IP>
-docker-compose ps
+docker compose --project-directory . -f deployment/compose/docker-compose.yml ps
 ```
 
 ---
@@ -336,36 +336,36 @@ docker-compose ps
 DEBUG=true
 
 # Restart
-docker-compose down
-docker-compose up -d
+docker compose --project-directory . -f deployment/compose/docker-compose.yml down
+docker compose --project-directory . -f deployment/compose/docker-compose.yml up -d
 ```
 
 ### View detailed logs
 ```bash
 # All services
-docker-compose logs
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs
 
 # Since specific time
-docker-compose logs --since 10m
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs --since 10m
 
 # Tail specific service
-docker-compose logs -f api --tail=50
+docker compose --project-directory . -f deployment/compose/docker-compose.yml logs -f api --tail=50
 ```
 
 ### Interactive troubleshooting
 ```bash
 # Shell into API
-docker-compose exec api bash
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec api bash
 
 # Shell into database
-docker-compose exec db bash
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec db bash
 
 # Run Python directly
-docker-compose exec -T api python
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T api python
 
 # Check network
-docker-compose exec -T api curl http://redis:6379
-docker-compose exec -T api psql postgresql://actionloop:actionloop@db:5432/actionloop
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T api curl http://redis:6379
+docker compose --project-directory . -f deployment/compose/docker-compose.yml exec -T api psql postgresql://actionloop:actionloop@db:5432/actionloop
 ```
 
 ---
@@ -378,10 +378,10 @@ Before asking for help:
 - [ ] No port conflicts (`lsof -i :8000`)
 - [ ] Enough disk space (`df -h`)
 - [ ] Enough memory (`free -h`)
-- [ ] All services running (`docker-compose ps`)
-- [ ] Checked logs (`docker-compose logs`)
-- [ ] Tried restart (`docker-compose restart`)
-- [ ] Tried full reset (`docker-compose down -v && docker-compose up -d`)
+- [ ] All services running (`docker compose --project-directory . -f deployment/compose/docker-compose.yml ps`)
+- [ ] Checked logs (`docker compose --project-directory . -f deployment/compose/docker-compose.yml logs`)
+- [ ] Tried restart (`docker compose --project-directory . -f deployment/compose/docker-compose.yml restart`)
+- [ ] Tried full reset (`docker compose --project-directory . -f deployment/compose/docker-compose.yml down -v && docker compose --project-directory . -f deployment/compose/docker-compose.yml up -d`)
 
 ---
 

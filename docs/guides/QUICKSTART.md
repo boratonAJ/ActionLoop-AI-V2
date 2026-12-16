@@ -10,7 +10,7 @@ git clone https://github.com/boratonAJ/ActionLoop-AI-V2.git
 cd ActionLoop-AI-V2
 
 # 2. Start application
-docker-compose up -d
+python scripts/deploy.py local
 
 # 3. Wait 30 seconds for services to initialize
 
@@ -22,8 +22,8 @@ docker-compose up -d
 ## 👤 Login Credentials
 
 ```
-Email:    analyst@actionloop.local
-Password: xKt2X7CCL-wdNSMk7TrXOUN9
+Choose a demo account and use its installation-generated password from
+credentials.local.txt. Keep that file private.
 ```
 
 ## ✅ Verify It Works
@@ -36,7 +36,7 @@ curl http://localhost:8000/api/health
 ## 🛑 Stop Application
 
 ```bash
-docker-compose down
+python scripts/deploy.py local --action down
 ```
 
 ---
@@ -61,7 +61,7 @@ Choose your platform:
 
 ### Azure Deployment
 1. Set Azure credentials
-2. Run: `bash deploy-azure-student.sh`
+2. Run: `bash scripts/startup/deploy-azure-student.sh`
 3. Wait 20 minutes
 4. Access Azure URL
 

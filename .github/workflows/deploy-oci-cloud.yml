@@ -166,7 +166,7 @@ jobs:
         run: |
           REGISTRY_PATH="${{ env.DOCKER_REGISTRY }}/${{ env.NAMESPACE }}/${{ env.IMAGE_NAME }}"
 
-          docker compose build
+          docker compose --project-directory . -f deployment/compose/docker-compose.yml build
 
           docker tag actionloop-ai-v2-api:latest "$REGISTRY_PATH-api:latest"
           docker tag actionloop-ai-v2-api:latest "$REGISTRY_PATH-api:${{ github.sha }}"
