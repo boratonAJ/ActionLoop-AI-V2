@@ -42,6 +42,7 @@ def main():
         if not a.no_build:run(command+['build'])
         # Re-run the explicit initialization job for every release, even if its
         # previous container exited successfully with an older schema.
+        if a.target=='production':run(command+['stop','web','api','worker','scheduler','source-simulator'])
         run(command+['up','-d','--wait','db','redis'])
         run(command+['run','--rm','initialize'])
         run(command+['up','-d','--wait'])

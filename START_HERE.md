@@ -1,6 +1,6 @@
 # 📚 Documentation Index
 
-This is the new centralized documentation hub for ActionLoop AI.
+Use the [native launcher and upgrade guide](docs/deployment/NATIVE.md) for WSL, Windows, or macOS. Use the [AWS Learner Lab guide](docs/deployment/AWS_LEARNER_LAB.md) for an existing course EC2 instance.
 
 ## 🎯 Choose Your Path
 
@@ -95,11 +95,11 @@ docker-compose up -d
 
 # 2. Open in browser
 # Web: http://localhost:8080
-# API: http://localhost:8000/docs
+# API: http://localhost:8080/api/docs
 
 # 3. Login with
 # Email: analyst@actionloop.local
-# Password: xKt2X7CCL-wdNSMk7TrXOUN9
+Use the credentials generated privately for the current installation.
 ```
 
 **Next:** [Full Local Guide →](docs/deployment/LOCAL.md)
@@ -222,7 +222,7 @@ A: Follow [OCI Guide](docs/deployment/OCI.md)
 A: Organized in docs/ folder. Old files in .archive/
 
 **Q: How do I use the API?**
-A: See [API Docs](docs/api/README.md) or visit http://localhost:8000/docs
+A: See [API Docs](docs/api/README.md) or visit http://localhost:8080/api/docs
 
 **Q: Something's broken!**
 A: Check [Troubleshooting](docs/guides/TROUBLESHOOTING.md)

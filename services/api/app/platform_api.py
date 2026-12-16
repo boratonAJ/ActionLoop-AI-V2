@@ -12,7 +12,7 @@ from .schemas import ReviewIn
 from .security import current_user,entity,scope,require_role,ADMINS,ANALYSTS,REVIEWERS
 from .workflows import serialize
 from .rag import embedding_metadata
-from .provider import enabled
+from .provider import enabled, organization_enabled
 
 router=APIRouter(prefix='/api/v1')
 U=Annotated[User,Depends(current_user)]
@@ -35,13 +35,17 @@ def reviewed_calculated_experiment(db, user, experiment_id):
 @router.get('/deployment/status')
 def status(user:U,db:D):
     require_role(user,ADMINS)
+    org=db.get(Organization,user.org_id)
+    configured=enabled()
     budget=db.scalar(select(TenantProviderBudget).where(TenantProviderBudget.org_id==user.org_id,TenantProviderBudget.day==date.today().isoformat()))
     try: meta=embedding_metadata();error=None
     except HTTPException as exc: meta={'provider':'unavailable'};error=exc.detail
-    return {'release':'2.2.0','environment':C.ENVIRONMENT,'data_mode':C.DATA_MODE,
-        'organization_synthetic':db.get(Organization,user.org_id).synthetic,
+    return {'release':C.APP_VERSION,'environment':C.ENVIRONMENT,'data_mode':C.DATA_MODE,
+        'organization_synthetic':org.synthetic,
         'database':engine.dialect.name,'secure_cookie':C.COOKIE_SECURE,
-        'live_model_configured':enabled(),'live_model':C.model_id() if enabled() and C.AI_PROVIDER_MODE in C.EXTERNAL_AI_MODES else None,'embedding':meta,'embedding_error':error,
+        'live_model_configured':configured,'live_model_workspace_enabled':configured and organization_enabled(org),
+        'live_model_provider':C.AI_PROVIDER_MODE if configured else None,
+        'live_model':C.model_id() if configured and C.AI_PROVIDER_MODE in C.EXTERNAL_AI_MODES else None,'embedding':meta,'embedding_error':error,
         'job_backend':'celery' if C.REDIS_URL else 'native',
         'observations':db.scalar(select(func.count()).select_from(Observation).where(Observation.org_id==user.org_id)),
         'provider_budget':serialize(budget) if budget else None,

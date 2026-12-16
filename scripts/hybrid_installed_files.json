@@ -3,12 +3,36 @@
   "scope": "Runtime source files shipped in the API image. Compiled UI checked separately; no credentials or data are hashed.",
   "files": [
     {
-      "path": "apps/web/dist/assets/onboarding.js",
-      "sha256": "ad790f134f69987a92bc8fb110f99524b3be97b05dbab01548aa4e8832605f28"
+      "path": "services/api/app/agent.py",
+      "sha256": "223dc88d549bc4c5c2bd98a8a65f7207c2507d4779beb0afc811b79a58258eb7"
     },
     {
-      "path": "apps/web/src/onboarding.tsx",
-      "sha256": "9f4cced2cff54bb2843cd8aa02e0fdb89ecdd19f7cf62fb75edac2fafce45652"
+      "path": "services/api/app/live_ai.py",
+      "sha256": "37da94abc22cd9efc99aef3e78003ade52c4608535a2b1ac0be2459a9af9c591"
+    },
+    {
+      "path": "services/api/app/live_diagnostics.py",
+      "sha256": "935189449a045a60d143525e415cbda6ea2fde64db634c705183d16cc5353157"
+    },
+    {
+      "path": "services/api/app/live_claim_policy.py",
+      "sha256": "b4d17737dd6f152abdf2ee2992dd5208364c1432b05a5224b4c8f83f5e87d9e9"
+    },
+    {
+      "path": "services/api/app/live_state.py",
+      "sha256": "612f063c71e3edbf1d1d4a2c190100851108515534585558e99613f2eeaa2af5"
+    },
+    {
+      "path": "services/api/app/learning_support.py",
+      "sha256": "97b6adf01151da10310ee38eefe21a5732cbca641141280c0380662e83afa7ec"
+    },
+    {
+      "path": "services/api/app/main.py",
+      "sha256": "166148445001dcd68e0eb7982a17a8a35180dfa6a9b561d8e46c3ffa50827013"
+    },
+    {
+      "path": "services/api/app/schemas.py",
+      "sha256": "2816355eeeb3d8ea4e04baedf96023fc0be4ba95e936bae864930456fd4411e1"
     },
     {
       "path": "scripts/check_hybrid_assistant.py",
@@ -19,53 +43,12 @@
       "sha256": "64f5b5687ed10242503bcf6d30de10e81af9f0741f26ec4a246d8aa8d4dc3192"
     },
     {
-      "path": "services/api/app/action_guidance.py",
-      "sha256": "60b641522c2ecfe090967c2fbb14eb8c50fd0d8d7742b9ee4e8176880a419d3d"
+      "path": "services/api/app/provider.py",
+      "sha256": "7c2ef49bc7c7e0c229ccaca154afe7ef2ebba0c7bad1eae65c9c6a0d01e25369"
     },
     {
-      "path": "services/api/app/agent.py",
-      "sha256": "4851efb8ddb2d395eb77c4d45acab563f1e1920c732995ab885faa3d2c4e86d4"
-    },
-    {
-      "path": "services/api/app/assistant_evidence.py",
-      "sha256": "c427a370a8047638dfc5ffe54cc7aea43f36baffc4733684f436708a838d11cb"
-    },
-    {
-      "path": "services/api/app/learning_support.py",
-      "sha256": "dc4e77d77d6c2a9e1d7af8c73980ac8392f1c7c90595c635b398b286ebca8566"
-    },
-    {
-      "path": "services/api/app/live_ai.py",
-      "sha256": "37da94abc22cd9efc99aef3e78003ade52c4608535a2b1ac0be2459a9af9c591"
-    },
-    {
-      "path": "services/api/app/live_claim_policy.py",
-      "sha256": "b4d17737dd6f152abdf2ee2992dd5208364c1432b05a5224b4c8f83f5e87d9e9"
-    },
-    {
-      "path": "services/api/app/live_diagnostics.py",
-      "sha256": "935189449a045a60d143525e415cbda6ea2fde64db634c705183d16cc5353157"
-    },
-    {
-      "path": "services/api/app/live_state.py",
-      "sha256": "612f063c71e3edbf1d1d4a2c190100851108515534585558e99613f2eeaa2af5"
-    },
-    {
-      "path": "services/api/app/main.py",
-      "sha256": "60d2fba393ae6284d4bfb88703c226d104c9a75742a3c876d8a4ba424debd75f"
-    },
-    {
-      "path": "services/api/app/onboarding_assistant.py",
-      "sha256": "fbdf0f2044f7469104b336a4b93ad5942b511ce403f82ba6fdbd3bd4a3b2e188"
-    },
-    {
-      "path": "services/api/app/question_understanding.py",
-      "sha256": "49df035a243237fc4f48b38d9f45c004c66188c60e34eed1396a69a4095e228d"
-    },
-    {
-      "path": "services/api/app/schemas.py",
-      "sha256": "e72c085c28adcdcc488a45f9c5343ecc8998b4a1e6b007a9358568390a1752cb"
+      "path": "services/api/app/config.py",
+      "sha256": "bf16acd05e5453d5d63778cfa8a8ebda5150fe1e17ef7b8d1dfd417b63f46a2b"
     }
-  ],
-  "release": "2.1.0"
+  ]
 }

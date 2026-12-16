@@ -135,7 +135,7 @@ def route(text, metrics):
         if re.search(r'\b(recommend\w*|intervention)\b|action plan', text):
             return 'recommendation'
         return 'growth'
-    if re.search(r'\b(learned|lessons|learning)\b', text):
+    if re.search(r'\b(learned|lessons|learning)\b|previous interventions', text):
         return 'learning'
     if re.search(r'\b(evaluat\w*|did|impact|effect|improve\w*)\b', text) and re.search(r'\b(interventions?|pilots?)\b', text):
         return 'evaluation'

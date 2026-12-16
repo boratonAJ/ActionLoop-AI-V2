@@ -22,7 +22,8 @@ from .analytics import dashboard, association, authorized_ids, clean, evidence a
 from .rag import (accessible_document, citation_is_current, eligible_documents, guidance_summary,
                   index_document, retrieve_guidance, source_status)
 from .workflows import (serialize, create_proposal, transition, evaluate, authorized_evaluation, authorized_lesson,
-                        evaluation_teams, proposal_values, disposable_draft, can_manage_draft, delete_draft)
+                        evaluation_teams, proposal_values, disposable_draft, can_manage_draft, can_coordinate,
+                        intervention_permissions, delete_draft)
 from .action_guidance import insight_view, list_insights, save_insight
 from .evaluation import roi_scenarios
 from .agent import answer
@@ -53,7 +54,7 @@ async def lifespan(app):
             report_worker.cancel()
             with suppress(asyncio.CancelledError):await report_worker
 
-app=FastAPI(title='ActionLoop AI',version='2.2.0',description='Governed engagement, growth measurement and intervention decision support. No automated employment decisions.',docs_url='/api/docs',openapi_url='/api/openapi.json',lifespan=lifespan)
+app=FastAPI(title='ActionLoop AI',version=C.APP_VERSION,description='Governed engagement, growth measurement and intervention decision support. No automated employment decisions.',docs_url='/api/docs',openapi_url='/api/openapi.json',lifespan=lifespan)
 app.add_middleware(CORSMiddleware,allow_origins=C.ORIGINS,allow_credentials=True,allow_methods=['GET','POST','PUT','PATCH','DELETE'],allow_headers=['Authorization','Content-Type','X-Requested-With'])
 
 @app.middleware('http')
@@ -83,7 +84,7 @@ def ctx(period,team_ids='',department_id=None,unit_id=None):
 @app.get('/api/health')
 def health(db:D):
     db.execute(text('SELECT 1'))
-    return {'status':'ok','application':'ActionLoop AI','database':engine.dialect.name,'external_model_enabled':provider.enabled() and C.AI_PROVIDER_MODE in C.EXTERNAL_AI_MODES,'synthetic_only':C.DATA_MODE=='synthetic','environment':C.ENVIRONMENT,'version':'2.2.0'}
+    return {'status':'ok','application':'ActionLoop AI','database':engine.dialect.name,'external_model_enabled':provider.enabled() and C.AI_PROVIDER_MODE in C.EXTERNAL_AI_MODES,'synthetic_only':C.DATA_MODE=='synthetic','environment':C.ENVIRONMENT,'version': app.version}
 
 @app.post(PREFIX+'/auth/login')
 def signin(req:LoginIn,request:Request,response:Response,db:D):
@@ -121,8 +122,8 @@ def bootstrap(user:U,db:D):
         'periods':[serialize(p) for p in db.scalars(select(Period).order_by(Period.ordinal))],
         'default_period':db.scalar(select(func.max(Observation.period)).where(Observation.org_id==user.org_id,Observation.team_id.in_(ids))),
         'dimensions':DIMENSIONS,'themes':THEMES,'metrics':METRICS,'chart_registry':CHART_REGISTRY,
-        'instruments':[serialize(i) for i in db.scalars(select(Instrument).where(Instrument.org_id==user.org_id))],
         'growth_measures':measure_catalog(db,user),
+        'instruments':[serialize(i) for i in db.scalars(select(Instrument).where(Instrument.org_id==user.org_id))],
         'live_ai_enabled':provider.organization_enabled(org),'model_mode':C.AI_PROVIDER_MODE,'minimum_cell_size':C.MIN_CELL}
 
 @app.get(PREFIX+'/dashboard')
@@ -339,8 +340,21 @@ def intervention_detail(iid:str,user:U,db:D):
     progress=list(db.scalars(select(Progress).where(Progress.org_id==user.org_id,Progress.intervention_id==iid).order_by(Progress.created_at)))
     results=list(db.scalars(select(Evaluation).where(Evaluation.org_id==user.org_id,Evaluation.intervention_id==iid)
         .order_by(Evaluation.created_at.desc(),Evaluation.id.desc())))
-    latest=results[0] if results and evaluation_teams(results[0],iv).issubset(allowed) else None
-    results=[e for e in results if evaluation_teams(e,iv).issubset(allowed)]
+    newest=results[0] if results else None
+    visible_results=[]
+    for item in results:
+        try:authorized_evaluation(db,user,item.id)
+        except HTTPException as error:
+            if error.status_code in (403,404,409):continue
+            raise
+        visible_results.append(item)
+    results=visible_results
+    latest=newest if newest in results else None
+    lessons_for_latest = list(db.scalars(select(Lesson).where(
+        Lesson.org_id==user.org_id, Lesson.evaluation_id==latest.id).order_by(Lesson.created_at.desc(), Lesson.id))) if latest else []
+    visible_lessons = [{'id': l.id, 'state': l.state, 'own': l.author_id == user.id,
+                        'can_review': l.state == 'draft' and user.role in REVIEWERS and l.author_id != user.id}
+                       for l in lessons_for_latest if l.state == 'approved' or l.author_id == user.id or user.role in REVIEWERS]
     actor_ids={iv.proposer_id, *(x.actor_id for x in [*decisions,*progress,*results])}
     names={u.id:u.name for u in db.scalars(select(User).where(User.org_id==user.org_id,User.id.in_(actor_ids)))}
     def with_actor(row):return {**serialize(row),'actor_name':names.get(row.actor_id)}
@@ -351,7 +365,9 @@ def intervention_detail(iid:str,user:U,db:D):
         'tasks':[serialize(x) for x in db.scalars(select(Task).where(Task.org_id==user.org_id,Task.intervention_id==iid))],
         'decisions':[with_actor(x) for x in decisions],'progress':[with_actor(x) for x in progress],
         'evaluations':[{'id':x.id,'created_at':x.created_at,'status':x.result.get('status'),'actor_name':names.get(x.actor_id)} for x in results],
-        'latest_evaluation':with_actor(latest) if latest else None}
+        'latest_evaluation':with_actor(latest) if latest else None, 'lessons':visible_lessons,
+        'workflow':{**intervention_permissions(user,iv,allowed,latest,decisions), 'today':date.today().isoformat(),
+                    'evaluation_access_limited':newest is not None and latest is None}}
 
 @app.put(PREFIX+'/interventions/{iid}')
 def edit_proposal(iid:str,req:ProposalIn,user:U,db:D,version:int):
@@ -375,7 +391,7 @@ def transition_intervention(iid:str,req:TransitionIn,user:U,db:D):return seriali
 def add_task(iid:str,req:TaskIn,user:U,db:D):
     require_role(user,EDITORS);iv=entity(db,Intervention,iid,user)
     if iv.status not in ['draft','revision_requested','approved','active']:raise HTTPException(409,'Tasks cannot change in this state.')
-    if user.id!=iv.proposer_id and user.role not in ADMINS|{'hr_partner'}:raise HTTPException(403,'Only the proposer or authorized coordinator can add tasks.')
+    if not can_coordinate(user,iv):raise HTTPException(403,'Only the proposer or authorized coordinator can add tasks.')
     t=Task(org_id=user.org_id,intervention_id=iid,**req.model_dump(mode='json'));db.add(t)
     try:
         db.flush()
@@ -390,7 +406,7 @@ def add_task(iid:str,req:TaskIn,user:U,db:D):
 def complete_task(tid:str,req:TaskUpdate,user:U,db:D):
     require_role(user,EDITORS);t=entity(db,Task,tid,user);iv=entity(db,Intervention,t.intervention_id,user)
     if iv.status!='active':raise HTTPException(409,'Record task execution after the approved intervention has launched.')
-    if user.id!=iv.proposer_id and user.role not in ADMINS|{'hr_partner'}:raise HTTPException(403,'Only the proposer or authorized coordinator can confirm execution.')
+    if not can_coordinate(user,iv):raise HTTPException(403,'Only the proposer or authorized coordinator can confirm execution.')
     t.done=req.done;t.completion_note=req.completion_note;audit(db,user,'task_execution_confirmed',tid,{'done':req.done});db.commit();return serialize(t)
 
 @app.post(PREFIX+'/interventions/{iid}/progress')
@@ -398,7 +414,7 @@ def add_progress(iid:str,req:ProgressIn,user:U,db:D):
     require_role(user,EDITORS);iv=entity(db,Intervention,iid,user)
     if iv.status!='active' and not (iv.status=='completed' and req.event_type=='concurrent_event'):
         raise HTTPException(409,'Record check-ins while active and concurrent events before evaluation.')
-    if user.id!=iv.proposer_id and user.role not in ADMINS|{'hr_partner'}:raise HTTPException(403,'Only the proposer or coordinator may record progress.')
+    if not can_coordinate(user,iv):raise HTTPException(403,'Only the proposer or coordinator may record progress.')
     if req.event_date and not db.get(Organization,user.org_id).synthetic and req.event_date > date.today():
         raise HTTPException(422,'An observed event date cannot be in the future.')
     p=Progress(org_id=user.org_id,intervention_id=iid,actor_id=user.id,**req.model_dump(mode='json'));db.add(p)

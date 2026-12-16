@@ -4,6 +4,10 @@ Welcome to the ActionLoop AI documentation. This directory contains all guides, 
 
 ## 📋 Quick Navigation
 
+- [Native launcher and upgrades](deployment/NATIVE.md)
+- [AWS Learner Lab](deployment/AWS_LEARNER_LAB.md)
+- [Manager’s workload case](guides/WORKLOAD_CASE.md)
+
 ### 🚀 Getting Started
 - **[START_HERE.md](../START_HERE.md)** - Begin here if new to the project
 - **[Local Setup](#local-setup)** - Run locally with Docker Compose
@@ -55,12 +59,12 @@ curl http://localhost:8000/api/health
 |---------|-----|
 | Web UI | http://localhost:8080 |
 | API | http://localhost:8000 |
-| API Docs | http://localhost:8000/docs |
+| API Docs | http://localhost:8080/api/docs |
 
 ### Demo Login
 ```
 Email:    analyst@actionloop.local
-Password: xKt2X7CCL-wdNSMk7TrXOUN9
+Use the credentials generated privately for the current installation.
 ```
 
 See [docs/deployment/LOCAL.md](deployment/LOCAL.md) for full local setup guide.
@@ -99,7 +103,7 @@ See [docs/deployment/LOCAL.md](deployment/LOCAL.md) for full local setup guide.
 
 ### Configuration
 Learn how to configure the application for your environment.
-- [Configuration Guide](guides/CONFIGURATION.md)
+- [Configuration Guide](deployment/NATIVE.md)
 - Environment variables
 - Database setup
 - Cache configuration
@@ -112,7 +116,7 @@ Common issues and solutions.
 - Network connectivity
 
 ### Advanced
-- [Growth & Upgrade Guide](guides/GROWTH_UPGRADE.md)
+- [Growth & Upgrade Guide](../.archive/GROWTH_UPGRADE_GUIDE.md)
 - [Architecture Overview](architecture/README.md)
 
 ---
@@ -122,7 +126,7 @@ Common issues and solutions.
 The ActionLoop API provides RESTful endpoints for analysis workflows.
 
 **Live API Documentation:**
-- Swagger UI: `http://localhost:8000/docs`
+- Swagger UI: `http://localhost:8080/api/docs`
 - ReDoc: `http://localhost:8000/redoc`
 
 **Key Endpoints:**

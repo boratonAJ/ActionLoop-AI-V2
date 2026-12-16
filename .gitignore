@@ -13,3 +13,7 @@ backups/
 artifacts/local*/
 # Private server-only mail settings. Keep the safe template in source control.
 /config/email.env
+
+# Generated deployment output and local session credentials
+/deployment-output/
+/.session/LOCAL_APP_INFO.md

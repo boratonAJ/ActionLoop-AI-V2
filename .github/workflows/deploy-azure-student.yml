@@ -90,7 +90,7 @@ jobs:
           enable-AzPSSession: false
         continue-on-error: true
 
-      - name: Fallback: Authenticate with Azure (Service Principal)
+      - name: "Fallback: Authenticate with Azure (Service Principal)"
         if: failure()
         uses: azure/login@v1
         with:
@@ -108,9 +108,9 @@ jobs:
         run: |
           RG_NAME="${{ github.event.inputs.resource_group || 'rg-actionloop-staging' }}"
           REGION="${{ github.event.inputs.region || 'canadacentral' }}"
-          
+
           echo "📁 Creating resource group: $RG_NAME in $REGION"
-          
+
           if az group exists --name "$RG_NAME" | grep -q true; then
             echo "✓ Resource group already exists"
           else
@@ -127,7 +127,7 @@ jobs:
           python3 -c "
           import json
           import sys
-          
+
           # Verify main.json exists
           try:
               with open('main.json', 'r') as f:
@@ -141,10 +141,10 @@ jobs:
       - name: Pre-deployment checks
         run: |
           echo "✅ Running pre-deployment checks..."
-          
+
           # Check Docker
           docker --version
-          
+
           # Check required files
           required_files=("docker-compose.yml" "deploy-azure-student.sh" "scripts/deploy_azure.py")
           for file in "${required_files[@]}"; do
@@ -174,14 +174,14 @@ jobs:
           echo "  Region: $REGION"
           echo "  Subscription: ${{ env.SUBSCRIPTION_ID }}"
           echo ""
-          
+
           # Run the deployment script
           python3 scripts/deploy_azure.py deploy \
             --subscription "${{ env.SUBSCRIPTION_ID }}" \
             --resource-group "$RG_NAME" \
             --location "$REGION" \
             --non-interactive
-          
+
           echo ""
           echo "✓ Deployment script completed"
 
@@ -191,11 +191,11 @@ jobs:
         if: success()
         run: |
           echo "📊 Checking deployment status..."
-          
+
           python3 scripts/deploy_azure.py status \
             --resource-group "$RG_NAME"
 
-      - name: Get application URLs and credentials
+      - name: Get application status
         env:
           RG_NAME: ${{ github.event.inputs.resource_group || 'rg-actionloop-staging' }}
         if: success()
@@ -204,8 +204,8 @@ jobs:
           echo "✅ Deployment completed successfully!"
           echo ""
           echo "📋 Application Information:"
-          
-          python3 scripts/deploy_azure.py credentials \
+
+          python3 scripts/deploy_azure.py status \
             --resource-group "$RG_NAME"
 
       - name: Wait for health checks
@@ -215,12 +215,12 @@ jobs:
         run: |
           echo "⏳ Waiting for services to become healthy..."
           sleep 30
-          
+
           # Try to get application URL
           python3 -c "
           import subprocess
           import json
-          
+
           try:
               result = subprocess.run(
                   ['python3', 'scripts/deploy_azure.py', 'status', '--resource-group', '${{ env.RG_NAME }}'],
@@ -243,44 +243,44 @@ jobs:
         run: |
           cat > deployment-summary.txt << EOF
           # ActionLoop AI - Azure for Students Deployment Summary
-          
+
           Date: $(date)
           Commit: ${{ github.sha }}
           Branch: ${{ github.ref }}
           Trigger: ${{ github.event_name }}
-          
+
           ## Deployment Details
           Resource Group: $RG_NAME
           Subscription: ${{ env.SUBSCRIPTION_ID }}
           Region: ${{ github.event.inputs.region || 'canadacentral' }}
-          
+
           ## Next Steps
           1. View deployment status:
              python3 scripts/deploy_azure.py status --resource-group $RG_NAME
-          
+
           2. Get application URL:
              az containerapp env show --resource-group $RG_NAME
-          
+
           3. View logs:
              python3 scripts/deploy_azure.py logs --resource-group $RG_NAME --app actionloop-api
-          
+
           4. Access the application:
              - Sign in with: admin@actionloop.local
              - Password: (retrieve with credentials command)
-          
+
           5. Clean up (when done):
              az group delete --name $RG_NAME --yes
-          
+
           ## Support
           - Full guide: docs/AZURE_STUDENTS_DEPLOYMENT.md
           - Repository: https://github.com/boratonAJ/ActionLoop-AI-V2
           EOF
-          
+
           cat deployment-summary.txt
 
       - name: Upload deployment summary
         if: always()
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: deployment-summary
           path: deployment-summary.txt

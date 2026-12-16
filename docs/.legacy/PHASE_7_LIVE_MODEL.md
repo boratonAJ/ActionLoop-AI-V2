@@ -21,7 +21,7 @@ In this WSL workspace, choose **Terminal → Run Task → Configure GW Azure Ope
 
 The wizard uses `GW_AZURE_OPENAI_KEY` from your terminal environment first and reuses a saved key for the same resource. It prompts securely when the key is missing. Choose a daily request limit or accept one request per day for an initial test, then type `ENABLE` to save the server settings. Restart with **Terminal → Run Task → Restart ActionLoop AI**, then use the **Live AI** switch beneath the question box. Run the setup task again and choose to replace the saved key if it is revoked. If the key is exported in your environment, update that environment value first. ActionLoop uses local budgeting estimates. Azure controls the sandbox’s actual limits and charges.
 
-The classroom integration runs in local mode on fictional workspaces and uses the course’s assigned Azure resource. A rejected or unavailable provider leaves the calculated answer available. The saved status shows the error category for the account that sent the question.
+The classroom integration uses the course’s assigned Azure resource and requires fictional workspaces. A hosted installation also requires synthetic data mode and explicit approval for external processing. A rejected or unavailable provider leaves the calculated answer available. The saved status shows the error category for the account that sent the question. [Hosted provider setup](HOSTED_PROTOTYPE.md#connect-an-optional-ai-provider)
 
 ### Direct OpenAI
 

@@ -99,7 +99,7 @@ def main():
             page.add_style_tag(content=(ROOT/'apps/web/dist/assets/styles.css').read_text())
             page.add_script_tag(content=(ROOT/'apps/web/dist/assets/react-runtime.js').read_text())
             page.add_script_tag(content="""window.fetch=async(url,o={})=>{if(o.signal?.aborted)throw new DOMException('Aborted','AbortError');const r=await __hybridTransport({url:String(url),method:o.method||'GET',headers:o.headers||{},body:o.body});if(o.signal?.aborted)throw new DOMException('Aborted','AbortError');return new Response(r.body,{status:r.status,headers:r.headers})};""")
-            code='\n'.join((ROOT/f'apps/web/dist/assets/{f}.js').read_text() for f in ['api','store','charts','platform','agent_support','onboarding','reporting','main'])
+            code='\n'.join((ROOT/f'apps/web/dist/assets/{f}.js').read_text() for f in ['api','store','charts','platform','agent_support','onboarding','main'])
             code=re.sub(r'^import .*?;\s*$','',code,flags=re.M);code=re.sub(r'\bexport (?=(?:function|const|let|class|async))','',code)
             code=code.replace('/assets/favicon.svg','data:image/svg+xml;base64,'+base64.b64encode((ROOT/'apps/web/public/favicon.svg').read_bytes()).decode())
             page.add_script_tag(content='(()=>{'+code+'\nwindow.__hybridStore={getState,filters,applyAgent};})()')

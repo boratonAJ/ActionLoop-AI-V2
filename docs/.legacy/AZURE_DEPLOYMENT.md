@@ -1,6 +1,6 @@
 # Azure staging deployment
 
-This deployment pack provisions a **synthetic staging** environment in Canada Central using Azure Container Apps, Azure Database for PostgreSQL Flexible Server, Azure Managed Redis, Key Vault, Azure Files, and Azure Container Registry. It does not configure OpenAI or external connectors, and it is not production acceptance.
+This deployment pack provisions a **synthetic staging** environment in Canada Central using Azure Container Apps, Azure Database for PostgreSQL Flexible Server, Azure Managed Redis, Key Vault, Azure Files, and Azure Container Registry. Live AI starts disabled. The hosted workspace uses fictional data and is intended for demonstration.
 
 ## What gets deployed
 
@@ -17,7 +17,7 @@ This deployment pack provisions a **synthetic staging** environment in Canada Ce
 | Key Vaults | Separate runtime and bootstrap secrets |
 | ACR and Log Analytics | Private-image authentication and Container Apps logs |
 
-PostgreSQL and Redis are private to the virtual network. The web app is publicly reachable; the API and simulator have internal ingress only. The API's live-AI switch is off, and no provider API keys are created or required.
+PostgreSQL and Redis are private to the virtual network. The web app is reachable over HTTPS and requires a workspace sign-in. The API and simulator have internal ingress only. The workflow runs with local analytics until a provider is configured.
 
 The Azure Files share uses the Container Apps environment's system identity for SMB authentication. Microsoft currently documents managed-identity SMB mounts as a preview feature; verify its availability and support for the target region before provisioning.
 
@@ -115,6 +115,8 @@ The command prints the credential JSON to standard output. Treat the output as a
 Application logs can contain user-entered content. Review them locally and don't share them publicly.
 
 To redeploy after a code change, run the `deploy` command again from the same checkout and machine. It reuses the saved local state and creates a new image tag. There is no automated database rollback; review Container Apps revisions and retain a tested database backup before schema changes.
+
+For browser sign-in, hosted workflow verification and optional OpenAI or Azure OpenAI settings, use the [hosted prototype guide](HOSTED_PROTOTYPE.md).
 
 ## Cost, cleanup, and limitations
 

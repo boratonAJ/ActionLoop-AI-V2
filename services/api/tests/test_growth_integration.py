@@ -236,4 +236,3 @@ def test_changed_growth_source_cannot_reenter_lessons_retrieval_or_new_reports(w
     captured = report(users['analyst'])
     assert evaluation['id'] not in {e['id'] for e in captured['snapshot']['evaluations']}
     assert captured['snapshot']['omitted_evaluations'] >= 1
-

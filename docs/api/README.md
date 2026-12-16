@@ -1,62 +1,25 @@
-# API Documentation
+# Unified ActionLoop AI 2.1.0 API
 
-ActionLoop AI provides a comprehensive REST API for analysis workflows.
+`openapi.json` is regenerated from the merged FastAPI application. Interactive documentation is served at `/api/docs` and the live schema at `/api/openapi.json`.
 
-## 🌐 Live Documentation
+All 96 path/method operations in the identified final baseline remain present. Nine operations are added: individual conversation-turn deletion; dataset onboarding list/upload/detail/validation/approval; verified insight list/creation; and deletion of an eligible, unreviewed intervention draft. The current schema contains 105 operations.
 
-When the application is running, access interactive API docs:
+The primary endpoint groups are authentication, bootstrap/dashboard, analytics, agent/history/evidence, knowledge, interventions/tasks/progress, evaluations/lessons, feedback/annotations/models, data/batches/exports, administration, audit, jobs and notifications. Endpoint presence does not supersede the verification boundaries in `../.legacy/VALIDATION.md`.
 
-- **Swagger UI:** http://localhost:8000/docs
-- **ReDoc:** http://localhost:8000/redoc
-- **OpenAPI JSON:** http://localhost:8000/openapi.json
+`POST /api/v1/agent/ask` returns a `conversation_id`, `turn_id`, and the `created_at` timestamp recorded for that turn in history. Send the conversation ID and the prior turn ID as `reply_to` to continue a turn. For a pending clarification, keep the same context and either type an answer in `question` or send the displayed option ID as `choice_id`. After a completed answer, use the visualization filters with the next context revision for a follow-up. A dashboard scope change invalidates the old clarification.
 
-## 📍 API Base URL
+`DELETE /api/v1/agent/history/{turn_id}` removes one saved question and its answer from the caller’s history. A successful deletion returns `204`. The evidence snapshot remains available according to its existing authorization rules. Other turns remain available independently of the deleted turn.
 
-```
-http://localhost:8000/api
-```
+`POST /api/v1/insights` saves the caller’s calculated answer with a human verification note. It stores the evidence independently of assistant history and intervention drafts. `GET /api/v1/insights` applies the caller’s authorized scope and checks that cited guidance is still approved. A draft can use `insight_id` and include the saved insight’s evidence IDs.
 
-## 🔑 Authentication
+Intervention proposals include a review date, safeguards, and a pre-specified outcome. The server validates that baseline quarters end before launch and follow-up quarters start after implementation. Progress records can include dated concurrent events. Evaluation results report planned, eligible, missing, and protected team-quarter counts. An inconclusive evaluation omits numerical changes. The `closed` transition requires a disposition, the latest authorized evaluation ID, and independent reviewer rationale.
 
-API uses JWT tokens. Include in Authorization header:
+The portfolio returns the creation timestamp and a `can_delete` flag for each intervention. `DELETE /api/v1/interventions/{id}?version={version}` accepts only the current version of a draft with no review, progress, or evaluation history. The proposer or an authorized organization administrator can remove the draft and its draft tasks. The operation retains shared evidence and verified insights, and records an audit event.
 
-```bash
-curl -H "Authorization: Bearer <token>" http://localhost:8000/api/analyses
-```
+For a dashboard question, send `dashboard_context` with the organization ID, registered chart or KPI ID, metric, and the same filter snapshot as `context`. The association chart also accepts its lag and method. The server checks both snapshots, validates authorized scope, and recalculates from released records. Dashboard answers preserve the filters and revision. The response includes `analytical_evidence` for the calculation and `follow_up_questions` for the selected result. Any live interpretation remains separate from the local calculated answer.
 
-## 📊 Core Endpoints
+Guidance lookup and `GET /api/v1/knowledge/search` return exact passages from current approved documents. Each citation includes the section and version. The `retrieval` object identifies lexical ranking, the optional local semantic hybrid, or a deterministic keyword fallback. A query must match substantive terms within a passage before ranking can return it. The response reports when no passage qualifies or when relevant sources contain explicit opposing directives. Organization, role, team applicability, and expiry are checked before retrieval. Citation links can request `approved_only=true` for a currently approved document. `data_classification` identifies fictional organizational calculations independently of retrieved guidance.
 
-### Health Check
-```
-GET /api/health
-```
-Check if API is running.
+Governed dataset onboarding is available at `GET/POST /api/v1/data/onboarding` and `GET /api/v1/data/onboarding/{id}`. Staging accepts a multipart CSV or a single-sheet .xlsx workbook and returns suggestions and record shape. `POST /api/v1/data/onboarding/{id}/validate` accepts the original file and a multipart JSON `mapping` string, with the current version and explicit mapping confirmation. It returns a scoped quality and coverage report. `POST /api/v1/data/onboarding/{id}/approve` takes the reviewed version and rationale, requires a separate reviewer, and publishes new team-quarters. See the [canonical schema and workflow](../.legacy/PHASE_6_DATA_ONBOARDING.md).
 
-**Example:**
-```bash
-curl http://localhost:8000/api/health
-```
-
-**Response:**
-```json
-{
-  "status": "ok",
-  "application": "ActionLoop AI",
-  "database": "postgresql",
-  "environment": "local",
-  "version": "2.2.0"
-}
-```
-
----
-
-## 🔗 Resources
-
-- **Live Docs:** http://localhost:8000/docs
-- **OpenAPI Spec:** http://localhost:8000/openapi.json
-- **Source Code:** `apps/api/`
-
----
-
-**For complete API documentation, start the app and visit:** http://localhost:8000/docs
-
+Assistant requests can include `onboarding_context` with the open dataset ID and version. The server checks the caller’s batch access and rejects stale versions. Onboarding answers use the stored validation report and status.

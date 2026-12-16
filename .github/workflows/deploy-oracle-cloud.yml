@@ -11,45 +11,42 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      
+
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
-      
+
       - name: Run setup.py to create all configuration
         run: python scripts/setup.py
-      
-      - name: Display generated credentials
-        run: cat ./credentials.local.txt 2>/dev/null || echo "Will be generated during deployment"
-      
+
       - name: Clean up old containers
-        run: docker compose down -v || true
-      
+        run: docker compose down || true
+
       - name: Build Docker images
         run: docker compose build
-      
+
       - name: Start database and redis
         run: docker compose up -d --wait db redis
-      
+
       - name: Run initialize service
         run: docker compose run --rm initialize
-      
+
       - name: Start all services
         run: docker compose up -d --wait
-      
+
       - name: Verify deployment health
         run: |
           echo "Verifying deployment health..."
           docker compose ps
-          
+
           echo ""
           echo "Checking API health..."
           for i in {1..15}; do
@@ -61,59 +58,50 @@ jobs:
             echo "Attempt $i/15: Waiting for API..."
             sleep 2
           done
-          
+
           echo "❌ API health check failed"
           echo "API logs:"
           docker compose logs api | tail -20
           exit 1
-      
+
       - name: Generate deployment output
         if: success()
         run: |
           mkdir -p ./deployment-output
-          
-          if [ -f ./credentials.local.txt ]; then
-            cp ./credentials.local.txt ./deployment-output/DEMO_ACCOUNTS.txt
-          else
-            python3 scripts/generate_creds.py ./deployment-output/DEMO_ACCOUNTS.txt
-          fi
-          
+
           python3 scripts/generate_deployment_info.py "${{ github.run_id }}" "${{ github.repository }}" "${{ github.sha }}" "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          
+
           cat ./deployment-output/DEPLOYMENT_INFO.txt
-      
+
       - name: Upload deployment artifacts
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: deployment-artifacts
           path: |
-            deployment-output/
-            .env
-            credentials.local.txt
-            .local/credentials.json
-      
+            deployment-output/DEPLOYMENT_INFO.txt
+
       - name: Failure debugging
         if: failure()
         run: |
           echo "=== DEPLOYMENT FAILED ==="
           mkdir -p ./debug-logs
-          
+
           echo "Docker Compose Status:" > ./debug-logs/docker-status.log
           docker compose ps >> ./debug-logs/docker-status.log 2>&1
-          
+
           echo "Full Logs:" > ./debug-logs/docker-logs.log
           docker compose logs >> ./debug-logs/docker-logs.log 2>&1
-          
+
           echo "Database Logs:" > ./debug-logs/db.log
           docker compose logs db >> ./debug-logs/db.log 2>&1
-          
+
           echo "API Logs:" > ./debug-logs/api.log
           docker compose logs api >> ./debug-logs/api.log 2>&1
-          
+
           echo "Initialize Logs:" > ./debug-logs/initialize.log
           docker compose logs initialize >> ./debug-logs/initialize.log 2>&1
-      
+
       - name: Upload debug artifacts
         if: failure()
         uses: actions/upload-artifact@v4
