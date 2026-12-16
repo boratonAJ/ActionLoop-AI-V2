@@ -141,14 +141,14 @@
       "sha256": "808d917e8d981ec0924517a27990bac08deef8891d75b13402ea4f4cd579a131"
     },
     {
-      "bytes": 262745,
+      "bytes": 263262,
       "path": "apps/web/dist/assets/main.js",
-      "sha256": "6b9283cc6deb347e35d27b24abe18d31cf6a157602f29eb941cb107c991044dd"
+      "sha256": "09e6e900ea0ef1c48af2f67a2441a7f641783e54760e4351cf1b4fe1144d9c75"
     },
     {
-      "bytes": 194145,
+      "bytes": 194676,
       "path": "apps/web/dist/assets/main.js.map",
-      "sha256": "8c4536b66deecc51768cd13f48ad0758c6d0fcd3d7a4638997d82db5c5fe156b"
+      "sha256": "fb3047acfa8e85ef8239ff04c718a9eb1b7f48d38967bbe7db9927f46f57b790"
     },
     {
       "bytes": 27112,
@@ -301,9 +301,9 @@
       "sha256": "667b68033271ee99379440963858032c94635d933165ce6f02017c093ba0bde3"
     },
     {
-      "bytes": 182001,
+      "bytes": 182421,
       "path": "apps/web/src/main.tsx",
-      "sha256": "99dca9955dce79b4a806a8de8767e3217c4f816092c8f689f3e1d244c8b8706f"
+      "sha256": "77c4c4797317af63faa07c2de56c08623db40c9ad07fe29ef69408f3e4624c26"
     },
     {
       "bytes": 18965,
@@ -896,9 +896,9 @@
       "sha256": "409aa0634cb8ba84ecc97c1ec3b521e55728f0362e2d27a3697f7bc5458261a5"
     },
     {
-      "bytes": 52765,
+      "bytes": 52851,
       "path": "scripts/browser_test.py",
-      "sha256": "ea2c8fe5ddb0757cbb0b36883ea03ee30d39111b21f51e830e61d1755b5aa457"
+      "sha256": "269c9bb13dd41499ee683a1fe996be7fb4d837f2ce01166dc8b6a84938b112ec"
     },
     {
       "bytes": 4404,

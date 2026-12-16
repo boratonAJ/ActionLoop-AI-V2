@@ -1357,6 +1357,7 @@ function Workspace({user,onLogout}:{user:User;onLogout:()=>void}){
  const s=useStore(),bootstrap=useQuery<Bootstrap>('/bootstrap',s.refreshTick),d=useQuery<Dashboard>(bootstrap.data?'/dashboard?'+query(s.context):null,s.refreshTick),notifications=useQuery<Row[]>('/notifications',s.refreshTick,workflowRefreshInterval),[profile,setProfile]=React.useState(false),[showNotifications,setShowNotifications]=React.useState(false);const initialized=React.useRef(false);
  React.useEffect(()=>{if(bootstrap.data&&!initialized.current){initialized.current=true;filters({period:bootstrap.data.default_period})}},[bootstrap.data]);
  const [layout,setLayout]=React.useState<WorkspaceLayout>('split'),[assistantShare,setAssistantShare]=React.useState(defaultAssistantShare),[workspaceWidth,setWorkspaceWidth]=React.useState(0);
+ const [navigationFocus,setNavigationFocus]=React.useState<{view:View;target:string}|null>(null);
  const workspaceBody=React.useRef<HTMLDivElement|null>(null),showAssistant=React.useRef<HTMLButtonElement|null>(null);
  const ready=!!bootstrap.data&&!bootstrap.error;
  React.useEffect(()=>{
@@ -1384,14 +1385,21 @@ function Workspace({user,onLogout}:{user:User;onLogout:()=>void}){
    target?.focus({preventScroll:true});
   });
  }
+ React.useEffect(()=>{
+  if(!navigationFocus)return;
+  if(s.view!==navigationFocus.view){setNavigationFocus(null);return}
+  if(layout==='assistant')return;
+  const destination=document.getElementById(navigationFocus.target);
+  if(!destination&&d.loading)return;
+  const heading=destination??document.getElementById('workspace-heading');
+  heading?.focus({preventScroll:true});
+  heading?.scrollIntoView({block:'start'});
+  setNavigationFocus(null);
+ },[navigationFocus,s.view,layout,d.data,d.loading]);
  function navigateWorkspace(view:View,target:string){
   setState({view});
   if(layout==='assistant')setLayout('split');
-  requestAnimationFrame(()=>{
-   const heading=document.getElementById(target)??document.getElementById('workspace-heading');
-   heading?.focus({preventScroll:true});
-   heading?.scrollIntoView({block:'start'});
-  });
+  setNavigationFocus({view,target});
  }
  if(bootstrap.error)return <main className="fatal-error"><Brand dark/><ErrorBox message={bootstrap.error} retry={bootstrap.reload}/><Button onClick={onLogout}>Sign out</Button></main>;
  if(!bootstrap.data)return <div className="app-loading"><Brand dark/><Loading/></div>;

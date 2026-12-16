@@ -2981,6 +2981,7 @@ function Workspace({ user, onLogout }) {
         filters({ period: bootstrap.data.default_period });
     } }, [bootstrap.data]);
     const [layout, setLayout] = React.useState('split'), [assistantShare, setAssistantShare] = React.useState(defaultAssistantShare), [workspaceWidth, setWorkspaceWidth] = React.useState(0);
+    const [navigationFocus, setNavigationFocus] = React.useState(null);
     const workspaceBody = React.useRef(null), showAssistant = React.useRef(null);
     const ready = !!bootstrap.data && !bootstrap.error;
     React.useEffect(() => {
@@ -3013,15 +3014,28 @@ function Workspace({ user, onLogout }) {
             target?.focus({ preventScroll: true });
         });
     }
+    React.useEffect(() => {
+        if (!navigationFocus)
+            return;
+        if (s.view !== navigationFocus.view) {
+            setNavigationFocus(null);
+            return;
+        }
+        if (layout === 'assistant')
+            return;
+        const destination = document.getElementById(navigationFocus.target);
+        if (!destination && d.loading)
+            return;
+        const heading = destination ?? document.getElementById('workspace-heading');
+        heading?.focus({ preventScroll: true });
+        heading?.scrollIntoView({ block: 'start' });
+        setNavigationFocus(null);
+    }, [navigationFocus, s.view, layout, d.data, d.loading]);
     function navigateWorkspace(view, target) {
         setState({ view });
         if (layout === 'assistant')
             setLayout('split');
-        requestAnimationFrame(() => {
-            const heading = document.getElementById(target) ?? document.getElementById('workspace-heading');
-            heading?.focus({ preventScroll: true });
-            heading?.scrollIntoView({ block: 'start' });
-        });
+        setNavigationFocus({ view, target });
     }
     if (bootstrap.error)
         return React.createElement("main", { className: "fatal-error" },

@@ -114,6 +114,8 @@ def main():
    evidence=page.locator('.conversation').get_by_role('region',name='Calculated evidence')
    expect(evidence).to_contain_text('Pearson and Spearman correlations')
    matching_chart=page.get_by_role('button',name='Open matching dashboard chart',exact=True)
+   nav('Dashboard')
+   expect(page.locator('#association-evidence')).to_have_count(0)
    matching_chart.press('Enter')
    expect(page.locator('#association-evidence')).to_be_focused()
    expect(page.locator('.association-chart figcaption')).to_contain_text('Operational quality by engagement dimension')
