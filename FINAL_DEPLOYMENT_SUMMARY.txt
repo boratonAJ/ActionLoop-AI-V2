@@ -1,3 +1,7 @@
+ARCHIVE — Historical deployment notes and contribution evidence.
+For the course submission, use the local launcher in README.md.
+Current cloud workflows run by manual dispatch only.
+
 ================================================================================
                     ACTIONLOOP AI - FINAL DEPLOYMENT SUMMARY
                          Complete & Verified

@@ -1,5 +1,7 @@
 # ActionLoop AI — Azure for Students Deployment Guide
 
+This guide is optional. The course demonstration uses the [native local launcher](../../README.md#run-locally). To start the Azure workflow, use **Run workflow** in GitHub Actions and choose the approved branch. PR merges and pushes leave deployment idle.
+
 This guide walks you through deploying ActionLoop AI on **Azure for Students** using the included orchestration script. This is a **synthetic staging deployment** suitable for learning and demonstration purposes.
 
 ## Prerequisites
@@ -134,7 +136,7 @@ Once signed in:
 3. **Ask ActionLoop**: Try the analytical assistant (note: live AI is disabled in this staging deployment to avoid API charges).
 4. **Create an intervention**: Draft a proposal, submit for approval, and track results.
 
-See [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) for a guided walkthrough.
+See [`docs/DEMO_SCRIPT.md`](../guides/WORKLOAD_CASE.md) for a guided walkthrough.
 
 ## Step 6: Manage Your Deployment
 
@@ -228,14 +230,14 @@ az group delete --name "rg-actionloop-staging" --yes
 ## Next Steps
 
 1. **Review the data model** — See `docs/PHASE_5_DEMO.md` for the fictional scenario.
-2. **Understand the architecture** — Read [`docs/OPERATIONS.md`](docs/OPERATIONS.md).
+2. **Understand the architecture** — Read [`docs/OPERATIONS.md`](../.legacy/OPERATIONS.md).
 3. **Explore reporting** — Try the new management-reporting module from the main navigation.
 4. **Share feedback** — Document your experience and suggestions.
 
 ## Support and References
 
-- **Full deployment guide**: [`docs/AZURE_DEPLOYMENT.md`](docs/AZURE_DEPLOYMENT.md)
-- **Demo walkthrough**: [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)
+- **Full deployment guide**: [`docs/AZURE_DEPLOYMENT.md`](../.legacy/AZURE_DEPLOYMENT.md)
+- **Demo walkthrough**: [`docs/DEMO_SCRIPT.md`](../guides/WORKLOAD_CASE.md)
 - **Architecture overview**: [`README.md`](README.md)
 - **Microsoft references**: 
   - [Azure for Students](https://azure.microsoft.com/education/students)

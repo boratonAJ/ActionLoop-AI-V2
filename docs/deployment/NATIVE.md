@@ -1,6 +1,6 @@
 # ActionLoop AI v2 — installation and deployment
 
-Release: **2.2.0**. Extract the entire ZIP; do not run files inside the ZIP viewer. This distribution contains the full app, not a patch. Credentials, API keys, model weights, virtual environments and private database files are intentionally not shipped.
+Application version: **2.2.0**. [Course delivery and optional hosting](README.md). Extract the entire ZIP; do not run files inside the ZIP viewer. This distribution contains the full app, not a patch. Credentials, API keys, model weights, virtual environments and private database files are intentionally not shipped.
 
 ## 1. New local installation
 
@@ -109,11 +109,11 @@ python scripts/deploy.py local --action logs
 python scripts/deploy.py local --action down
 ```
 
-The down action intentionally does not remove data volumes. The supplied stack was statically reviewed, not executed in this build environment; verify it using the target acceptance runbook before publishing it.
+The down action intentionally does not remove data volumes. The [submission report](../../FINAL_SUBMISSION_REPORT.md) records the hosted Docker evidence. Verify the stack in your target environment before sharing it.
 
 ## 6. Host on a Linux server with HTTPS
 
-If your course already provides an EC2 instance, start with the [AWS Learner Lab guide](AWS_LEARNER_LAB.md).
+For an optional EC2 deployment, see the [AWS Learner Lab reference](AWS_LEARNER_LAB.md). The course demonstration uses the local launcher.
 
 For browser access, hosted accounts, and optional API keys, use the [hosted prototype guide](../.legacy/HOSTED_PROTOTYPE.md).
 
@@ -134,11 +134,11 @@ python3 scripts/deploy.py production --action up --no-build
 
 For repeat deploys keep the same hostname, private settings and Compose project. Do not publicly expose local demo credentials. Use invite-only network access while acceptance is pending. Run acceptance from a machine with core/test dependencies against `https://app.YOUR-DOMAIN.com`.
 
-The production web build replaces the inherited offline React runtime with the pinned stable npm build. That networked build has not been executed here; a clean build/typecheck/browser pass is a release gate. The shipped native bundle is for the tested local preview and inherits v1's React 18 runtime.
+The production web build bundles the versions pinned by the npm lockfile. See [Testing and validation](../TESTING_AND_VALIDATION.md) for the build and browser commands and the [submission report](../../FINAL_SUBMISSION_REPORT.md) for results by commit.
 
 ## 7. Exercise the new functionality
 
-For a single case you can type through, from the first manager question to the approved evaluation decision, open the [workload case](../.legacy/WORKLOAD_CASE.md).
+For a single case you can type through, from the first manager question to the approved evaluation decision, open the [workload case](../guides/WORKLOAD_CASE.md).
 
 Governance → **Source systems** → Add synthetic connector → Pull next source page → inspect validation → Publish validated source page. Repeat to apply another versioned correction.
 

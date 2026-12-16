@@ -17,3 +17,28 @@ artifacts/local*/
 # Generated deployment output and local session credentials
 /deployment-output/
 /.session/LOCAL_APP_INFO.md
+
+# Local credentials, database files, caches, and OS metadata
+credentials.json
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.pem
+*.key
+*.p12
+*.pfx
+*.ppk
+id_rsa
+id_ed25519
+.aws/
+.ssh/
+.cache/
+.ruff_cache/
+.mypy_cache/
+*.log
+.DS_Store

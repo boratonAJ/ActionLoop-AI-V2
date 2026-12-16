@@ -1,132 +1,19 @@
-# ⚡ EC2 Deployment Quick Start (5 Minutes)
+# Optional AWS deployment reference
 
-Deploy ActionLoop AI to your EC2 instance in 3 simple steps.
+Use the [platform-neutral Compose guide](README.md) for a future hosted installation. The course submission is exercised through the local launcher.
 
----
+## Use an existing EC2 host
 
-## 🎯 Quick Setup (5 Minutes Total)
+The [Learner Lab reference](AWS_LEARNER_LAB.md) shows how to prepare an EC2 instance, copy the code without local secrets, and start the container stack. Use an approved host and confirm who is responsible for access, billing, and backups. A private preview can use a loopback bind and an SSH tunnel. Use a reviewed HTTPS configuration for shared access.
 
-### **STEP 1️⃣: Prepare EC2 Instance** (~3 minutes)
+## Run the EC2 workflow manually
 
-**On your local machine:**
+The [existing EC2 deployment workflow](../../.github/workflows/deploy-ec2.yml) targets a prepared host. Set the repository variable `EC2_HOST` to that host and configure the workflow's required SSH secret using GitHub repository settings. Keep the SSH private key in the protected secret store.
 
-```bash
-# Transfer setup script to EC2
-scp -i /Users/boratonaj/Documents/GWU_Study_Course/Fall_Class_2026/NLP/NLP_AWS/Olabode_Ajayi_NLP_AWS_KEY.pem \
-    scripts/setup-ec2-instance.sh \
-    ubuntu@ec2-3-82-9-8.compute-1.amazonaws.com:~
-
-# SSH into EC2
-ssh -i /Users/boratonaj/Documents/GWU_Study_Course/Fall_Class_2026/NLP/NLP_AWS/Olabode_Ajayi_NLP_AWS_KEY.pem \
-    ubuntu@ec2-3-82-9-8.compute-1.amazonaws.com
-
-# Run setup script
-bash ~/setup-ec2-instance.sh
-```
-
-**Wait for it to complete** (you'll see "✅ EC2 Instance Setup Complete!")
-
----
-
-### **STEP 2️⃣: Add GitHub Secret** (~1 minute)
-
-1. Open GitHub Settings:
-   ```
-   https://github.com/boratonAJ/ActionLoop-AI-V2/settings/secrets/actions
-   ```
-
-2. Click **"New repository secret"**
-
-3. Add your SSH key:
-   - **Name:** `EC2_SSH_PRIVATE_KEY`
-   - **Value:** Copy entire contents of your `.pem` file:
-     ```
-     cat /Users/boratonaj/Documents/GWU_Study_Course/Fall_Class_2026/NLP/NLP_AWS/Olabode_Ajayi_NLP_AWS_KEY.pem
-     ```
-   - Paste the output into the **Value** field
-
-4. Click **"Add secret"**
-
----
-
-### **STEP 3️⃣: Deploy!** (~1 minute)
-
-**Pick ONE deployment method:**
-
-#### **Option A: Automatic (Push to Main)**
-```bash
-git add .
-git commit -m "Deploy to EC2"
-git push origin main
-```
-
-#### **Option B: Manual via GitHub UI**
-1. Go to: https://github.com/boratonAJ/ActionLoop-AI-V2/actions
-2. Click **"Deploy ActionLoop to EC2"**
-3. Click **"Run workflow"** button
-4. Watch the logs!
-
-#### **Option C: Manual via CLI**
-```bash
-gh workflow run deploy-ec2.yml --ref main
-```
-
----
-
-## ✅ Deployment Complete!
-
-**Check status:**
-- GitHub Actions: https://github.com/boratonAJ/ActionLoop-AI-V2/actions
-- Application will be live in ~5-10 minutes
-
-**Access your app:**
-- Frontend: http://ec2-3-82-9-8.compute-1.amazonaws.com:3000
-- Backend: http://ec2-3-82-9-8.compute-1.amazonaws.com:8000
-- Health: http://ec2-3-82-9-8.compute-1.amazonaws.com:8000/health
-
----
-
-## 🔍 Verify Deployment
+In GitHub **Actions**, select **Deploy ActionLoop to EC2**, choose **Run workflow**, and select the branch and deployment environment. Use this command if GitHub CLI is configured for the team repository and the chosen branch is approved for deployment:
 
 ```bash
-# SSH into EC2
-ssh -i /Users/boratonaj/Documents/GWU_Study_Course/Fall_Class_2026/NLP/NLP_AWS/Olabode_Ajayi_NLP_AWS_KEY.pem \
-    ubuntu@ec2-3-82-9-8.compute-1.amazonaws.com
-
-# Check containers
-cd /opt/actionloop/ActionLoop-AI-V2
-docker-compose ps
-
-# View logs
-docker-compose logs --tail=20
+gh workflow run deploy-ec2.yml --ref APPROVED_BRANCH
 ```
 
----
-
-## 🚨 Troubleshooting
-
-**SSH not working?**
-```bash
-chmod 600 /Users/boratonaj/Documents/GWU_Study_Course/Fall_Class_2026/NLP/NLP_AWS/Olabode_Ajayi_NLP_AWS_KEY.pem
-```
-
-**Workflow failed?**
-- Check GitHub Actions logs: https://github.com/boratonAJ/ActionLoop-AI-V2/actions
-- Check EC2 instance is running
-- Verify SSH key is set in GitHub secrets
-
-**Application not accessible?**
-```bash
-# SSH into EC2 and check
-ssh -i /Users/boratonaj/Documents/GWU_Study_Course/Fall_Class_2026/NLP/NLP_AWS/Olabode_Ajayi_NLP_AWS_KEY.pem \
-    ubuntu@ec2-3-82-9-8.compute-1.amazonaws.com
-
-cd /opt/actionloop/ActionLoop-AI-V2
-docker-compose logs
-```
-
----
-
-**Full docs:** See [EC2_DEPLOYMENT_GUIDE.md](EC2_DEPLOYMENT_GUIDE.md)
-
-**You're ready! 🚀**
+Check the run’s health result, then verify the intended network boundary, authentication, and data isolation before giving users the address. Review the [acceptance and recovery guide](../release-v2/DEPLOYMENT_AND_ACCEPTANCE.md) for the full checks. A merge or push does not launch this workflow.

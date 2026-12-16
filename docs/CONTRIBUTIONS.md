@@ -1,0 +1,18 @@
+# Contributions
+
+This record uses names and paths from Git history. The table preserves the author labels recorded in Git, including entries credited to boratonAJ and the merge recorded under Ajayi Olabode. The PR column identifies the integration path for the cited commit. The entries are examples of specific, verifiable changes rather than a fractional allocation of the project.
+
+| Contributor recorded in Git | File | Implemented behavior or contribution | Commit | PR |
+| --- | --- | --- | --- | --- |
+| Franbon Ahmed Mohammed | `apps/web/src/store.ts` | Guards application of assistant responses against a changed reporting context. | [`59bb190`](https://github.com/boratonAJ/ActionLoop-AI-V2/commit/59bb190) | [#3](https://github.com/boratonAJ/ActionLoop-AI-V2/pull/3) |
+| Franbon Ahmed Mohammed | `apps/web/src/main.tsx` | Adds the matching-chart evidence path and the role-directed intervention handoff and action flow in the integrated app. | [`4def160`](https://github.com/boratonAJ/ActionLoop-AI-V2/commit/4def160) | [#3](https://github.com/boratonAJ/ActionLoop-AI-V2/pull/3) |
+| Franbon Ahmed Mohammed | `scripts/browser_test.py` | Adds the delayed clarification and chart response checks for a changed reporting quarter in the integration branch. | [`4def160`](https://github.com/boratonAJ/ActionLoop-AI-V2/commit/4def160) | [#3](https://github.com/boratonAJ/ActionLoop-AI-V2/pull/3) |
+| boratonAJ | `apps/web/src/growth.tsx` | Adds the unified Growth workspace for governed outcome measures and pilot work. | [`1d205c3`](https://github.com/boratonAJ/ActionLoop-AI-V2/commit/1d205c3) | [#3](https://github.com/boratonAJ/ActionLoop-AI-V2/pull/3) |
+| boratonAJ | `apps/web/src/reporting.tsx` | Includes the management reporting workspace in the unified release. | [`1d205c3`](https://github.com/boratonAJ/ActionLoop-AI-V2/commit/1d205c3) | [#3](https://github.com/boratonAJ/ActionLoop-AI-V2/pull/3) |
+| boratonAJ | `docs/README.md` | Organizes the project’s setup, operations, and deployment documentation into a documentation hub. | [`679cde4`](https://github.com/boratonAJ/ActionLoop-AI-V2/commit/679cde4) | [#3](https://github.com/boratonAJ/ActionLoop-AI-V2/pull/3) base history |
+| Ajayi Olabode | `README.md` | Adds getting-started information, a project structure overview, and presentation references. | [`92f6b86`](https://github.com/boratonAJ/ActionLoop-AI-V2/commit/92f6b86) | [#4](https://github.com/boratonAJ/ActionLoop-AI-V2/pull/4) base history |
+| Franbon Ahmed Mohammed | `scripts/maintenance.py` | Closes SQLite handles around backup, integrity checks, and restore so file operations can complete on Windows. | [`7a32b02`](https://github.com/boratonAJ/ActionLoop-AI-V2/commit/7a32b02) | [#4](https://github.com/boratonAJ/ActionLoop-AI-V2/pull/4) |
+| Franbon Ahmed Mohammed | `apps/web/src/main.tsx` | Applies keyboard focus to the matching analytics heading after navigation and the applicable dashboard data render. | [`b7c4791`](https://github.com/boratonAJ/ActionLoop-AI-V2/commit/b7c4791) | [#4](https://github.com/boratonAJ/ActionLoop-AI-V2/pull/4) |
+| Franbon Ahmed Mohammed | `scripts/browser_test.py` | Waits for server-side sign-out before asserting that the sign-in form has returned. | [`601e073`](https://github.com/boratonAJ/ActionLoop-AI-V2/commit/601e073) | [#4](https://github.com/boratonAJ/ActionLoop-AI-V2/pull/4) |
+
+The [PR #3 merge](https://github.com/boratonAJ/ActionLoop-AI-V2/commit/e1112ae) records Ajayi Olabode’s integration into the official repository. The [presentation materials](../Presentation/) and [historical test bundles](testing/) are retained alongside the Git evidence.

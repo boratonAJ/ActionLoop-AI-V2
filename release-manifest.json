@@ -3,7 +3,7 @@
   "created_at": "2026-12-16T02:59:01.573605+00:00",
   "format": "actionloop-release-sha256-v2",
   "production_certified": false,
-  "file_count": 301,
+  "file_count": 311,
   "files": [
     {
       "bytes": 225,
@@ -21,9 +21,9 @@
       "sha256": "c01e11b9dbd853e81d566b81d62835db0f07793ccc85be15ac9369980bebdd09"
     },
     {
-      "bytes": 10795,
+      "bytes": 10578,
       "path": ".github/workflows/deploy-azure-student.yml",
-      "sha256": "02afeb2d31cf3d1f1d490d3dfc43058c98658696c2dff34fd4cbe47360cec966"
+      "sha256": "28363e0d7cae348a6b2bc0367c7ac5ad8efd1b29deac414c105a26159b2a08d8"
     },
     {
       "bytes": 6347,
@@ -41,19 +41,34 @@
       "sha256": "f42996d0bb0b4eb22319d59c7d619e9255881ee3cdb61c666e4498798c2bc37e"
     },
     {
-      "bytes": 380,
+      "bytes": 647,
       "path": ".gitignore",
-      "sha256": "6dd2ba65168aa7ef297b6c814205de5f68b64a9553372276c94800b52f4577d0"
+      "sha256": "f50abe008c41f9215ee7fba72740b5235995d3ea93206f1bf8d164205a170a15"
     },
     {
-      "bytes": 28034,
+      "bytes": 10727,
+      "path": "FINAL_DEPLOYMENT_SUMMARY.txt",
+      "sha256": "5c916ec9ed94d54f338b1a38f9e2df471a075387bc464fa94cc0388848950ba5"
+    },
+    {
+      "bytes": 3155,
+      "path": "FINAL_SUBMISSION_CHECKLIST.md",
+      "sha256": "7c19678344bba55691ebb9d5c34e59e7de3056713f141bbec5a6659cde4e86f1"
+    },
+    {
+      "bytes": 4644,
+      "path": "FINAL_SUBMISSION_REPORT.md",
+      "sha256": "15baead4933af189374cf13f6b2cfbbb44fd07421b9f0ef9788f838981c6517c"
+    },
+    {
+      "bytes": 7245,
       "path": "README.md",
-      "sha256": "2c51c2a9cc1536a4737b5ad0158c4ed0e8d6e77ec798e89138e062e36c10664a"
+      "sha256": "0a643eb8474e704424ccb231b25332f65cba8899371412ac412879c50aea8e41"
     },
     {
-      "bytes": 6432,
+      "bytes": 476,
       "path": "START_HERE.md",
-      "sha256": "25a598d4610eeeae07f2b4287d4ec47f43a56b41272c9b3626ce9b65107013e6"
+      "sha256": "64a54f682b48b373bcf21da4d9b84554b885febf02217894d5bdd5cb93bdf899"
     },
     {
       "bytes": 161,
@@ -691,9 +706,24 @@
       "sha256": "1f9d8f370d1b892a982d6d475b8e9f71eba8b1d8abfd13e0dcfc033d7a3349b8"
     },
     {
-      "bytes": 6554,
+      "bytes": 3644,
+      "path": "docs/CONTRIBUTIONS.md",
+      "sha256": "3bded13f56746b9ee92a34dc2a250a5491813614d68fa7ec7de6c1e94990a836"
+    },
+    {
+      "bytes": 1569,
       "path": "docs/README.md",
-      "sha256": "03d4a88a8b757e6a395df6a1a1988d7b9be519b05434b95dfa2fdb1eaa4d540b"
+      "sha256": "9696de11d17ae430c31950c1b3a884b509cbc8657adae9e8742f841bfbe7c0e4"
+    },
+    {
+      "bytes": 2152,
+      "path": "docs/RISKS_AND_LIMITATIONS.md",
+      "sha256": "861eb4cec74f8f2458bd56660bfdc1c3acf1025531958e0c0f0e793001edcefc"
+    },
+    {
+      "bytes": 2676,
+      "path": "docs/TESTING_AND_VALIDATION.md",
+      "sha256": "555216c694195dd6d38720ed32c10505fe95aaf6bc747a3242cc46b2db909207"
     },
     {
       "bytes": 45597,
@@ -711,14 +741,34 @@
       "sha256": "2b3cf5f6e9adfb389bf1842acda17ba027be0cb8e587f29cc1a76f3be92f191d"
     },
     {
+      "bytes": 3168,
+      "path": "docs/architecture/README.md",
+      "sha256": "374b8d143f0119a45a65c907dd9ff8ae1fb15968ce1a7e19c0ac99c05c418375"
+    },
+    {
+      "bytes": 1522,
+      "path": "docs/deployment/AWS.md",
+      "sha256": "e2655479331ccad843e6250818b6eca230cb78436ec1045e632e0f08c7d7d584"
+    },
+    {
       "bytes": 5606,
       "path": "docs/deployment/AWS_LEARNER_LAB.md",
       "sha256": "1663b666d0c94535795bbf1a72417ed9e31537c9eb81734e55c36a199ba09e97"
     },
     {
-      "bytes": 10537,
+      "bytes": 7883,
+      "path": "docs/deployment/AZURE.md",
+      "sha256": "df11a43d27f32b02caea815841238f93e2bb9625e24a54cd887f54947184bbaa"
+    },
+    {
+      "bytes": 10584,
       "path": "docs/deployment/NATIVE.md",
-      "sha256": "534f0093dadfeb02ac4f04d44f5c9028ccec043cfc1de3c5d5194960b5f64a3b"
+      "sha256": "6366af928619a2ffbe5a8bd2ba305a62776316441fcdd3ef05350d6888741811"
+    },
+    {
+      "bytes": 2606,
+      "path": "docs/deployment/README.md",
+      "sha256": "878162e96568e0400f3c3a38cec817df3c3f04e4f923277eb3a2138f56546b7a"
     },
     {
       "bytes": 5669,
