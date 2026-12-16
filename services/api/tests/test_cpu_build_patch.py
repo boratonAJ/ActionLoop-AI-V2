@@ -35,6 +35,8 @@ class InstallerTests(unittest.TestCase):
         cls.semantic = next(x[4:] for x in instructions() if x.startswith('RUN set -eu;'))
 
     def run_installer(self, enabled: str, fail_pattern: str = ''):
+        if os.name != 'posix':
+            self.skipTest('Dockerfile installer requires a POSIX shell')
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             spy = path / 'python'
@@ -48,6 +50,7 @@ class InstallerTests(unittest.TestCase):
             log = (path/'calls.txt').read_text() if (path/'calls.txt').exists() else ''
             return result, log.splitlines()
 
+    @unittest.skipUnless(os.name == 'posix', 'Dockerfile RUN requires a POSIX shell')
     def test_shell_syntax(self):
         for instruction in instructions():
             if instruction.startswith('RUN '):

@@ -7,7 +7,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Playwright 1.57 provides a Firefox build for Ubuntu 24.04.
+        os: [ubuntu-24.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -30,10 +31,10 @@ jobs:
       - run: python -m pytest -q scripts/tests
       - run: python scripts/evaluate_assistant.py --output artifacts/assistant-benchmark.json
       - run: python scripts/maintenance.py verify-data
-      - run: python -m playwright install firefox
-        if: matrix.os == 'ubuntu-latest'
+      - run: python -m playwright install --with-deps firefox
+        if: runner.os == 'Linux'
       - run: python -m playwright install chromium
-        if: matrix.os != 'ubuntu-latest'
+        if: runner.os != 'Linux'
       - run: python scripts/ci_native.py
       - uses: actions/upload-artifact@v4
         if: always()
@@ -44,13 +45,13 @@ jobs:
             artifacts/*.xml
             apps/web/dist/assets/runtime-version.json
   docker-smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: python -m pip install httpx==0.28.1
+      - run: python -m pip install httpx==0.28.1 python-dotenv==1.2.2
       - run: python scripts/deploy.py local
       - run: python scripts/acceptance.py --gate docker --output artifacts/docker-target.json
       - run: python scripts/platform_http_test.py --confirm-synthetic-writes
@@ -63,4 +64,4 @@ jobs:
           name: docker-acceptance
           path: artifacts/*.json
       - run: docker compose down
-        if: always()
+        if: always() && hashFiles('.env') != ''
